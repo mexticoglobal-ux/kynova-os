@@ -1,94 +1,68 @@
-// Guided creator plan (Marketing): the path from "what I want" to an approved channel package and its progress.
-// Today it lives only in the browser and its market data is a DEMO sample. The shapes below are also the boundary a real
-// research service and a real NEX writer would have to fill: a real source returns a `ResearchSnapshot` with `kind: "live"`.
+// Guided creator plan (Marketing): recommendation → package → approval and execution request. Browser only.
+// There is NO market research, no model and no production behind it. Nothing here carries evidence, scores or metrics.
 
-import type { FacelessFormat, ProductionStage } from "./creator";
+import type { FacelessFormat } from "./creator";
 
 export const INTERESTS = ["technology", "business", "productivity", "finance", "history", "science", "food"] as const;
 export type Interest = (typeof INTERESTS)[number];
 
-// A faceless channel starts with a synthetic voice. EVERY niche works with a synthetic voice or with on-screen text: the format is
-// adapted to the choice, which never changes the ranking. The client's own voice is only an optional alternative.
+// A faceless channel starts with a synthetic voice. Every niche works with it or with on-screen text; the client's own voice
+// is only an optional alternative.
 export const VOICES = ["synthetic", "own", "none"] as const;
 export type Voice = (typeof VOICES)[number];
 
-// What the client wants first. A channel is not necessarily about selling: it is optional, and so is monetization.
+// What the client wants first. Optional, and so is monetization.
 export const PRIORITIES = ["content", "audience", "monetize"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
-// Ways a channel MAY earn, recommended per niche after the fact, never asked as a condition. Affiliates and referrals promote
-// third parties; "own" applies only when the client has (or decides to create) a product or service of their own.
-export const REVENUE_PATHS = ["ads", "sponsorships", "affiliates", "own", "referrals"] as const;
+// Ways a channel MAY earn. Nothing assumes the client sells a product or a service of their own.
+export const REVENUE_PATHS = ["ads", "sponsorships", "affiliates", "referrals"] as const;
 export type RevenuePath = (typeof REVENUE_PATHS)[number];
 
-// The work that makes a video original. It is NEX's job, not the client's. In the demo none of it is available.
-export const NEX_TASKS = ["research", "sources", "analysis", "demonstration", "factCheck"] as const;
-export type NexTask = (typeof NEX_TASKS)[number];
+// The work NEX would have to do to produce a video. None of it exists in the demo.
+export const NEX_JOBS = ["research", "factCheck", "narration", "video", "thumbnail", "editing"] as const;
+export type NexJob = (typeof NEX_JOBS)[number];
 
 export const WEEKLY_HOURS = [3, 6, 10] as const;
 export type WeeklyHours = (typeof WEEKLY_HOURS)[number];
 
+/** Everything here is optional: the defaults are enough to get a recommendation and a package. */
 export type ClientProfile = {
   interests: Interest[];
   voice: Voice;
-  /** Optional: null means the client did not say, and a cadence is suggested from the niche. */
   hoursPerWeek: WeeklyHours | null;
-  /** Optional: null means the client has not chosen one. */
   priority: Priority | null;
-  budget: "zero" | "low";
 };
 
-export type Level = "low" | "medium" | "high";
-
-/** One observed signal. `isEstimate` is true for anything that is not a direct measurement; the demo sample is never a measurement. */
-export type Signal = {
-  level: Level;
-  evidence: string;
-  /** What a real source would have to provide to back this signal. */
-  neededSource: string;
-  isEstimate: boolean;
-};
-
-export type Opportunity = {
+/** A starting idea written by hand for the demo. It is not the result of any research. */
+export type Niche = {
   id: string;
   name: string;
   angle: string;
   audience: string;
   interests: Interest[];
   format: FacelessFormat;
-  /** Estimated hours of work per video. An estimate, not a measurement. */
+  /** An assumption used only to suggest a cadence; not a measurement. */
   hoursPerVideo: number;
-  demand: Signal;
-  competition: Signal;
-  revenue: Signal & { paths: RevenuePath[] };
+  sensitive: boolean;
   /** Three themes the channel would rotate through. */
   pillars: [string, string, string];
-  risks: string[];
-};
-
-export type ResearchSnapshot = {
-  kind: "demo" | "live";
-  id: string;
-  label: string;
-  /** YYYY-MM-DD. In a demo sample it is the date of the sample, not of a measurement. */
-  capturedAt: string;
-  opportunities: Opportunity[];
+  paths: RevenuePath[];
+  cautions: string[];
 };
 
 export type NicheChoice = {
-  /** The recommendation it started from, or null for a niche the client proposed. */
-  opportunityId: string | null;
+  /** The suggestion it started from, or null for a niche the client proposed. */
+  nicheId: string | null;
   name: string;
   angle: string;
   audience: string;
   pillars: [string, string, string];
   format: FacelessFormat;
   hoursPerVideo: number;
-  /** Revenue paths the research suggests for it; empty for a niche nobody researched. */
-  paths: RevenuePath[];
 };
 
-// The parts of a video the client approves one by one.
+// The parts of a video the client can approve one by one.
 export const VIDEO_PARTS = ["idea", "title", "description", "script", "thumbnail", "production"] as const;
 export type VideoPart = (typeof VIDEO_PARTS)[number];
 
@@ -102,10 +76,9 @@ export type PlanVideo = {
   script: string;
   thumbnail: string;
   production: string;
-  /** Optional personalization: an experience or opinion of the client. Never required for anything. */
+  /** Optional personalization. Never required for anything. */
   personalNote: string;
   approved: VideoPart[];
-  stage: ProductionStage;
 };
 
 export type ChannelPackage = {
@@ -117,17 +90,15 @@ export type ChannelPackage = {
   /** The narration the package was adapted to. */
   voice: Voice;
   videos: PlanVideo[];
-  /** Plain history of the adjustments applied to the plan. */
-  adjustments: string[];
+  /** The day the client asked to execute it, or null. A request is only recorded: nothing runs. */
+  requestedAt: string | null;
 };
 
 export type CreatorPlanState = {
-  version: 2;
+  version: 3;
   profile: ClientProfile;
-  profileDone: boolean;
-  snapshotId: string;
   choice: NicheChoice | null;
   package: ChannelPackage | null;
 };
 
-export const PLAN_LIMITS = { name: 120, line: 300, text: 4000, videos: 12 } as const;
+export const PLAN_LIMITS = { line: 300, text: 4000, videos: 12 } as const;

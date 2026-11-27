@@ -1,11 +1,10 @@
 "use client";
 
-import { buttonClass } from "@/components/ui/Button";
 import { choiceClass } from "@/components/ui/choice";
 import { INTERESTS, PRIORITIES, VOICES, WEEKLY_HOURS, type ClientProfile } from "@/lib/contracts/creator-plan";
 import { INTEREST_LABEL, PRIORITY_LABEL, VOICE_LABEL } from "./labels";
 
-type Props = { profile: ClientProfile; onChange: (patch: Partial<ClientProfile>) => void; onDone: () => void };
+type Props = { profile: ClientProfile; onChange: (patch: Partial<ClientProfile>) => void };
 
 function Question<T extends string | number>({ title, options, isOn, label, onPick }: { title: string; options: readonly T[]; isOn: (value: T) => boolean; label: (value: T) => string; onPick: (value: T) => void }) {
   return (
@@ -22,56 +21,36 @@ function Question<T extends string | number>({ title, options, isOn, label, onPi
   );
 }
 
-export function ProfileStep({ profile, onChange, onDone }: Props) {
-  const ready = profile.interests.length > 0;
+/** Optional adjustments: the recommendation works without touching any of them. */
+export function ProfileStep({ profile, onChange }: Props) {
   return (
-    <div className="space-y-6">
-      <Question
-        title="¿Qué temas te interesan? (elige uno o varios)"
-        options={INTERESTS}
-        isOn={(value) => profile.interests.includes(value)}
-        label={(value) => INTEREST_LABEL[value]}
-        onPick={(value) =>
-          onChange({ interests: profile.interests.includes(value) ? profile.interests.filter((item) => item !== value) : [...profile.interests, value] })
-        }
-      />
-      <div>
-        <Question title="¿Cómo quieres narrar?" options={VOICES} isOn={(value) => profile.voice === value} label={(value) => VOICE_LABEL[value]} onPick={(voice) => onChange({ voice })} />
-        <p className="mt-2 text-sm text-ink-muted">Ningún nicho necesita tu voz. La voz sintética y los textos en pantalla los preparará NEX; en esta demostración están pendientes.</p>
-      </div>
-      <div>
+    <details className="rounded-2xl border border-line bg-surface p-4">
+      <summary className="min-h-11 cursor-pointer py-2 font-medium">Ajustes opcionales: temas, voz, horas y prioridad</summary>
+      <div className="mt-3 space-y-5">
         <Question
-          title="¿Cuántas horas a la semana puedes dedicar? (opcional)"
+          title="Temas que te interesan (opcional)"
+          options={INTERESTS}
+          isOn={(value) => profile.interests.includes(value)}
+          label={(value) => INTEREST_LABEL[value]}
+          onPick={(value) => onChange({ interests: profile.interests.includes(value) ? profile.interests.filter((item) => item !== value) : [...profile.interests, value] })}
+        />
+        <Question title="Narración (por defecto, voz sintética)" options={VOICES} isOn={(value) => profile.voice === value} label={(value) => VOICE_LABEL[value]} onPick={(voice) => onChange({ voice })} />
+        <Question
+          title="Horas a la semana (opcional)"
           options={WEEKLY_HOURS}
           isOn={(value) => profile.hoursPerWeek === value}
           label={(value) => `${value} horas`}
           onPick={(value) => onChange({ hoursPerWeek: profile.hoursPerWeek === value ? null : value })}
         />
-        <p className="mt-2 text-sm text-ink-muted">Si no lo indicas, se te sugiere una cadencia según el nicho que elijas.</p>
-      </div>
-      <div>
         <Question
-          title="¿Qué quieres priorizar? (opcional)"
+          title="Prioridad (opcional)"
           options={PRIORITIES}
           isOn={(value) => profile.priority === value}
           label={(value) => PRIORITY_LABEL[value]}
           onPick={(value) => onChange({ priority: profile.priority === value ? null : value })}
         />
-        <p className="mt-2 text-sm text-ink-muted">Puedes dejarlo sin elegir. Un canal no obliga a vender: si quieres ganar dinero, NEX propondrá vías según el canal.</p>
+        <p className="text-sm text-ink-muted">Un canal no obliga a vender nada. Ningún nicho necesita tu voz.</p>
       </div>
-      <Question
-        title="¿Presupuesto inicial?"
-        options={["zero", "low"] as const}
-        isOn={(value) => profile.budget === value}
-        label={(value) => (value === "zero" ? "Sin gasto" : "Bajo, y apruebo cada gasto")}
-        onPick={(budget) => onChange({ budget })}
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!ready} onClick={onDone} className={buttonClass("primary", "lg")}>
-          Ver oportunidades
-        </button>
-        {!ready && <p className="text-sm text-ink-muted">Elige al menos un tema.</p>}
-      </div>
-    </div>
+    </details>
   );
 }

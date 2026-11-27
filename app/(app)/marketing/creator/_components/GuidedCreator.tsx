@@ -12,13 +12,12 @@ import { ProfileStep } from "./ProfileStep";
 import { ProgressStep } from "./ProgressStep";
 import { useCreatorPlan } from "./useCreatorPlan";
 
-// Guided creator (prototype): starting point → niche → package and approvals → progress. Everything runs in this browser.
+// Guided creator (prototype): choose → approve → execution request. Everything runs in this browser.
 
 const STEPS = [
-  { key: "profile", label: "1. Tu punto de partida", time: "≈2 min" },
-  { key: "niche", label: "2. Nicho", time: "≈3 min" },
-  { key: "package", label: "3. Paquete y aprobación", time: "≈4 min" },
-  { key: "progress", label: "4. Progreso", time: "continuo" },
+  { key: "choose", label: "1. Elige" },
+  { key: "approve", label: "2. Aprueba" },
+  { key: "execution", label: "3. Ejecución" },
 ] as const;
 type Step = (typeof STEPS)[number]["key"];
 
@@ -28,10 +27,10 @@ export function GuidedCreator() {
   const [picked, setPicked] = useState<Step | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
 
-  const available: Record<Step, boolean> = { profile: true, niche: state.profileDone && state.profile.interests.length > 0, package: Boolean(state.package), progress: Boolean(state.package) };
+  const hasPackage = Boolean(state.package && state.choice);
   // Where the person left off, unless they picked another step that is open.
-  const resume: Step = state.package ? "package" : available.niche ? "niche" : "profile";
-  const step = picked && available[picked] ? picked : resume;
+  const resume: Step = !hasPackage ? "choose" : state.package?.requestedAt ? "execution" : "approve";
+  const step = picked && (picked === "choose" || hasPackage) ? picked : resume;
 
   function go(next: Step) {
     setPicked(next);
@@ -39,52 +38,50 @@ export function GuidedCreator() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="card p-5 sm:p-6">
+    <div className="space-y-4">
+      <header className="card p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">Crea el plan de tu canal con NEX</h1>
-          <Badge tone="warning">Prototipo de demostración</Badge>
+          <h1 className="text-2xl font-bold tracking-tight">Tu canal sin rostro con NEX</h1>
+          <Badge tone="warning">Demostración</Badge>
+          <span className="flex flex-1 flex-wrap justify-end gap-2">
+            <Link href="/marketing" className={buttonClass("ghost", "md", "min-h-11")}>
+              Volver a Marketing
+            </Link>
+            {confirmingReset ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    actions.reset();
+                    setPicked(null);
+                    setConfirmingReset(false);
+                  }}
+                  className={buttonClass("primary", "md", "min-h-11")}
+                >
+                  Confirmar: borrar este plan
+                </button>
+                <button type="button" onClick={() => setConfirmingReset(false)} className={buttonClass("secondary", "md", "min-h-11")}>
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              hasPackage && (
+                <button type="button" onClick={() => setConfirmingReset(true)} className={buttonClass("secondary", "md", "min-h-11")}>
+                  Empezar de cero
+                </button>
+              )
+            )}
+          </span>
         </div>
-        <p className="mt-2 text-ink-muted">De tus temas a un paquete de cuatro semanas listo para revisar. Objetivo: menos de 10 minutos.</p>
-        <details className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 font-medium">Qué es real aquí y qué es demostración</summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
-            <li>Real, en este navegador: tus respuestas, el cálculo del ajuste a ti, la edición, las aprobaciones y las etapas.</li>
-            <li>Ficticio: demanda, competencia, potencial de ingresos, evidencias, la actualización semanal y las métricas de ejemplo.</li>
-            <li>Plantillas: la estrategia, el calendario y los videos. Ningún modelo de IA los escribe y NEX no investiga todavía.</li>
-            <li>Pendiente de NEX: investigación, fuentes, análisis, demostraciones, revisión factual, voz sintética y textos en pantalla. No es una tarea tuya.</li>
-            <li>No existe aquí: producir videos, conectar YouTube, publicar, programar, pagar ni guardar en un servidor.</li>
+        <p className="mt-1 text-ink-muted">Elige una propuesta y aprueba el paquete para pedir su ejecución. Todo lo demás es opcional.</p>
+        <details className="mt-2 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-primary-soft">Qué funciona y qué no existe todavía</summary>
+          <ul className="list-disc space-y-1 pl-5 text-ink-soft">
+            <li>Funciona, en este navegador: la recomendación por regla fija, el paquete de plantilla, la edición, las aprobaciones y el guardado.</li>
+            <li>No disponible: investigación de mercado, redacción con IA, voz sintética, video, miniaturas, edición, métricas y publicación.</li>
+            <li>No se conecta a YouTube ni a ningún servidor, no gasta dinero y no promete ingresos.</li>
           </ul>
         </details>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/marketing" className={buttonClass("secondary", "md", "min-h-11")}>
-            Volver a Marketing
-          </Link>
-          {confirmingReset ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  actions.reset();
-                  setPicked(null);
-                  setConfirmingReset(false);
-                }}
-                className={buttonClass("primary", "md", "min-h-11")}
-              >
-                Confirmar: borrar este plan
-              </button>
-              <button type="button" onClick={() => setConfirmingReset(false)} className={buttonClass("secondary", "md", "min-h-11")}>
-                Cancelar
-              </button>
-            </>
-          ) : (
-            state.profileDone && (
-              <button type="button" onClick={() => setConfirmingReset(true)} className={buttonClass("secondary", "md", "min-h-11")}>
-                Empezar de cero
-              </button>
-            )
-          )}
-        </div>
       </header>
 
       {!ready ? (
@@ -94,50 +91,41 @@ export function GuidedCreator() {
       ) : (
         <>
           <nav aria-label="Pasos">
-            <ol className="grid gap-2 sm:grid-cols-4">
+            <ol className="grid grid-cols-3 gap-2">
               {STEPS.map((item) => (
                 <li key={item.key}>
                   <button
                     type="button"
-                    disabled={!available[item.key]}
+                    disabled={item.key !== "choose" && !hasPackage}
                     aria-current={step === item.key ? "step" : undefined}
                     onClick={() => go(item.key)}
-                    className={choiceClass(step === item.key, "h-full w-full disabled:cursor-not-allowed disabled:opacity-50")}
+                    className={choiceClass(step === item.key, "w-full font-medium disabled:cursor-not-allowed disabled:opacity-50")}
                   >
-                    <span className="block font-medium">{item.label}</span>
-                    <span className="text-xs text-ink-muted">{item.time}</span>
+                    {item.label}
                   </button>
                 </li>
               ))}
             </ol>
           </nav>
 
-          <section className="card p-5 sm:p-6" aria-label={STEPS.find((item) => item.key === step)?.label}>
-            {step === "profile" && (
-              <ProfileStep
-                profile={state.profile}
-                onChange={actions.setProfile}
-                onDone={() => {
-                  actions.finishProfile();
-                  go("niche");
-                }}
-              />
+          <section className="card p-4 sm:p-6" aria-label={STEPS.find((item) => item.key === step)?.label}>
+            {step === "choose" && (
+              <div className="space-y-4">
+                <NicheStep
+                  profile={state.profile}
+                  hasPackage={hasPackage}
+                  onChoose={(choice) => {
+                    actions.choose(choice);
+                    go("approve");
+                  }}
+                />
+                <ProfileStep profile={state.profile} onChange={actions.setProfile} />
+              </div>
             )}
-            {step === "niche" && (
-              <NicheStep
-                profile={state.profile}
-                snapshotId={state.snapshotId}
-                choice={state.choice}
-                hasPackage={Boolean(state.package)}
-                onSnapshot={actions.setSnapshot}
-                onChoose={(choice) => {
-                  actions.choose(choice);
-                  go("package");
-                }}
-              />
+            {step === "approve" && state.package && state.choice && (
+              <PackageStep pack={state.package} choice={state.choice} voice={state.profile.voice} onChange={actions.changePackage} onExecution={() => go("execution")} />
             )}
-            {step === "package" && state.package && <PackageStep pack={state.package} voice={state.profile.voice} onChange={actions.changePackage} onProgress={() => go("progress")} />}
-            {step === "progress" && state.package && state.choice && <ProgressStep pack={state.package} choice={state.choice} priority={state.profile.priority} onChange={actions.changePackage} onReview={() => go("package")} />}
+            {step === "execution" && state.package && state.choice && <ProgressStep pack={state.package} choice={state.choice} priority={state.profile.priority} onReview={() => go("approve")} />}
           </section>
         </>
       )}
