@@ -44,6 +44,8 @@ Atraer demanda cualificada y medir qué inversión de marketing genera negocio r
 3. Las audiencias respetan el consentimiento de comunicación de cada persona.
 4. **Estudio de creadores v0** (`app/(app)/marketing/_components/`, ADR-0005; contrato `lib/contracts/creator.ts`, lógica pura `lib/creator.ts`): vive solo en el navegador (`localStorage`), sin servidor, sin tenant y sin red. No se conecta a YouTube ni a redes, no publica ni programa nada: la fecha de un vídeo es solo de planificación. Se prueba con contenido de muestra ficticio y sin datos reales de clientes. Etapas de producción, en orden: guion, voz en off, material visual, edición, revisión, listo.
 
+5. **Plan guiado de canal** (`/marketing/creator`, prototipo de demostración): recomendaciones ficticias, paquete de plantilla, aprobaciones y progreso, todo en el navegador. Flujo, frontera real/demo y pendientes en `creator-guiado.md`.
+
 ## Capacidades de NEX
 | Capacidad | Nivel |
 |-----------|-------|

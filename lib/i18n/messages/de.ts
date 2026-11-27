@@ -378,6 +378,7 @@ export const de: Messages = {
     subtitle: "Kanal definieren, Ideen sammeln, Skripte schreiben und die Produktion verfolgen.",
     tag: "Test mit Beispielinhalten",
     notice: "Nur zum Ausprobieren: Alles wird in diesem Browser gespeichert, nichts wird mit YouTube oder sozialen Netzwerken verbunden und nichts veröffentlicht. Geben Sie keine echten Kundendaten ein.",
+    guidedLink: "Geführten Kanalplan testen (Demo)",
     loadSample: "Beispielinhalte laden",
     reset: "Zurücksetzen",
     resetConfirm: "Bestätigen: alles löschen",

@@ -378,6 +378,7 @@ export const en: Messages = {
     subtitle: "Define the channel, collect ideas, write scripts and track production.",
     tag: "Test with sample content",
     notice: "Just to try the flow: everything is saved in this browser, nothing connects to YouTube or social networks and nothing is published. Do not enter real customer data.",
+    guidedLink: "Try the guided channel plan (demo)",
     loadSample: "Load sample content",
     reset: "Reset",
     resetConfirm: "Confirm: delete everything",

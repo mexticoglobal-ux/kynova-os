@@ -437,6 +437,7 @@ export const es = {
     subtitle: "Define el canal, reúne ideas, escribe guiones y sigue la producción.",
     tag: "Prueba con contenido de muestra",
     notice: "Solo para probar el flujo: todo se guarda en este navegador, no se conecta a YouTube ni a redes sociales y no publica nada. No introduzcas datos reales de clientes.",
+    guidedLink: "Probar el plan guiado de canal (demostración)",
     loadSample: "Cargar contenido de muestra",
     reset: "Restablecer",
     resetConfirm: "Confirmar: borrar todo",

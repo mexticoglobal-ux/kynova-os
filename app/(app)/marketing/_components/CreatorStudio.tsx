@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { EMPTY_BRIEF, videoOfIdea } from "@/lib/creator";
@@ -55,6 +56,9 @@ export function CreatorStudio() {
       </div>
       <p className="mt-1 text-sm text-ink-muted">{copy.subtitle}</p>
       <p className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm text-ink-soft">{copy.notice}</p>
+      <Link href="/marketing/creator" className={buttonClass("primary", "md", "mt-3 min-h-11")}>
+        {copy.guidedLink}
+      </Link>
 
       {!ready ? (
         <p role="status" className="mt-5 text-sm text-ink-muted">

@@ -378,6 +378,7 @@ export const fr: Messages = {
     subtitle: "Définissez la chaîne, rassemblez des idées, rédigez des scripts et suivez la production.",
     tag: "Essai avec du contenu d'exemple",
     notice: "Uniquement pour tester le flux : tout est enregistré dans ce navigateur, rien n'est relié à YouTube ni aux réseaux sociaux et rien n'est publié. N'entrez aucune donnée réelle de clients.",
+    guidedLink: "Essayer le plan de chaîne guidé (démo)",
     loadSample: "Charger le contenu d'exemple",
     reset: "Réinitialiser",
     resetConfirm: "Confirmer : tout effacer",

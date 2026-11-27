@@ -378,6 +378,7 @@ export const it: Messages = {
     subtitle: "Definisci il canale, raccogli idee, scrivi copioni e segui la produzione.",
     tag: "Prova con contenuti di esempio",
     notice: "Solo per provare il flusso: tutto viene salvato in questo browser, non si collega a YouTube né ai social e non pubblica nulla. Non inserire dati reali dei clienti.",
+    guidedLink: "Prova il piano canale guidato (demo)",
     loadSample: "Carica contenuti di esempio",
     reset: "Reimposta",
     resetConfirm: "Conferma: cancella tutto",

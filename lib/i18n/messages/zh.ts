@@ -357,6 +357,7 @@ export const zh: Messages = {
     subtitle: "确定频道方向，收集创意，撰写脚本并跟踪制作进度。",
     tag: "使用示例内容试用",
     notice: "仅用于试用流程：所有内容都保存在此浏览器中，不会连接 YouTube 或社交网络，也不会发布任何内容。请勿输入真实的客户数据。",
+    guidedLink: "试用引导式频道规划（演示）",
     loadSample: "加载示例内容",
     reset: "重置",
     resetConfirm: "确认：全部删除",
