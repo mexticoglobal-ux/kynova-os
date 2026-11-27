@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSession } from "@/components/session/SessionProvider";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
@@ -9,10 +10,14 @@ import { choiceClass } from "@/components/ui/choice";
 import { NicheStep } from "./NicheStep";
 import { PackageStep } from "./PackageStep";
 import { ProfileStep } from "./ProfileStep";
-import { ProgressStep } from "./ProgressStep";
+import { ProgressStep, type TaskRequest } from "./ProgressStep";
 import { useCreatorPlan } from "./useCreatorPlan";
+import type { ExecutionTaskDto, ExecutionPayload } from "@/lib/contracts/creator-execution";
+import { approveAndRequest } from "@/lib/creator-plan";
+import { localToday } from "@/lib/creator";
 
-// Guided creator (prototype): choose → approve → execution request. Everything runs in this browser.
+// Guided creator (prototype): choose → approve → execution request. The plan lives in this browser; a signed-in company also asks the
+// server to keep the approval as a task (ADR-0039). Nothing is executed anywhere yet.
 
 const STEPS = [
   { key: "choose", label: "1. Elige" },
@@ -23,9 +28,14 @@ type Step = (typeof STEPS)[number]["key"];
 
 export function GuidedCreator() {
   const { m } = useI18n();
+  const session = useSession();
   const { state, ready, actions } = useCreatorPlan();
   const [picked, setPicked] = useState<Step | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [task, setTask] = useState<ExecutionTaskDto | null>(null);
+  const [taskRequest, setTaskRequest] = useState<TaskRequest>("idle");
+  const requestSequence = useRef(0);
+  const taskStorageKey = session.mode === "backend" ? `kynova-creator-task:${session.tenantId}` : null;
 
   const hasPackage = Boolean(state.package && state.choice);
   // Where the person left off, unless they picked another step that is open.
@@ -35,6 +45,79 @@ export function GuidedCreator() {
   function go(next: Step) {
     setPicked(next);
     window.scrollTo({ top: 0 });
+  }
+
+  /** Forgets what is known about the server task: the content it was about is being replaced or edited. */
+  function forgetTask() {
+    requestSequence.current += 1;
+    setTask(null);
+    setTaskRequest("idle");
+    if (taskStorageKey) window.localStorage.removeItem(taskStorageKey);
+  }
+
+  function changePackage(change: Parameters<typeof actions.changePackage>[0]) {
+    forgetTask();
+    actions.changePackage(change);
+  }
+
+  useEffect(() => {
+    if (!ready || !state.package?.requestedAt || !taskStorageKey || session.mode !== "backend") return;
+    const tenantId = session.tenantId;
+    const savedTaskId = window.localStorage.getItem(taskStorageKey);
+    if (!savedTaskId) return;
+    const controller = new AbortController();
+    void fetch(`/api/v1/creator/executions?tenantId=${encodeURIComponent(tenantId)}`, { signal: controller.signal })
+      .then(async (response) => (response.ok ? (response.json() as Promise<{ tasks?: ExecutionTaskDto[] }>) : null))
+      .then((body) => {
+        const saved = body?.tasks?.find((candidate) => candidate.id === savedTaskId);
+        if (saved) setTask(saved);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [ready, session.mode, session.tenantId, state.package?.createdAt, state.package?.requestedAt, taskStorageKey]);
+
+  async function approveAndExecute() {
+    if (!state.package || !state.choice) return;
+    const pack = state.package;
+    const choice = state.choice;
+    changePackage((current) => approveAndRequest(current, localToday()));
+    // The status screen opens at once, so "sending" is visible and the button cannot be pressed again while it waits.
+    go("execution");
+    const sequence = requestSequence.current;
+    if (session.mode === "backend") {
+      const payload: ExecutionPayload = {
+        channel: choice.name,
+        audience: choice.audience,
+        angle: choice.angle,
+        pillars: choice.pillars,
+        format: choice.format,
+        narration: pack.voice,
+        strategy: pack.strategy,
+        videos: pack.videos.map(({ id, plannedDate, personalNote, pillar, idea, title, description, script, thumbnail, production }) => ({ id, plannedDate, personalNote, pillar, idea, title, description, script, thumbnail, production })),
+      };
+      setTaskRequest("sending");
+      try {
+        const response = await fetch("/api/v1/creator/executions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ tenantId: session.tenantId, approval: "package", package: payload }),
+        });
+        const body = (await response.json()) as { error?: string; task?: ExecutionTaskDto };
+        // the package changed while we waited: this answer is about content that is no longer on the screen
+        if (sequence !== requestSequence.current) return;
+        if (response.ok && body.task) {
+          setTask(body.task);
+          if (taskStorageKey) window.localStorage.setItem(taskStorageKey, body.task.id);
+          setTaskRequest("idle");
+        } else {
+          setTaskRequest(body.error === "not_provisioned" ? "not_provisioned" : "failed");
+        }
+      } catch {
+        if (sequence === requestSequence.current) setTaskRequest("failed");
+      }
+    } else {
+      setTaskRequest("demo");
+    }
   }
 
   return (
@@ -53,6 +136,7 @@ export function GuidedCreator() {
                   type="button"
                   onClick={() => {
                     actions.reset();
+                    forgetTask();
                     setPicked(null);
                     setConfirmingReset(false);
                   }}
@@ -73,13 +157,13 @@ export function GuidedCreator() {
             )}
           </span>
         </div>
-        <p className="mt-1 text-ink-muted">Elige una propuesta y aprueba el paquete para pedir su ejecución. Todo lo demás es opcional.</p>
+        <p className="mt-1 text-ink-muted">Elige una propuesta y aprueba el paquete para solicitar el trabajo de NEX. Todo lo demás es opcional.</p>
         <details className="mt-2 text-sm">
           <summary className="min-h-11 cursor-pointer py-2 font-medium text-primary-soft">Qué funciona y qué no existe todavía</summary>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
-            <li>Funciona, en este navegador: la recomendación por regla fija, el paquete de plantilla, la edición, las aprobaciones y el guardado.</li>
+            <li>Funciona, en este navegador: recomendación por regla fija, paquete de plantilla, edición, aprobaciones y guardado. En empresas conectadas, la aprobación también intenta registrarse en el servidor.</li>
             <li>No disponible: investigación de mercado, redacción con IA, voz sintética, video, miniaturas, edición, métricas y publicación.</li>
-            <li>No se conecta a YouTube ni a ningún servidor, no gasta dinero y no promete ingresos.</li>
+            <li>El registro durable necesita una migración aún no aplicada. Hasta entonces no se crea una tarea de servidor. No se conecta a YouTube, no produce videos ni gasta dinero.</li>
           </ul>
         </details>
       </header>
@@ -115,6 +199,7 @@ export function GuidedCreator() {
                   profile={state.profile}
                   hasPackage={hasPackage}
                   onChoose={(choice) => {
+                    forgetTask();
                     actions.choose(choice);
                     go("approve");
                   }}
@@ -123,9 +208,9 @@ export function GuidedCreator() {
               </div>
             )}
             {step === "approve" && state.package && state.choice && (
-              <PackageStep pack={state.package} choice={state.choice} voice={state.profile.voice} onChange={actions.changePackage} onExecution={() => go("execution")} />
+              <PackageStep pack={state.package} choice={state.choice} voice={state.profile.voice} onChange={changePackage} onExecution={approveAndExecute} />
             )}
-            {step === "execution" && state.package && state.choice && <ProgressStep pack={state.package} choice={state.choice} priority={state.profile.priority} onReview={() => go("approve")} />}
+            {step === "execution" && state.package && state.choice && <ProgressStep pack={state.package} choice={state.choice} priority={state.profile.priority} task={task} taskRequest={taskRequest} onReview={() => go("approve")} />}
           </section>
         </>
       )}

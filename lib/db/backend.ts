@@ -3,6 +3,8 @@
 // functions' own role checks decide what is allowed. The secret key is never used here.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { listCreatorExecutions, requestCreatorExecution } from "@/lib/db/creator-executions";
+import type { ExecutionPayload } from "@/lib/contracts/creator-execution";
 import type {
   ActivityDto,
   AssessmentDto,
@@ -52,6 +54,10 @@ export type Cursor = { createdAt: string; id: string };
 export function createBackend(client: SupabaseClient) {
   return {
     bootstrap: (displayName?: string) => rpc<SessionDto>(client, "session_bootstrap", { p_display_name: displayName ?? null }),
+
+    // Creator execution tasks (ADR-0039). Both operations use the signed-in user's client and RLS.
+    requestCreatorExecution: (tenantId: string, payload: ExecutionPayload) => requestCreatorExecution(client, tenantId, payload),
+    listCreatorExecutions: (tenantId: string) => listCreatorExecutions(client, tenantId),
 
     // Companies
     createCompany: (name: string) => rpc<string>(client, "create_company", { p_name: name }),

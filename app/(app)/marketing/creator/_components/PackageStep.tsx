@@ -77,7 +77,7 @@ export function PackageStep({ pack, choice, voice, onChange, onExecution }: Prop
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {requested ? (
             <button type="button" onClick={onExecution} className={buttonClass("primary", "lg")}>
-              Ver ejecución
+              Revisar estado o volver a solicitar
             </button>
           ) : (
             <button
@@ -88,14 +88,14 @@ export function PackageStep({ pack, choice, voice, onChange, onExecution }: Prop
               }}
               className={buttonClass("primary", "lg")}
             >
-              Aprobar paquete y ejecutar
+              Aprobar y solicitar trabajo a NEX
             </button>
           )}
           <span className="text-sm text-ink-muted">
             Aprobado: {done} de {total}
           </span>
         </div>
-        <p className="mt-2 text-sm text-ink-muted">Demostración: guarda tu aprobación en este navegador. No produce, no publica y no gasta nada. Revisar el detalle es opcional.</p>
+        <p className="mt-2 text-sm text-ink-muted">La aprobación se guarda en este navegador. En una empresa conectada, KYNOVA intentará registrar el pedido en el servidor; eso no produce, no publica ni gasta dinero. Revisar el detalle es opcional.</p>
         <p className="mt-3 flex flex-wrap gap-2">
           <Badge>{NARRATION_STATUS[pack.voice]}</Badge>
           <Badge tone="warning">Borrador de plantilla: sin investigar ni verificar</Badge>

@@ -10,7 +10,7 @@ El cliente paga para que NEX haga el trabajo y deja listo su canal en menos de 1
 |------|---------------------|--------------------------|
 | 1. Elige | Un clic en la recomendación por defecto (o elige otra, la edita o propone la suya con solo el nombre) | Nicho, formato, narración y cadencia |
 | 2. Aprueba | Un clic en **Aprobar paquete y ejecutar**; revisar el detalle es opcional | Estrategia, calendario de 4 semanas y videos con idea, título, descripción, guion, concepto de miniatura y plan |
-| 3. Ejecución | Mira el estado | El pedido queda anotado en el navegador; cada trabajo figura **No disponible** |
+| 3. Ejecución | Mira el estado | **Pedido local** (navegador) separado de la **tarea en el servidor**; cada trabajo figura **No disponible** |
 
 ## Criterios de Jeffrey (2026-11-27)
 1. Temas, horas, prioridad, voz propia y personalización son **opcionales**; nada bloquea y no se piden aportes manuales.
@@ -26,9 +26,18 @@ El cliente paga para que NEX haga el trabajo y deja listo su canal en menos de 1
 | Cadencia | Regla: sin horas, 2 videos/semana si el esfuerzo supuesto es de hasta 3 h; 1 si es mayor |
 | Paquete | **Plantillas** (`lib/creator-plan.ts`); lo que debe ser real figura «NEX · pendiente» |
 | Edición, aprobaciones, guardado | Real, solo en el navegador (`localStorage`, sin tenant) |
-| Ejecutar | **No ejecuta nada**: solo anota la fecha del pedido |
+| Ejecutar | **No ejecuta nada.** Siempre anota el pedido local; con sesión de empresa pide además una tarea en el servidor (ver abajo) |
+| Tarea durable en el servidor | Código y migración escritos; **migración sin aplicar ni probar**: hoy no se puede crear ninguna |
+| Guiones con IA | `lib/ai/creator.ts` y prompt `nex.marketing.channel-script` en borrador: **sin conectar y nunca ejecutados** |
 | Investigación, redacción con IA, voz, video, miniaturas, edición, métricas, publicación | **No existen** |
 | Criterios de monetización | Leídos el 2026-11-27 de la ayuda oficial; no se actualizan solos |
+
+## Tarea de ejecución (ADR-0039, Propuesto)
+- Migración `supabase/migrations/20261129000100_creator_execution_tasks.sql`: tabla `creator_execution_tasks` y función `request_creator_execution`. Lectura por RLS para miembros; alta solo por la función, para quien puede escribir; una tarea por empresa y contenido (hash calculado en la base).
+- `GET`/`POST /api/v1/creator/executions` con `lib/db/creator-executions.ts` y `lib/contracts/creator-execution.ts`. Sin la migración responde 503 `not_provisioned`; sin Supabase, 503 `not_configured`.
+- Toda tarea nace **bloqueada** (`no_worker`). Los estados en cola, en curso, completada y fallida están reservados: **nada los produce**.
+- No hay consumidor, cola ni cron; no se llama a ningún modelo ni se gasta.
+- Pendiente antes de aplicar: pruebas SQL de aislamiento, tipos, revisión de seguridad y aprobación.
 
 ## Reutilizable en el repositorio
 - `lib/ai/`: proveedores, presupuesto persistente y llamada controlada (ADR-0012, 0016, 0036). **Apagada**; sin prompts para canales.
@@ -40,7 +49,9 @@ El cliente paga para que NEX haga el trabajo y deja listo su canal en menos de 1
 |-------|----------|
 | Investigación con fuentes y fecha (YouTube Data API y tendencias por validar) y su refresco programado (no hay cron ni colas) | ADR, credenciales, presupuesto |
 | Redacción con IA con evals (fidelidad, no inventar, originalidad) y tope de gasto | `kyn-ai`, aprobación de gasto |
-| Servicio que reciba el pedido de ejecución: voz, video, miniaturas, edición | Elegir herramientas, costo y derechos |
+| Aplicar y probar la migración de tareas | Pruebas de aislamiento, revisión y aprobación |
+| Consumidor de las tareas (reclamo, resultado, fallo) y su cola o cron | Nueva migración y decisión |
+| Voz, video, miniaturas, edición | Elegir herramientas, costo y derechos |
 | Persistencia por empresa con RLS y auditoría de aprobaciones | `kyn-data`, ADR |
 | Métricas reales (permiso de YouTube Analytics) y ajuste del plan | Ampliar ADR-0038 |
 | Pruebas del flujo e idiomas (hoy solo español) | Trabajo pendiente |
@@ -50,4 +61,4 @@ El cliente paga para que NEX haga el trabajo y deja listo su canal en menos de 1
 - No monetiza contenido masivo o de plantilla sin aporte original (que NEX debe aportar), ni personajes de IA presentados como expertos humanos en salud, leyes, finanzas o política. Fuente: https://support.google.com/youtube/answer/1311392
 
 ## Código
-`app/(app)/marketing/creator/` · `lib/contracts/creator-plan.ts` · `lib/creator-plan.ts` · `lib/creator-plan-demo.ts`
+`app/(app)/marketing/creator/` · `app/api/v1/creator/executions/` · `lib/db/creator-executions.ts` · `lib/contracts/creator-execution.ts` · `lib/ai/creator.ts` · `prompts/marketing/channel-script.md` · `lib/contracts/creator-plan.ts` · `lib/creator-plan.ts` · `lib/creator-plan-demo.ts`

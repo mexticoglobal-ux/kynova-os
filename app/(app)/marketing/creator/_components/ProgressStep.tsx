@@ -5,30 +5,87 @@ import { buttonClass } from "@/components/ui/Button";
 import { NEX_JOBS, type ChannelPackage, type NicheChoice, type Priority } from "@/lib/contracts/creator-plan";
 import { MONETIZATION_CRITERIA as criteria, approvalProgress, isVideoApproved } from "@/lib/creator-plan";
 import { NICHES } from "@/lib/creator-plan-demo";
-import { JOB_LABEL, PATH_LABEL, PATH_NOTE } from "./labels";
+import type { ExecutionTaskDto } from "@/lib/contracts/creator-execution";
+import { JOB_LABEL, MISSING_TO_EXECUTE, PATH_LABEL, PATH_NOTE, TASK_STATUS } from "./labels";
 
-type Props = { pack: ChannelPackage; choice: NicheChoice; priority: Priority | null; onReview: () => void };
+/** What happened with the request to the server: "demo" has no session or database to ask. */
+export type TaskRequest = "idle" | "sending" | "demo" | "not_provisioned" | "failed";
+
+const NOT_CREATED: Record<TaskRequest, string> = {
+  idle: "No hay una tarea confirmada por el servidor para este paquete.",
+  sending: "Enviando la aprobación al servidor…",
+  demo: "Modo demostración: no hay sesión ni base de datos, así que no se envió nada.",
+  not_provisioned: "La base de tareas no está habilitada (migración sin aplicar). No se creó ninguna tarea.",
+  failed: "El servidor no confirmó la tarea. Puedes volver a solicitarla: el mismo contenido no se duplica.",
+};
+
+type Props = { pack: ChannelPackage; choice: NicheChoice; priority: Priority | null; task: ExecutionTaskDto | null; taskRequest: TaskRequest; onReview: () => void };
 
 const number = (value: number) => value.toLocaleString("es-ES");
 
-export function ProgressStep({ pack, choice, priority, onReview }: Props) {
+export function ProgressStep({ pack, choice, priority, task, taskRequest, onReview }: Props) {
   const { done, total } = approvalProgress(pack);
   const requested = pack.requestedAt !== null && done === total;
   const paths = NICHES.find((niche) => niche.id === choice.nicheId)?.paths ?? [];
 
   return (
     <div className="space-y-4">
-      <div role="status" className="rounded-2xl border border-warning/50 bg-warning/10 p-5">
-        <h2 className="text-xl font-bold">{requested ? "Paquete aprobado. La producción todavía no está disponible." : "Falta aprobar el paquete"}</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          {requested
-            ? `Tu pedido de ejecución quedó anotado el ${pack.requestedAt} solo en este navegador. No se está ejecutando nada: aún no hay un servicio que lo reciba.`
-            : `Aprobado: ${done} de ${total}. Si cambiaste algo, vuelve a aprobar desde el paquete.`}
-        </p>
-        <button type="button" onClick={onReview} className={buttonClass("secondary", "md", "mt-3 min-h-11")}>
-          {requested ? "Ver o editar el paquete" : "Ir a aprobar"}
-        </button>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <section className="rounded-2xl border border-line bg-surface p-5" aria-label="Pedido local">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
+            Pedido local <Badge tone={requested ? "primary" : "neutral"}>{requested ? "Anotado" : "Sin pedido"}</Badge>
+          </h2>
+          <p className="mt-2 text-sm text-ink-soft">
+            {requested
+              ? `Tu aprobación quedó anotada en este navegador el ${pack.requestedAt}.`
+              : `Aprobado: ${done} de ${total}. Si cambiaste algo, vuelve a aprobar desde el paquete.`}
+          </p>
+          <p className="mt-2 text-sm text-ink-muted">No es una tarea: no está en cola, no lo recibe nadie y se pierde si borras los datos del navegador.</p>
+          <button type="button" onClick={onReview} className={buttonClass("secondary", "md", "mt-3 min-h-11")}>
+            {requested ? "Ver o editar el paquete" : "Ir a aprobar"}
+          </button>
+        </section>
+
+        <section role="status" className="rounded-2xl border border-warning/50 bg-warning/10 p-5" aria-label="Tarea en el servidor">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
+            Tarea en el servidor <Badge tone={task ? TASK_STATUS[task.status].tone : "neutral"}>{task ? TASK_STATUS[task.status].label : taskRequest === "sending" ? "Enviando" : "No creada"}</Badge>
+          </h2>
+          {task ? (
+            <>
+              <p className="mt-2 text-sm text-ink-soft">
+                {task.statusReason === "no_worker" ? "Guardada para tu empresa, pero no puede arrancar: todavía no existe quien procese las tareas." : TASK_STATUS[task.status].meaning}
+              </p>
+              <p className="mt-2 break-all text-xs text-ink-muted">Tarea {task.id}</p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-ink-soft">{NOT_CREATED[taskRequest]}</p>
+          )}
+        </section>
       </div>
+
+      <section className="rounded-2xl border border-line bg-surface p-4" aria-label="Estados y requisitos">
+        <h3 className="font-semibold">Para que se ejecute de verdad falta</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+          {MISSING_TO_EXECUTE.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <details className="mt-2 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-primary-soft">Qué significa cada estado</summary>
+          <dl className="space-y-2">
+            <div>
+              <dt className="font-medium">Pedido local</dt>
+              <dd className="text-ink-muted">Una nota en tu navegador. No es una tarea.</dd>
+            </div>
+            {(["blocked", "queued", "completed"] as const).map((status) => (
+              <div key={status}>
+                <dt className="font-medium">{TASK_STATUS[status].label}</dt>
+                <dd className="text-ink-muted">{TASK_STATUS[status].meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </section>
 
       <section className="rounded-2xl border border-line bg-surface p-4" aria-label="Trabajo de NEX">
         <h3 className="font-semibold">Trabajo de NEX (ninguna tarea es tuya)</h3>
