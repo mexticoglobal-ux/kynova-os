@@ -10,8 +10,18 @@ export type Interest = (typeof INTERESTS)[number];
 export const VOICES = ["own", "synthetic", "none"] as const;
 export type Voice = (typeof VOICES)[number];
 
-export const REVENUE_PATHS = ["ads", "affiliates", "services", "products"] as const;
+// What the client wants first. A channel is not necessarily about selling: it is optional, and so is monetization.
+export const PRIORITIES = ["content", "audience", "monetize"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+// Ways a channel MAY earn, recommended per niche after the fact, never asked as a condition. Affiliates and referrals promote
+// third parties; "own" applies only when the client has (or decides to create) a product or service of their own.
+export const REVENUE_PATHS = ["ads", "sponsorships", "affiliates", "own", "referrals"] as const;
 export type RevenuePath = (typeof REVENUE_PATHS)[number];
+
+// The work that makes a video original. It is NEX's job, not the client's. In the demo none of it is available.
+export const NEX_TASKS = ["research", "sources", "analysis", "demonstration", "factCheck"] as const;
+export type NexTask = (typeof NEX_TASKS)[number];
 
 export const WEEKLY_HOURS = [3, 6, 10] as const;
 export type WeeklyHours = (typeof WEEKLY_HOURS)[number];
@@ -20,7 +30,8 @@ export type ClientProfile = {
   interests: Interest[];
   voice: Voice;
   hoursPerWeek: WeeklyHours;
-  goal: RevenuePath;
+  /** Optional: null means the client has not chosen one. */
+  priority: Priority | null;
   budget: "zero" | "low";
 };
 
@@ -71,6 +82,8 @@ export type NicheChoice = {
   pillars: [string, string, string];
   format: FacelessFormat;
   hoursPerVideo: number;
+  /** Revenue paths the research suggests for it; empty for a niche nobody researched. */
+  paths: RevenuePath[];
 };
 
 // The parts of a video the client approves one by one.
@@ -87,8 +100,8 @@ export type PlanVideo = {
   script: string;
   thumbnail: string;
   production: string;
-  /** What only the creator can add: experience, data, opinion. Required before publishing, never written for them. */
-  ownInput: string;
+  /** Optional personalization: an experience or opinion of the client. Never required for anything. */
+  personalNote: string;
   approved: VideoPart[];
   stage: ProductionStage;
 };
@@ -105,7 +118,7 @@ export type ChannelPackage = {
 };
 
 export type CreatorPlanState = {
-  version: 1;
+  version: 2;
   profile: ClientProfile;
   profileDone: boolean;
   snapshotId: string;

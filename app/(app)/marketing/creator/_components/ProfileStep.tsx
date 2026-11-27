@@ -2,8 +2,8 @@
 
 import { buttonClass } from "@/components/ui/Button";
 import { choiceClass } from "@/components/ui/choice";
-import { INTERESTS, REVENUE_PATHS, VOICES, WEEKLY_HOURS, type ClientProfile } from "@/lib/contracts/creator-plan";
-import { GOAL_LABEL, INTEREST_LABEL, VOICE_LABEL } from "./labels";
+import { INTERESTS, PRIORITIES, VOICES, WEEKLY_HOURS, type ClientProfile } from "@/lib/contracts/creator-plan";
+import { INTEREST_LABEL, PRIORITY_LABEL, VOICE_LABEL } from "./labels";
 
 type Props = { profile: ClientProfile; onChange: (patch: Partial<ClientProfile>) => void; onDone: () => void };
 
@@ -27,7 +27,7 @@ export function ProfileStep({ profile, onChange, onDone }: Props) {
   return (
     <div className="space-y-6">
       <Question
-        title="¿Sobre qué puedes hablar con interés propio? (elige una o varias)"
+        title="¿Qué temas te interesan? (elige uno o varios)"
         options={INTERESTS}
         isOn={(value) => profile.interests.includes(value)}
         label={(value) => INTEREST_LABEL[value]}
@@ -37,7 +37,16 @@ export function ProfileStep({ profile, onChange, onDone }: Props) {
       />
       <Question title="¿Cómo quieres narrar?" options={VOICES} isOn={(value) => profile.voice === value} label={(value) => VOICE_LABEL[value]} onPick={(voice) => onChange({ voice })} />
       <Question title="¿Cuántas horas a la semana puedes dedicar?" options={WEEKLY_HOURS} isOn={(value) => profile.hoursPerWeek === value} label={(value) => `${value} horas`} onPick={(hoursPerWeek) => onChange({ hoursPerWeek })} />
-      <Question title="¿Cómo te gustaría generar ingresos primero?" options={REVENUE_PATHS} isOn={(value) => profile.goal === value} label={(value) => GOAL_LABEL[value]} onPick={(goal) => onChange({ goal })} />
+      <div>
+        <Question
+          title="¿Qué quieres priorizar? (opcional)"
+          options={PRIORITIES}
+          isOn={(value) => profile.priority === value}
+          label={(value) => PRIORITY_LABEL[value]}
+          onPick={(value) => onChange({ priority: profile.priority === value ? null : value })}
+        />
+        <p className="mt-2 text-sm text-ink-muted">Puedes dejarlo sin elegir. Un canal no obliga a vender: si quieres ganar dinero, NEX propondrá vías según el canal.</p>
+      </div>
       <Question
         title="¿Presupuesto inicial?"
         options={["zero", "low"] as const}

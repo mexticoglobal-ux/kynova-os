@@ -5,9 +5,9 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { AREA, FIELD, LABEL } from "@/components/ui/form";
 import { PLAN_LIMITS, type ClientProfile, type NicheChoice, type Signal } from "@/lib/contracts/creator-plan";
-import { RANK_WEIGHTS, choiceFrom, customChoice, isChoiceComplete, rankOpportunities, videosPerWeekFor } from "@/lib/creator-plan";
+import { choiceFrom, customChoice, isChoiceComplete, rankOpportunities, rankWeights, videosPerWeekFor } from "@/lib/creator-plan";
 import { DEMO_SNAPSHOTS } from "@/lib/creator-plan-demo";
-import { GOAL_LABEL, LEVEL_LABEL } from "./labels";
+import { LEVEL_LABEL, PATH_LABEL, PATH_NOTE } from "./labels";
 
 type Props = {
   profile: ClientProfile;
@@ -40,6 +40,7 @@ export function NicheStep({ profile, snapshotId, choice, hasPackage, onSnapshot,
   const index = Math.max(0, DEMO_SNAPSHOTS.findIndex((item) => item.id === snapshotId));
   const snapshot = DEMO_SNAPSHOTS[index];
   const ranked = rankOpportunities(profile, snapshot);
+  const weights = rankWeights(profile.priority);
   const previous = index > 0 ? rankOpportunities(profile, DEMO_SNAPSHOTS[index - 1]) : null;
   const original = draft?.opportunityId ? snapshot.opportunities.find((item) => item.id === draft.opportunityId) : undefined;
   const edited = Boolean(draft && original && JSON.stringify(draft) !== JSON.stringify(choiceFrom(original)));
@@ -62,7 +63,8 @@ export function NicheStep({ profile, snapshotId, choice, hasPackage, onSnapshot,
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-soft">
-          {snapshot.label} · {snapshot.capturedAt} · orden: ajuste a ti {RANK_WEIGHTS.fit} %, demanda {RANK_WEIGHTS.demand} %, competencia {RANK_WEIGHTS.competition} %, ingresos {RANK_WEIGHTS.revenue} %.
+          {snapshot.label} · {snapshot.capturedAt} · orden: ajuste a ti {weights.fit} %, demanda {weights.demand} %, competencia {weights.competition} %
+          {weights.revenue > 0 ? `, ingresos ${weights.revenue} %.` : ". Los ingresos no influyen en el orden."}
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => onSnapshot(DEMO_SNAPSHOTS[(index + 1) % DEMO_SNAPSHOTS.length].id)} className={buttonClass("secondary", "md", "min-h-11")}>
@@ -146,20 +148,30 @@ export function NicheStep({ profile, snapshotId, choice, hasPackage, onSnapshot,
                 ))}
               </ul>
               <details className="mt-3" open={position === 0}>
-                <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-primary-soft">Evidencia, vías de ingreso y riesgos</summary>
-                <div className="mt-2 grid gap-3 lg:grid-cols-3">
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-primary-soft">Evidencia y riesgos</summary>
+                <div className="mt-2 grid gap-3 lg:grid-cols-2">
                   <SignalRow name="Demanda" signal={opportunity.demand} date={snapshot.capturedAt} />
                   <SignalRow name="Competencia" signal={opportunity.competition} date={snapshot.capturedAt} />
-                  <SignalRow name="Potencial de ingresos" signal={opportunity.revenue} date={snapshot.capturedAt} />
                 </div>
-                <p className="mt-3 text-sm text-ink-soft">
-                  Vías posibles: {opportunity.revenue.paths.map((path) => GOAL_LABEL[path]).join(", ")}. No se muestra ninguna cifra de ingresos: no hay fuente para calcularla y no se garantiza ninguno.
-                </p>
                 <ul className="mt-2 list-disc pl-5 text-sm text-ink-muted">
                   {opportunity.risks.map((risk) => (
                     <li key={risk}>{risk}</li>
                   ))}
                 </ul>
+              </details>
+              <details open={position === 0 && profile.priority === "monetize"}>
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-primary-soft">Monetización (opcional): vías que podrían encajar</summary>
+                <div className="mt-2 grid gap-3 lg:grid-cols-2">
+                  <SignalRow name="Potencial de ingresos" signal={opportunity.revenue} date={snapshot.capturedAt} />
+                  <ul className="space-y-1 text-sm">
+                    {opportunity.revenue.paths.map((path) => (
+                      <li key={path}>
+                        <span className="font-medium">{PATH_LABEL[path]}.</span> <span className="text-ink-muted">{PATH_NOTE[path]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <p className="mt-3 text-sm text-ink-soft">No se muestra ninguna cifra de ingresos: no hay fuente para calcularla y no se garantiza ninguno.</p>
               </details>
               <button type="button" onClick={() => setDraft(choiceFrom(opportunity))} className={buttonClass(position === 0 ? "primary" : "secondary", "md", "mt-3 min-h-11")}>
                 Elegir y ajustar

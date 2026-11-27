@@ -1,7 +1,7 @@
 // Spanish labels of the guided creator prototype. Spanish only for now: moving this copy to lib/i18n (8 languages) is
 // pending and listed in docs/modules/creator-guiado.md.
 
-import type { Interest, Level, RevenuePath, VideoPart, Voice } from "@/lib/contracts/creator-plan";
+import type { Interest, Level, NexTask, Priority, RevenuePath, VideoPart, Voice } from "@/lib/contracts/creator-plan";
 
 export const INTEREST_LABEL: Record<Interest, string> = {
   technology: "Tecnología",
@@ -13,7 +13,28 @@ export const INTEREST_LABEL: Record<Interest, string> = {
   food: "Cocina",
 };
 export const VOICE_LABEL: Record<Voice, string> = { own: "Mi propia voz", synthetic: "Voz sintética", none: "Sin voz, texto en pantalla" };
-export const GOAL_LABEL: Record<RevenuePath, string> = { ads: "Publicidad", affiliates: "Afiliados", services: "Mis servicios", products: "Mis productos" };
+export const PRIORITY_LABEL: Record<Priority, string> = { content: "Crear contenido", audience: "Hacer crecer la audiencia", monetize: "Monetizar" };
+export const PATH_LABEL: Record<RevenuePath, string> = {
+  ads: "Anuncios de YouTube",
+  sponsorships: "Patrocinios",
+  affiliates: "Afiliados",
+  own: "Productos o servicios propios",
+  referrals: "Referidos",
+};
+export const PATH_NOTE: Record<RevenuePath, string> = {
+  ads: "Requiere entrar al Programa de Partners y cumplir sus políticas.",
+  sponsorships: "Una marca paga por aparecer; debe declararse.",
+  affiliates: "Comisión por recomendar productos de terceros, no tuyos; debe declararse.",
+  own: "Solo si ya tienes algo propio que ofrecer o decides crearlo. No se da por hecho.",
+  referrals: "Recompensa por invitar a un servicio de un tercero, según sus condiciones. Ninguno es obligatorio.",
+};
+export const NEX_TASK_LABEL: Record<NexTask, string> = {
+  research: "Investigación",
+  sources: "Fuentes",
+  analysis: "Análisis",
+  demonstration: "Demostración",
+  factCheck: "Revisión factual",
+};
 export const LEVEL_LABEL: Record<Level, string> = { low: "Baja", medium: "Media", high: "Alta" };
 export const PART_LABEL: Record<VideoPart, string> = {
   idea: "Idea",

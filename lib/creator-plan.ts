@@ -6,6 +6,7 @@ import { FACELESS_FORMATS, PRODUCTION_STAGES } from "./contracts/creator";
 import {
   INTERESTS,
   PLAN_LIMITS,
+  PRIORITIES,
   REVENUE_PATHS,
   VIDEO_PARTS,
   VOICES,
@@ -17,6 +18,7 @@ import {
   type NicheChoice,
   type Opportunity,
   type PlanVideo,
+  type Priority,
   type ResearchSnapshot,
   type VideoPart,
 } from "./contracts/creator-plan";
@@ -25,7 +27,15 @@ import {
 // Ranking. The fit with the client is computed from their answers; the market signals come from the snapshot.
 // ---------------------------------------------------------------------------------------------------------
 
-export const RANK_WEIGHTS = { fit: 45, demand: 25, competition: 20, revenue: 10 } as const;
+export type RankWeights = { fit: number; demand: number; competition: number; revenue: number };
+
+/** Revenue only weighs in the order when the client chose to prioritize earning. */
+export function rankWeights(priority: Priority | null): RankWeights {
+  if (priority === "content") return { fit: 60, demand: 20, competition: 20, revenue: 0 };
+  if (priority === "audience") return { fit: 35, demand: 40, competition: 25, revenue: 0 };
+  if (priority === "monetize") return { fit: 40, demand: 20, competition: 15, revenue: 25 };
+  return { fit: 45, demand: 30, competition: 25, revenue: 0 };
+}
 
 const LEVEL_SCORE: Record<Level, number> = { low: 0, medium: 0.5, high: 1 };
 
@@ -36,28 +46,27 @@ export function fitOf(profile: ClientProfile, opportunity: Opportunity): { fit: 
   const interest = opportunity.interests.some((item) => profile.interests.includes(item));
   const voice = opportunity.voices.includes(profile.voice);
   const time = opportunity.hoursPerVideo <= profile.hoursPerWeek;
-  const goal = opportunity.revenue.paths.includes(profile.goal);
-  const fit = (interest ? 0.4 : 0) + (voice ? 0.2 : 0) + (time ? 0.25 : 0) + (goal ? 0.15 : 0);
+  const fit = (interest ? 0.5 : 0) + (voice ? 0.2 : 0) + (time ? 0.3 : 0);
   return {
     fit,
     reasons: [
       { ok: interest, text: interest ? "Coincide con tus temas" : "No está entre tus temas" },
       { ok: voice, text: voice ? "Compatible con la voz que elegiste" : "Pide un tipo de voz distinto al tuyo" },
       { ok: time, text: time ? `Un video semanal cabe en tus ${profile.hoursPerWeek} h` : `Un video (≈${opportunity.hoursPerVideo} h) supera tus ${profile.hoursPerWeek} h semanales` },
-      { ok: goal, text: goal ? "Tiene la vía de ingresos que buscas" : "No incluye la vía de ingresos que buscas" },
     ],
   };
 }
 
 export function rankOpportunities(profile: ClientProfile, snapshot: ResearchSnapshot): RankedOpportunity[] {
+  const weights = rankWeights(profile.priority);
   return snapshot.opportunities
     .map((opportunity) => {
       const { fit, reasons } = fitOf(profile, opportunity);
       const score =
-        fit * RANK_WEIGHTS.fit +
-        LEVEL_SCORE[opportunity.demand.level] * RANK_WEIGHTS.demand +
-        (1 - LEVEL_SCORE[opportunity.competition.level]) * RANK_WEIGHTS.competition +
-        LEVEL_SCORE[opportunity.revenue.level] * RANK_WEIGHTS.revenue;
+        fit * weights.fit +
+        LEVEL_SCORE[opportunity.demand.level] * weights.demand +
+        (1 - LEVEL_SCORE[opportunity.competition.level]) * weights.competition +
+        LEVEL_SCORE[opportunity.revenue.level] * weights.revenue;
       return { opportunity, score: Math.round(score), fit: Math.round(fit * 100), reasons };
     })
     .sort((a, b) => b.score - a.score || a.opportunity.name.localeCompare(b.opportunity.name));
@@ -67,19 +76,19 @@ export function rankOpportunities(profile: ClientProfile, snapshot: ResearchSnap
 // State
 // ---------------------------------------------------------------------------------------------------------
 
-export const DEFAULT_PROFILE: ClientProfile = { interests: [], voice: "own", hoursPerWeek: 6, goal: "ads", budget: "zero" };
+export const DEFAULT_PROFILE: ClientProfile = { interests: [], voice: "own", hoursPerWeek: 6, priority: null, budget: "zero" };
 
 export function emptyPlan(snapshotId: string): CreatorPlanState {
-  return { version: 1, profile: { ...DEFAULT_PROFILE, interests: [] }, profileDone: false, snapshotId, choice: null, package: null };
+  return { version: 2, profile: { ...DEFAULT_PROFILE, interests: [] }, profileDone: false, snapshotId, choice: null, package: null };
 }
 
 export function choiceFrom(opportunity: Opportunity): NicheChoice {
   const { id, name, angle, audience, pillars, format, hoursPerVideo } = opportunity;
-  return { opportunityId: id, name, angle, audience, pillars: [...pillars], format, hoursPerVideo };
+  return { opportunityId: id, name, angle, audience, pillars: [...pillars], format, hoursPerVideo, paths: [...opportunity.revenue.paths] };
 }
 
 export function customChoice(profile: ClientProfile): NicheChoice {
-  return { opportunityId: null, name: "", angle: "", audience: "", pillars: ["", "", ""], format: "narratedStock", hoursPerVideo: Math.min(4, profile.hoursPerWeek) };
+  return { opportunityId: null, name: "", angle: "", audience: "", pillars: ["", "", ""], format: "narratedStock", hoursPerVideo: Math.min(4, profile.hoursPerWeek), paths: [] };
 }
 
 export const isChoiceComplete = (choice: NicheChoice): boolean =>
@@ -88,48 +97,50 @@ export const isChoiceComplete = (choice: NicheChoice): boolean =>
 export const videosPerWeekFor = (profile: ClientProfile, choice: NicheChoice): number => Math.min(3, Math.max(1, Math.floor(profile.hoursPerWeek / choice.hoursPerVideo)));
 
 // ---------------------------------------------------------------------------------------------------------
-// Package. A TEMPLATE draft, not model output: it states no fact about the topic and leaves what must be real in brackets.
+// Package. A TEMPLATE draft, not model output: it states no fact about the topic. What must be real is marked as pending NEX work,
+// never handed to the client.
 // ---------------------------------------------------------------------------------------------------------
 
 const TITLE_PATTERNS = [
   (pillar: string) => `${pillar}: por dónde empezar`,
   (pillar: string) => `${pillar}: el error que conviene evitar`,
   (pillar: string) => `${pillar}: un ejemplo real paso a paso`,
-  (pillar: string) => `${pillar}: lo que me hubiera gustado saber`,
+  (pillar: string) => `${pillar}: lo que conviene saber antes`,
 ] as const;
 
-const VOICE_STEP = { own: "Grabar tu voz", synthetic: "Generar y revisar la voz sintética", none: "Preparar los textos en pantalla" } as const;
+const VOICE_STEP = { own: "Tú grabas la narración (elegiste tu voz)", synthetic: "NEX: voz sintética", none: "NEX: textos en pantalla" } as const;
 const FORMAT_STEP = {
-  narratedStock: "Grabar o reunir imágenes con permiso de uso",
-  screenRecording: "Grabar la pantalla con datos de ejemplo",
-  slidesAnimation: "Diseñar diapositivas o animaciones propias",
-  ttsCompilation: "Preparar material propio y revisar licencias",
+  narratedStock: "NEX: imágenes con permiso de uso",
+  screenRecording: "NEX: demostración en pantalla con datos de ejemplo",
+  slidesAnimation: "NEX: diapositivas o animaciones propias",
+  ttsCompilation: "NEX: material propio y revisión de licencias",
 } as const;
 
 function draftVideo(choice: NicheChoice, profile: ClientProfile, index: number, plannedDate: string): PlanVideo {
   const pillar = choice.pillars[index % 3];
   const title = TITLE_PATTERNS[Math.floor(index / 3) % TITLE_PATTERNS.length](pillar).slice(0, PLAN_LIMITS.name);
-  const hours = choice.hoursPerVideo;
   return {
     id: `plan-video-${index + 1}`,
     pillar,
     plannedDate,
     idea: `Resolver una duda concreta sobre «${pillar.toLowerCase()}» para ${choice.audience.toLowerCase()}, con el enfoque: ${choice.angle.toLowerCase()}.`,
     title,
-    description: `${title}. En este video del canal «${choice.name}» verás un caso concreto y qué hacer después.\n\nCapítulos: [completar tras editar]\nFuentes: [añadir las que uses]`,
+    description: `${title}. En este video del canal «${choice.name}» verás un caso concreto y qué hacer después.\n\nCapítulos: [NEX · pendiente]\nFuentes: [NEX · pendiente: aún no se investigó]`,
     script: [
-      `GANCHO (0:00–0:15)\nSi ${pillar.toLowerCase()} te está costando, en este video vas a ver [el resultado concreto que se puede mostrar].`,
-      `DESARROLLO\n1. El problema, con un caso real: [tu ejemplo].\n2. Cómo resolverlo en tres pasos: [paso 1] · [paso 2] · [paso 3].\n3. Cuándo esto no funciona: [tu experiencia].`,
+      `GANCHO (0:00–0:15)\nSi ${pillar.toLowerCase()} te está costando, en este video vas a ver [NEX · pendiente: el resultado que se demostrará].`,
+      `DESARROLLO\n1. El problema, con un caso real: [NEX · pendiente: caso investigado y su fuente].\n2. Cómo resolverlo en tres pasos: [NEX · pendiente: análisis y demostración].\n3. Cuándo esto no funciona: [NEX · pendiente: límites verificados].`,
       `CIERRE\nCuéntame en los comentarios tu caso. El siguiente video trata de ${choice.pillars[(index + 1) % 3].toLowerCase()}.`,
     ].join("\n\n"),
     thumbnail: `Texto grande (máx. 4 palabras): «${pillar}». Imagen propia que muestre el antes y el después. Alto contraste, sin rostros.`,
     production: [
-      `1. Completar los corchetes y tu aporte propio (≈${Math.max(0.5, hours * 0.25)} h)`,
-      `2. ${VOICE_STEP[profile.voice]} (≈${Math.max(0.5, hours * 0.15)} h)`,
-      `3. ${FORMAT_STEP[choice.format]} (≈${Math.max(0.5, hours * 0.3)} h)`,
-      `4. Editar, subtitular y revisar (≈${Math.max(0.5, hours * 0.3)} h)`,
+      "1. NEX: investigación, fuentes y análisis",
+      "2. NEX: revisión factual",
+      `3. ${VOICE_STEP[profile.voice]}`,
+      `4. ${FORMAT_STEP[choice.format]}`,
+      "5. NEX: edición y subtítulos",
+      "Nada de lo marcado como NEX está disponible en esta demostración.",
     ].join("\n"),
-    ownInput: "",
+    personalNote: "",
     approved: [],
     stage: "scripting",
   };
@@ -150,7 +161,8 @@ export function buildPackage(choice: NicheChoice, profile: ClientProfile, today:
     `Pilares: ${choice.pillars.join(" · ")}`,
     `Cadencia: ${videosPerWeek} video(s) por semana (≈${videosPerWeek * choice.hoursPerVideo} h estimadas de ${profile.hoursPerWeek} h disponibles)`,
     `Presupuesto: ${profile.budget === "zero" ? "sin gasto: solo material propio y herramientas gratuitas" : "bajo: cualquier gasto se aprueba antes"}`,
-    "Originalidad: cada video incluye tu experiencia, datos u opinión; no se publica un borrador de plantilla.",
+    "Originalidad: la aporta NEX con investigación, fuentes, análisis, demostraciones y revisión factual (pendiente: en esta demo no se hace). Tu experiencia u opinión es opcional.",
+    profile.priority === "monetize" ? "Monetización: la priorizaste; NEX propone vías en Progreso, sin cifras ni garantías." : "Monetización: opcional; no condiciona este plan.",
   ].join("\n");
   return { createdAt: today, strategy, strategyApproved: false, calendarApproved: false, videosPerWeek, videos, adjustments: [] };
 }
@@ -175,8 +187,9 @@ export function setPlannedDate(pack: ChannelPackage, id: string, date: string): 
   return { ...mapVideo(pack, id, (video) => ({ ...video, plannedDate: date })), calendarApproved: false };
 }
 
-export const setOwnInput = (pack: ChannelPackage, id: string, ownInput: string): ChannelPackage =>
-  mapVideo(pack, id, (video) => ({ ...video, ownInput: ownInput.slice(0, PLAN_LIMITS.text) }));
+/** Optional and outside the approvals: writing or leaving it empty changes nothing else. */
+export const setPersonalNote = (pack: ChannelPackage, id: string, personalNote: string): ChannelPackage =>
+  mapVideo(pack, id, (video) => ({ ...video, personalNote: personalNote.slice(0, PLAN_LIMITS.text) }));
 
 export function setApproval(pack: ChannelPackage, id: string, part: VideoPart, approved: boolean): ChannelPackage {
   return mapVideo(pack, id, (video) => {
@@ -202,11 +215,11 @@ export function approvalProgress(pack: ChannelPackage): { done: number; total: n
   return { done, total };
 }
 
-/** A video moves in production only once all its parts are approved; it cannot be "ready" without the creator's own input. */
+/** A video moves through the stages once all its parts are approved. In the demo a stage is only a mark: nothing is produced or verified. */
 export function advanceStage(pack: ChannelPackage, id: string): ChannelPackage {
   return mapVideo(pack, id, (video) => {
     const next = nextStage(video.stage);
-    if (!next || !isVideoApproved(video) || (next === "ready" && video.ownInput.trim() === "")) return video;
+    if (!next || !isVideoApproved(video)) return video;
     return { ...video, stage: next };
   });
 }
@@ -268,7 +281,7 @@ function isProfile(value: unknown): boolean {
     value.interests.every((item) => oneOf(INTERESTS, item)) &&
     oneOf(VOICES, value.voice) &&
     oneOf(WEEKLY_HOURS, value.hoursPerWeek) &&
-    oneOf(REVENUE_PATHS, value.goal) &&
+    (value.priority === null || oneOf(PRIORITIES, value.priority)) &&
     oneOf(["zero", "low"], value.budget)
   );
 }
@@ -280,6 +293,8 @@ function isChoice(value: unknown): boolean {
     [value.name, value.angle, value.audience].every((item) => isText(item, PLAN_LIMITS.line)) &&
     isPillars(value.pillars) &&
     oneOf(FACELESS_FORMATS, value.format) &&
+    Array.isArray(value.paths) &&
+    value.paths.every((path) => oneOf(REVENUE_PATHS, path)) &&
     typeof value.hoursPerVideo === "number" &&
     value.hoursPerVideo > 0
   );
@@ -288,7 +303,7 @@ function isChoice(value: unknown): boolean {
 function isVideo(value: unknown): boolean {
   return (
     isRecord(value) &&
-    [value.id, value.pillar, value.ownInput, ...VIDEO_PARTS.map((part) => value[part])].every((item) => isText(item)) &&
+    [value.id, value.pillar, value.personalNote, ...VIDEO_PARTS.map((part) => value[part])].every((item) => isText(item)) &&
     isIsoDate(value.plannedDate) &&
     Array.isArray(value.approved) &&
     value.approved.every((part) => oneOf(VIDEO_PARTS, part)) &&
@@ -313,7 +328,7 @@ function isPackage(value: unknown): boolean {
 }
 
 export function parsePlanState(value: unknown): CreatorPlanState | null {
-  if (!isRecord(value) || value.version !== 1 || typeof value.profileDone !== "boolean" || !isText(value.snapshotId, PLAN_LIMITS.line)) return null;
+  if (!isRecord(value) || value.version !== 2 || typeof value.profileDone !== "boolean" || !isText(value.snapshotId, PLAN_LIMITS.line)) return null;
   if (!isProfile(value.profile)) return null;
   if (value.choice !== null && !isChoice(value.choice)) return null;
   if (value.package !== null && !isPackage(value.package)) return null;

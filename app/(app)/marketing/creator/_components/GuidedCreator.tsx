@@ -52,7 +52,8 @@ export function GuidedCreator() {
             <li>Real, en este navegador: tus respuestas, el cálculo del ajuste a ti, la edición, las aprobaciones y las etapas.</li>
             <li>Ficticio: demanda, competencia, potencial de ingresos, evidencias, la actualización semanal y las métricas de ejemplo.</li>
             <li>Plantillas: la estrategia, el calendario y los videos. Ningún modelo de IA los escribe y NEX no investiga todavía.</li>
-            <li>No existe aquí: conectar YouTube, publicar, programar, pagar ni guardar en un servidor.</li>
+            <li>No disponible todavía: el trabajo de NEX (investigación, fuentes, análisis, demostraciones y revisión factual). No es una tarea tuya.</li>
+            <li>No existe aquí: producir videos, conectar YouTube, publicar, programar, pagar ni guardar en un servidor.</li>
           </ul>
         </details>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -136,7 +137,7 @@ export function GuidedCreator() {
               />
             )}
             {step === "package" && state.package && <PackageStep pack={state.package} onChange={actions.changePackage} onProgress={() => go("progress")} />}
-            {step === "progress" && state.package && state.choice && <ProgressStep pack={state.package} choice={state.choice} onChange={actions.changePackage} onReview={() => go("package")} />}
+            {step === "progress" && state.package && state.choice && <ProgressStep pack={state.package} choice={state.choice} priority={state.profile.priority} onChange={actions.changePackage} onReview={() => go("package")} />}
           </section>
         </>
       )}

@@ -7,7 +7,8 @@ import { buildPackage, emptyPlan, parsePlanState } from "@/lib/creator-plan";
 import { DEMO_SNAPSHOTS } from "@/lib/creator-plan-demo";
 
 // Browser-only storage, like the manual studio: no server, no tenant, no network. Invalid data is backed up, not used.
-const STORAGE_KEY = "kynova.creator.plan.v1";
+// v2: the profile and the videos changed shape; a plan saved by the first prototype is left untouched under its own key.
+const STORAGE_KEY = "kynova.creator.plan.v2";
 const BACKUP_KEY = `${STORAGE_KEY}.backup`;
 const FIRST_SNAPSHOT = DEMO_SNAPSHOTS[0].id;
 

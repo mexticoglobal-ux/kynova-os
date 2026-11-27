@@ -4,9 +4,9 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { AREA, FIELD, LABEL } from "@/components/ui/form";
-import { PLAN_LIMITS, VIDEO_PARTS, type ChannelPackage, type PlanVideo } from "@/lib/contracts/creator-plan";
-import { approvalProgress, approveAll, approveVideo, editPart, isVideoApproved, setApproval, setOwnInput, setPlannedDate, setStrategy } from "@/lib/creator-plan";
-import { BAR, PART_LABEL } from "./labels";
+import { NEX_TASKS, PLAN_LIMITS, VIDEO_PARTS, type ChannelPackage, type PlanVideo } from "@/lib/contracts/creator-plan";
+import { approvalProgress, approveAll, approveVideo, editPart, isVideoApproved, setApproval, setPersonalNote, setPlannedDate, setStrategy } from "@/lib/creator-plan";
+import { BAR, NEX_TASK_LABEL, PART_LABEL } from "./labels";
 
 type Props = { pack: ChannelPackage; onChange: (change: (pack: ChannelPackage) => ChannelPackage) => void; onProgress: () => void };
 
@@ -33,10 +33,21 @@ function VideoCard({ video, number, open, onChange }: { video: PlanVideo; number
           <Badge tone={isVideoApproved(video) ? "success" : "neutral"}>
             {video.approved.length}/{VIDEO_PARTS.length} aprobados
           </Badge>
-          {video.ownInput.trim() === "" && <Badge tone="warning">Falta tu aporte propio</Badge>}
+          <Badge tone="warning">Sin verificar por NEX (demo)</Badge>
         </span>
       </summary>
       <div className="mt-4 space-y-4">
+        <div className="rounded-xl border border-line bg-shade p-3">
+          <p className="text-sm font-medium">Trabajo de NEX para este video</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {NEX_TASKS.map((task) => (
+              <li key={task}>
+                <Badge>{NEX_TASK_LABEL[task]}: no disponible</Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink-muted">Es trabajo de NEX, no tuyo. Puedes aprobar y avanzar el borrador, pero todavía no está investigado, verificado ni listo para publicar.</p>
+        </div>
         {!isVideoApproved(video) && (
           <button type="button" onClick={() => onChange((pack) => approveVideo(pack, video.id))} className={buttonClass("primary", "md", "min-h-11")}>
             Aprobar este video completo
@@ -57,13 +68,14 @@ function VideoCard({ video, number, open, onChange }: { video: PlanVideo; number
             <textarea id={`${ids}-${part}`} rows={ROWS[part]} maxLength={PLAN_LIMITS.text} className={`${AREA} w-full`} value={video[part]} onChange={(event) => onChange((pack) => editPart(pack, video.id, part, event.target.value))} />
           </div>
         ))}
-        <div className="rounded-xl border border-warning/40 bg-warning/10 p-3">
-          <label htmlFor={`${ids}-own`} className={LABEL}>
-            Tu aporte propio (experiencia, datos u opinión)
+        <details className="rounded-xl border border-line p-3">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-primary-soft">Personalizar (opcional)</summary>
+          <label htmlFor={`${ids}-note`} className={LABEL}>
+            Una experiencia u opinión tuya, si quieres incluirla
           </label>
-          <textarea id={`${ids}-own`} rows={3} maxLength={PLAN_LIMITS.text} className={`${AREA} w-full`} value={video.ownInput} onChange={(event) => onChange((pack) => setOwnInput(pack, video.id, event.target.value))} />
-          <p className="mt-2 text-xs text-ink-muted">Sin esto el video no puede marcarse como listo. YouTube indica que no monetiza contenido de plantilla sin aporte original.</p>
-        </div>
+          <textarea id={`${ids}-note`} rows={3} maxLength={PLAN_LIMITS.text} className={`${AREA} w-full`} value={video.personalNote} onChange={(event) => onChange((pack) => setPersonalNote(pack, video.id, event.target.value))} />
+          <p className="mt-2 text-xs text-ink-muted">No hace falta para aprobar ni para avanzar.</p>
+        </details>
       </div>
     </details>
   );
@@ -77,7 +89,7 @@ export function PackageStep({ pack, onChange, onProgress }: Props) {
   return (
     <div className="space-y-5">
       <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
-        Borrador de plantilla, no escrito por un modelo de IA ni investigado: usa tus respuestas y deja entre corchetes lo que debe ser real. Todo se puede editar; editar algo aprobado le quita la aprobación.
+        Borrador de demostración hecho con plantillas: ningún modelo de IA lo escribió y NEX no investigó ni verificó nada. Lo marcado «NEX · pendiente» no tienes que completarlo. Puedes editar y aprobar; editar algo aprobado le quita la aprobación.
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
         <div className="min-w-48 flex-1">
@@ -113,7 +125,7 @@ export function PackageStep({ pack, onChange, onProgress }: Props) {
             Ver progreso
           </button>
         </div>
-        {confirming && <p className="w-full text-sm text-ink-muted">Aprobar no publica, no programa ni gasta nada. Solo marca el borrador como revisado por ti.</p>}
+        {confirming && <p className="w-full text-sm text-ink-muted">Apruebas borradores de demostración, sin investigación ni verificación de NEX. Aprobar no publica, no programa ni gasta nada.</p>}
       </div>
 
       <section aria-labelledby={`${ids}-strategy`} className="rounded-2xl border border-line bg-surface p-4">

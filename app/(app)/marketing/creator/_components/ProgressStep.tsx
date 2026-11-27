@@ -5,12 +5,12 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { PRODUCTION_STAGES } from "@/lib/contracts/creator";
-import type { ChannelPackage, NicheChoice } from "@/lib/contracts/creator-plan";
+import type { ChannelPackage, NicheChoice, Priority } from "@/lib/contracts/creator-plan";
 import { localToday, nextStage } from "@/lib/creator";
 import { MONETIZATION_CRITERIA as criteria, SAMPLE_METRICS, advanceStage, applyAdjustment, approvalProgress, isVideoApproved, share } from "@/lib/creator-plan";
-import { BAR } from "./labels";
+import { BAR, PATH_LABEL, PATH_NOTE } from "./labels";
 
-type Props = { pack: ChannelPackage; choice: NicheChoice; onChange: (change: (pack: ChannelPackage) => ChannelPackage) => void; onReview: () => void };
+type Props = { pack: ChannelPackage; choice: NicheChoice; priority: Priority | null; onChange: (change: (pack: ChannelPackage) => ChannelPackage) => void; onReview: () => void };
 
 const number = (value: number) => value.toLocaleString("es-ES");
 
@@ -24,7 +24,7 @@ function Meter({ label, value, target }: { label: string; value: number | null; 
   );
 }
 
-export function ProgressStep({ pack, choice, onChange, onReview }: Props) {
+export function ProgressStep({ pack, choice, priority, onChange, onReview }: Props) {
   const { m } = useI18n();
   const stages = m.creatorStudio.production.stages;
   const [sample, setSample] = useState(false);
@@ -49,10 +49,10 @@ export function ProgressStep({ pack, choice, onChange, onReview }: Props) {
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4">
           <p className="text-sm font-medium">
-            Producción: {pack.videos.filter((video) => video.stage === "ready").length} de {pack.videos.length} videos listos
+            Etapas completas (marcas de demo): {pack.videos.filter((video) => video.stage === "ready").length} de {pack.videos.length}
           </p>
           <progress className={BAR} value={advanced} max={pack.videos.length * finalStage} aria-label="Avance de producción" />
-          <p className="mt-3 text-xs text-ink-muted">Avanzar una etapa es una marca tuya: aquí no se graba ni se edita ningún video.</p>
+          <p className="mt-3 text-xs text-ink-muted">Avanzar una etapa solo la marca: NEX no investiga, produce ni verifica ningún video en esta demo.</p>
         </div>
       </div>
 
@@ -61,14 +61,14 @@ export function ProgressStep({ pack, choice, onChange, onReview }: Props) {
         <ul className="mt-3 space-y-3">
           {pack.videos.map((video) => {
             const next = nextStage(video.stage);
-            const blocked = !isVideoApproved(video) ? "Apruébalo antes de producir" : next === "ready" && video.ownInput.trim() === "" ? "Añade tu aporte propio" : null;
+            const blocked = isVideoApproved(video) ? null : "Apruébalo para avanzar";
             return (
               <li key={video.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-shade p-3">
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="font-medium">{video.title}</span>
                   <span className="block text-ink-muted">{video.plannedDate}</span>
                 </span>
-                <Badge tone={video.stage === "ready" ? "success" : "primary"}>{stages[video.stage]}</Badge>
+                <Badge tone={video.stage === "ready" ? "warning" : "primary"}>{video.stage === "ready" ? `${stages.ready} (demo, sin verificar)` : stages[video.stage]}</Badge>
                 {next && blocked && <span className="text-sm text-warning">{blocked}</span>}
                 {next && (
                   <button type="button" disabled={Boolean(blocked)} aria-label={`Avanzar etapa: ${video.title}`} onClick={() => onChange((current) => advanceStage(current, video.id))} className={buttonClass("secondary", "md", "min-h-11")}>
@@ -81,27 +81,18 @@ export function ProgressStep({ pack, choice, onChange, onReview }: Props) {
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-4" aria-label="Audiencia y monetización">
+      <section className="rounded-2xl border border-line bg-surface p-4" aria-label="Audiencia">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-            Audiencia y criterios de monetización
+            Audiencia
             <Badge tone="warning">{sample ? "Métricas ficticias" : "YouTube no conectado"}</Badge>
           </h3>
           <button type="button" aria-pressed={sample} onClick={() => setSample(!sample)} className={buttonClass("secondary", "md", "min-h-11")}>
             {sample ? "Ocultar ejemplo" : "Ver ejemplo con métricas ficticias"}
           </button>
         </div>
-        <div className="mt-3 grid gap-3 lg:grid-cols-3">
-          <Meter label="Suscriptores" value={sample ? SAMPLE_METRICS.subscribers : null} target={criteria.subscribers} />
-          <Meter label={`Horas de visualización válidas (${criteria.watchWindowMonths} meses)`} value={sample ? SAMPLE_METRICS.watchHours : null} target={criteria.watchHours} />
-          <Meter label={`O vistas válidas de Shorts (${criteria.shortsWindowDays} días)`} value={sample ? SAMPLE_METRICS.shortsViews : null} target={criteria.shortsViews} />
-        </div>
-        <p className="mt-3 text-sm text-ink-muted">
-          Criterio para solicitar el Programa de Partners: suscriptores y además una de las otras dos metas. Cumplirlo no garantiza la aceptación: hay revisión del canal, políticas y otros requisitos. Leído el {criteria.checkedAt} en la{" "}
-          <a className="text-primary-soft underline" href={criteria.source} target="_blank" rel="noreferrer">
-            ayuda oficial de YouTube
-          </a>
-          , que anuncia cambios desde el {criteria.changesFrom}.
+        <p className="mt-3 text-sm text-ink-soft">
+          {sample ? `Ejemplo: ${number(SAMPLE_METRICS.subscribers)} suscriptores, ${number(SAMPLE_METRICS.watchHours)} horas de visualización y ${SAMPLE_METRICS.averageViewPercent} % de visualización media.` : "Sin datos de audiencia: no hay ningún canal conectado."}
         </p>
         {sample && (
           <div className="mt-4 rounded-xl border border-accent/50 bg-accent/10 p-3">
@@ -123,6 +114,35 @@ export function ProgressStep({ pack, choice, onChange, onReview }: Props) {
           </ul>
         )}
       </section>
+
+      <details className="rounded-2xl border border-line bg-surface p-4" open={priority === "monetize"}>
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Monetización (opcional)</summary>
+        <p className="mt-2 text-sm text-ink-muted">No condiciona tu plan. Vías que podrían encajar con este canal (ejemplo de demostración; NEX todavía no lo analiza):</p>
+        {choice.paths.length === 0 ? (
+          <p className="mt-2 text-sm text-warning">Sin recomendación: nadie ha investigado este nicho.</p>
+        ) : (
+          <ul className="mt-2 space-y-1 text-sm">
+            {choice.paths.map((path) => (
+              <li key={path}>
+                <span className="font-medium">{PATH_LABEL[path]}.</span> <span className="text-ink-muted">{PATH_NOTE[path]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h4 className="mt-4 text-sm font-semibold">Criterios del Programa de Partners de YouTube</h4>
+        <div className="mt-2 grid gap-3 lg:grid-cols-3">
+          <Meter label="Suscriptores" value={sample ? SAMPLE_METRICS.subscribers : null} target={criteria.subscribers} />
+          <Meter label={`Horas de visualización válidas (${criteria.watchWindowMonths} meses)`} value={sample ? SAMPLE_METRICS.watchHours : null} target={criteria.watchHours} />
+          <Meter label={`O vistas válidas de Shorts (${criteria.shortsWindowDays} días)`} value={sample ? SAMPLE_METRICS.shortsViews : null} target={criteria.shortsViews} />
+        </div>
+        <p className="mt-3 text-sm text-ink-muted">
+          Para solicitarlo: suscriptores y además una de las otras dos metas. Cumplirlo no garantiza la aceptación: hay revisión del canal y políticas, entre ellas no monetizar contenido masivo sin aporte original, que NEX deberá aportar (hoy no lo hace). Leído el {criteria.checkedAt} en la{" "}
+          <a className="text-primary-soft underline" href={criteria.source} target="_blank" rel="noreferrer">
+            ayuda oficial de YouTube
+          </a>
+          , que anuncia cambios desde el {criteria.changesFrom}.
+        </p>
+      </details>
 
       <section className="rounded-2xl border border-line bg-surface p-4" aria-label="Acciones que requieren tu aprobación">
         <h3 className="font-semibold">Acciones que siempre pedirán tu aprobación</h3>
