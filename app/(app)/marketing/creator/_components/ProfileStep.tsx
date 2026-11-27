@@ -36,7 +36,16 @@ export function ProfileStep({ profile, onChange, onDone }: Props) {
         }
       />
       <Question title="¿Cómo quieres narrar?" options={VOICES} isOn={(value) => profile.voice === value} label={(value) => VOICE_LABEL[value]} onPick={(voice) => onChange({ voice })} />
-      <Question title="¿Cuántas horas a la semana puedes dedicar?" options={WEEKLY_HOURS} isOn={(value) => profile.hoursPerWeek === value} label={(value) => `${value} horas`} onPick={(hoursPerWeek) => onChange({ hoursPerWeek })} />
+      <div>
+        <Question
+          title="¿Cuántas horas a la semana puedes dedicar? (opcional)"
+          options={WEEKLY_HOURS}
+          isOn={(value) => profile.hoursPerWeek === value}
+          label={(value) => `${value} horas`}
+          onPick={(value) => onChange({ hoursPerWeek: profile.hoursPerWeek === value ? null : value })}
+        />
+        <p className="mt-2 text-sm text-ink-muted">Si no lo indicas, se te sugiere una cadencia según el nicho que elijas.</p>
+      </div>
       <div>
         <Question
           title="¿Qué quieres priorizar? (opcional)"

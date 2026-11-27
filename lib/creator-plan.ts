@@ -45,14 +45,16 @@ export type RankedOpportunity = { opportunity: Opportunity; score: number; fit: 
 export function fitOf(profile: ClientProfile, opportunity: Opportunity): { fit: number; reasons: FitReason[] } {
   const interest = opportunity.interests.some((item) => profile.interests.includes(item));
   const voice = opportunity.voices.includes(profile.voice);
-  const time = opportunity.hoursPerVideo <= profile.hoursPerWeek;
-  const fit = (interest ? 0.5 : 0) + (voice ? 0.2 : 0) + (time ? 0.3 : 0);
+  const hours = profile.hoursPerWeek;
+  const time = hours === null ? null : opportunity.hoursPerVideo <= hours;
+  // Without hours there is nothing to compare: the fit rests on the other answers instead of penalizing the omission.
+  const fit = time === null ? (interest ? 0.7 : 0) + (voice ? 0.3 : 0) : (interest ? 0.5 : 0) + (voice ? 0.2 : 0) + (time ? 0.3 : 0);
   return {
     fit,
     reasons: [
       { ok: interest, text: interest ? "Coincide con tus temas" : "No está entre tus temas" },
-      { ok: voice, text: voice ? "Compatible con la voz que elegiste" : "Pide un tipo de voz distinto al tuyo" },
-      { ok: time, text: time ? `Un video semanal cabe en tus ${profile.hoursPerWeek} h` : `Un video (≈${opportunity.hoursPerVideo} h) supera tus ${profile.hoursPerWeek} h semanales` },
+      { ok: voice, text: voice ? "Compatible con la voz que elegiste" : "Pide un tipo de voz distinto al elegido" },
+      ...(time === null ? [] : [{ ok: time, text: time ? `Un video semanal cabe en tus ${hours} h` : `Un video (≈${opportunity.hoursPerVideo} h) supera tus ${hours} h semanales` }]),
     ],
   };
 }
@@ -76,7 +78,7 @@ export function rankOpportunities(profile: ClientProfile, snapshot: ResearchSnap
 // State
 // ---------------------------------------------------------------------------------------------------------
 
-export const DEFAULT_PROFILE: ClientProfile = { interests: [], voice: "own", hoursPerWeek: 6, priority: null, budget: "zero" };
+export const DEFAULT_PROFILE: ClientProfile = { interests: [], voice: "synthetic", hoursPerWeek: null, priority: null, budget: "zero" };
 
 export function emptyPlan(snapshotId: string): CreatorPlanState {
   return { version: 2, profile: { ...DEFAULT_PROFILE, interests: [] }, profileDone: false, snapshotId, choice: null, package: null };
@@ -88,13 +90,20 @@ export function choiceFrom(opportunity: Opportunity): NicheChoice {
 }
 
 export function customChoice(profile: ClientProfile): NicheChoice {
-  return { opportunityId: null, name: "", angle: "", audience: "", pillars: ["", "", ""], format: "narratedStock", hoursPerVideo: Math.min(4, profile.hoursPerWeek), paths: [] };
+  return { opportunityId: null, name: "", angle: "", audience: "", pillars: ["", "", ""], format: "narratedStock", hoursPerVideo: Math.min(4, profile.hoursPerWeek ?? 4), paths: [] };
 }
 
 export const isChoiceComplete = (choice: NicheChoice): boolean =>
   [choice.name, choice.audience, choice.angle, ...choice.pillars].every((text) => text.trim() !== "");
 
-export const videosPerWeekFor = (profile: ClientProfile, choice: NicheChoice): number => Math.min(3, Math.max(1, Math.floor(profile.hoursPerWeek / choice.hoursPerVideo)));
+/**
+ * The cadence proposed when the client gives no hours. A fixed demo rule, not research: a light format (up to 3 estimated hours
+ * per video) holds two a week; anything heavier starts with one.
+ */
+export const suggestedCadence = (choice: NicheChoice): number => (choice.hoursPerVideo <= 3 ? 2 : 1);
+
+export const videosPerWeekFor = (profile: ClientProfile, choice: NicheChoice): number =>
+  profile.hoursPerWeek === null ? suggestedCadence(choice) : Math.min(3, Math.max(1, Math.floor(profile.hoursPerWeek / choice.hoursPerVideo)));
 
 // ---------------------------------------------------------------------------------------------------------
 // Package. A TEMPLATE draft, not model output: it states no fact about the topic. What must be real is marked as pending NEX work,
@@ -159,7 +168,9 @@ export function buildPackage(choice: NicheChoice, profile: ClientProfile, today:
     `Para: ${choice.audience}`,
     `Promesa: ${choice.angle}`,
     `Pilares: ${choice.pillars.join(" · ")}`,
-    `Cadencia: ${videosPerWeek} video(s) por semana (≈${videosPerWeek * choice.hoursPerVideo} h estimadas de ${profile.hoursPerWeek} h disponibles)`,
+    profile.hoursPerWeek === null
+      ? `Cadencia sugerida: ${videosPerWeek} video(s) por semana, por una regla de demostración según el esfuerzo estimado del nicho (no indicaste horas).`
+      : `Cadencia: ${videosPerWeek} video(s) por semana (≈${videosPerWeek * choice.hoursPerVideo} h estimadas de ${profile.hoursPerWeek} h disponibles)`,
     `Presupuesto: ${profile.budget === "zero" ? "sin gasto: solo material propio y herramientas gratuitas" : "bajo: cualquier gasto se aprueba antes"}`,
     "Originalidad: la aporta NEX con investigación, fuentes, análisis, demostraciones y revisión factual (pendiente: en esta demo no se hace). Tu experiencia u opinión es opcional.",
     profile.priority === "monetize" ? "Monetización: la priorizaste; NEX propone vías en Progreso, sin cifras ni garantías." : "Monetización: opcional; no condiciona este plan.",
@@ -280,7 +291,7 @@ function isProfile(value: unknown): boolean {
     Array.isArray(value.interests) &&
     value.interests.every((item) => oneOf(INTERESTS, item)) &&
     oneOf(VOICES, value.voice) &&
-    oneOf(WEEKLY_HOURS, value.hoursPerWeek) &&
+    (value.hoursPerWeek === null || oneOf(WEEKLY_HOURS, value.hoursPerWeek)) &&
     (value.priority === null || oneOf(PRIORITIES, value.priority)) &&
     oneOf(["zero", "low"], value.budget)
   );

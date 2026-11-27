@@ -7,7 +7,8 @@ import type { FacelessFormat, ProductionStage } from "./creator";
 export const INTERESTS = ["technology", "business", "productivity", "finance", "history", "science", "food"] as const;
 export type Interest = (typeof INTERESTS)[number];
 
-export const VOICES = ["own", "synthetic", "none"] as const;
+// A faceless channel starts with a synthetic voice; the client's own voice is an option.
+export const VOICES = ["synthetic", "own", "none"] as const;
 export type Voice = (typeof VOICES)[number];
 
 // What the client wants first. A channel is not necessarily about selling: it is optional, and so is monetization.
@@ -29,7 +30,8 @@ export type WeeklyHours = (typeof WEEKLY_HOURS)[number];
 export type ClientProfile = {
   interests: Interest[];
   voice: Voice;
-  hoursPerWeek: WeeklyHours;
+  /** Optional: null means the client did not say, and a cadence is suggested from the niche. */
+  hoursPerWeek: WeeklyHours | null;
   /** Optional: null means the client has not chosen one. */
   priority: Priority | null;
   budget: "zero" | "low";

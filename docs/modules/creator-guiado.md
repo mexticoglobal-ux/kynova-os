@@ -8,7 +8,7 @@ El cliente paga para que NEX haga el trabajo y deja listo el plan de su canal en
 ## Flujo
 | Paso | Qué hace la persona | Qué entrega KYNOVA | Tiempo objetivo (sin medir) |
 |------|---------------------|--------------------|-----------------------------|
-| 1. Punto de partida | Temas, voz, horas, presupuesto y, si quiere, una prioridad (crear contenido, crecer audiencia o monetizar) | Perfil | ≈2 min |
+| 1. Punto de partida | Temas y presupuesto; voz sintética por defecto (la propia es opción); horas y prioridad (crear contenido, crecer audiencia o monetizar) opcionales | Perfil | ≈2 min |
 | 2. Nicho | Elige, edita o propone | Recomendaciones ordenadas con señales, fecha, fuente, vías de ingreso y riesgos | ≈3 min |
 | 3. Paquete | Revisa; aprueba por elemento o todo | Estrategia, calendario de 4 semanas, idea, título, descripción, guion, miniatura y plan por video | ≈4 min |
 | 4. Progreso | Marca etapas y decide ajustes | Aprobaciones, producción, criterios de monetización, ajustes | continuo |
@@ -18,7 +18,8 @@ El cliente paga para que NEX haga el trabajo y deja listo el plan de su canal en
 2. Un video avanza de etapa con sus partes aprobadas. **El aporte personal nunca es requisito** (criterio de Jeffrey, 2026-11-27): la originalidad la aporta NEX con investigación, fuentes, análisis, demostraciones y revisión factual. La experiencia u opinión del cliente es personalización opcional. Mientras eso no exista, todo video se muestra "sin verificar" y nunca como listo para publicar.
 3. **Crear un canal no es vender** (mismo criterio): la prioridad es opcional y no se pregunta cómo ganar dinero. NEX recomienda después las vías que encajen: anuncios, patrocinios, afiliados (productos de terceros), productos o servicios propios (solo si existen o se deciden crear) o referidos de terceros. Ninguna se impone, tampoco la membresía o los referidos de KYNOVA. Los ingresos solo pesan en el orden si la persona prioriza monetizar.
 4. Un nicho propuesto o editado no hereda evidencia que no le corresponde.
-5. No se muestran cifras de ingresos sin una fuente que las respalde.
+5. Las horas semanales son opcionales y no bloquean ningún paso. Sin ellas, la cadencia se sugiere según el nicho (hoy una regla de demostración: 2 videos por semana si el esfuerzo estimado es de hasta 3 h por video; 1 si es mayor) y el ajuste se calcula solo con temas y voz. En un canal sin rostro la voz sintética es la predeterminada.
+6. No se muestran cifras de ingresos sin una fuente que las respalde.
 
 ## Real frente a demostración
 | Capacidad | Hoy |

@@ -99,8 +99,10 @@ export function NicheStep({ profile, snapshotId, choice, hasPackage, onSnapshot,
             ))}
           </fieldset>
           <p className="text-sm text-ink-muted">
-            Con ≈{draft.hoursPerVideo} h por video (estimación) y tus {profile.hoursPerWeek} h: {videosPerWeekFor(profile, draft)} video(s) por semana, 4 semanas.
-            {draft.hoursPerVideo > profile.hoursPerWeek && " Ojo: un solo video ya supera tus horas."}
+            {profile.hoursPerWeek === null
+              ? `Cadencia sugerida: ${videosPerWeekFor(profile, draft)} video(s) por semana durante 4 semanas, con ≈${draft.hoursPerVideo} h estimadas por video (regla de demostración; no indicaste horas).`
+              : `Con ≈${draft.hoursPerVideo} h por video (estimación) y tus ${profile.hoursPerWeek} h: ${videosPerWeekFor(profile, draft)} video(s) por semana, 4 semanas.`}
+            {profile.hoursPerWeek !== null && draft.hoursPerVideo > profile.hoursPerWeek && " Ojo: un solo video ya supera tus horas."}
           </p>
           {hasPackage && <p className="text-sm text-warning">Preparar de nuevo reemplaza el paquete actual y sus aprobaciones.</p>}
           <div className="flex flex-wrap gap-2">
