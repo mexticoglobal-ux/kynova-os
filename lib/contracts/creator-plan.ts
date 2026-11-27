@@ -7,7 +7,8 @@ import type { FacelessFormat, ProductionStage } from "./creator";
 export const INTERESTS = ["technology", "business", "productivity", "finance", "history", "science", "food"] as const;
 export type Interest = (typeof INTERESTS)[number];
 
-// A faceless channel starts with a synthetic voice; the client's own voice is an option.
+// A faceless channel starts with a synthetic voice. EVERY niche works with a synthetic voice or with on-screen text: the format is
+// adapted to the choice, which never changes the ranking. The client's own voice is only an optional alternative.
 export const VOICES = ["synthetic", "own", "none"] as const;
 export type Voice = (typeof VOICES)[number];
 
@@ -57,7 +58,6 @@ export type Opportunity = {
   format: FacelessFormat;
   /** Estimated hours of work per video. An estimate, not a measurement. */
   hoursPerVideo: number;
-  voices: Voice[];
   demand: Signal;
   competition: Signal;
   revenue: Signal & { paths: RevenuePath[] };
@@ -114,6 +114,8 @@ export type ChannelPackage = {
   strategyApproved: boolean;
   calendarApproved: boolean;
   videosPerWeek: number;
+  /** The narration the package was adapted to. */
+  voice: Voice;
   videos: PlanVideo[];
   /** Plain history of the adjustments applied to the plan. */
   adjustments: string[];

@@ -7,7 +7,7 @@ import { AREA, FIELD, LABEL } from "@/components/ui/form";
 import { PLAN_LIMITS, type ClientProfile, type NicheChoice, type Signal } from "@/lib/contracts/creator-plan";
 import { choiceFrom, customChoice, isChoiceComplete, rankOpportunities, rankWeights, videosPerWeekFor } from "@/lib/creator-plan";
 import { DEMO_SNAPSHOTS } from "@/lib/creator-plan-demo";
-import { LEVEL_LABEL, PATH_LABEL, PATH_NOTE } from "./labels";
+import { LEVEL_LABEL, NARRATION_STATUS, PATH_LABEL, PATH_NOTE } from "./labels";
 
 type Props = {
   profile: ClientProfile;
@@ -141,6 +141,9 @@ export function NicheStep({ profile, snapshotId, choice, hasPackage, onSnapshot,
                 </div>
               </div>
               <ul className="mt-3 flex flex-wrap gap-2">
+                <li>
+                  <Badge>{NARRATION_STATUS[profile.voice]}</Badge>
+                </li>
                 {item.reasons.map((reason) => (
                   <li key={reason.text}>
                     <Badge tone={reason.ok ? "success" : "neutral"}>

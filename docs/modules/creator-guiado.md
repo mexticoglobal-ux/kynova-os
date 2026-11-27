@@ -19,7 +19,8 @@ El cliente paga para que NEX haga el trabajo y deja listo el plan de su canal en
 3. **Crear un canal no es vender** (mismo criterio): la prioridad es opcional y no se pregunta cómo ganar dinero. NEX recomienda después las vías que encajen: anuncios, patrocinios, afiliados (productos de terceros), productos o servicios propios (solo si existen o se deciden crear) o referidos de terceros. Ninguna se impone, tampoco la membresía o los referidos de KYNOVA. Los ingresos solo pesan en el orden si la persona prioriza monetizar.
 4. Un nicho propuesto o editado no hereda evidencia que no le corresponde.
 5. Las horas semanales son opcionales y no bloquean ningún paso. Sin ellas, la cadencia se sugiere según el nicho (hoy una regla de demostración: 2 videos por semana si el esfuerzo estimado es de hasta 3 h por video; 1 si es mayor) y el ajuste se calcula solo con temas y voz. En un canal sin rostro la voz sintética es la predeterminada.
-6. No se muestran cifras de ingresos sin una fuente que las respalde.
+6. **Ningún nicho exige la voz del cliente** (criterio de Jeffrey, 2026-11-27). La voz no puntúa en el orden: el formato se adapta a voz sintética (predeterminada), a texto en pantalla sin voz o, solo si la persona la elige, a su propia voz. La voz sintética y los textos en pantalla son trabajo pendiente de NEX; ninguna opción es tarea ni bloqueo.
+7. No se muestran cifras de ingresos sin una fuente que las respalde.
 
 ## Real frente a demostración
 | Capacidad | Hoy |
@@ -29,6 +30,7 @@ El cliente paga para que NEX haga el trabajo y deja listo el plan de su canal en
 | Actualización periódica | **Simulada** con un botón entre dos muestras; no hay tarea programada |
 | Estrategia, ideas, títulos, descripciones, guiones, miniaturas | **Plantillas** (`lib/creator-plan.ts`); ningún modelo |
 | Imágenes de miniatura y videos | No se producen; solo el concepto y el plan |
+| Voz sintética y textos en pantalla | **No se generan**: pendientes de NEX |
 | Investigación, fuentes, análisis, demostraciones y revisión factual de cada video | **No existen**: se muestran como trabajo de NEX no disponible |
 | Vías de monetización por nicho | **Inventadas** junto con la muestra |
 | Métricas de audiencia | **Ficticias** y ocultas hasta pedirlas |
@@ -50,7 +52,7 @@ El cliente paga para que NEX haga el trabajo y deja listo el plan de su canal en
 | Persistencia por empresa | Perfil, plan, aprobaciones y auditoría con RLS | `kyn-data`, migración, ADR |
 | Métricas reales | Permiso de lectura de YouTube Analytics además del actual; consentimiento y verificación de Google | Ampliar ADR-0038 |
 | Aprendizaje | Definir qué métrica cambia qué decisión, con aprobación antes de aplicar | Datos reales primero |
-| Producción de video y miniaturas | Elegir herramientas; costo y derechos de uso | Decisión de producto y gasto |
+| Producción de video, voz y miniaturas | Elegir herramientas; costo y derechos de uso | Decisión de producto y gasto |
 | Idiomas | La pantalla guiada está solo en español (el resto de la app tiene 8) | Traducción |
 
 ## Cumplimiento a vigilar (ayuda oficial, leída el 2026-11-27)

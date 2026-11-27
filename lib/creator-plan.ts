@@ -44,16 +44,15 @@ export type RankedOpportunity = { opportunity: Opportunity; score: number; fit: 
 
 export function fitOf(profile: ClientProfile, opportunity: Opportunity): { fit: number; reasons: FitReason[] } {
   const interest = opportunity.interests.some((item) => profile.interests.includes(item));
-  const voice = opportunity.voices.includes(profile.voice);
   const hours = profile.hoursPerWeek;
   const time = hours === null ? null : opportunity.hoursPerVideo <= hours;
   // Without hours there is nothing to compare: the fit rests on the other answers instead of penalizing the omission.
-  const fit = time === null ? (interest ? 0.7 : 0) + (voice ? 0.3 : 0) : (interest ? 0.5 : 0) + (voice ? 0.2 : 0) + (time ? 0.3 : 0);
+  // The voice is not scored: every niche is adapted to it.
+  const fit = time === null ? (interest ? 1 : 0) : (interest ? 0.65 : 0) + (time ? 0.35 : 0);
   return {
     fit,
     reasons: [
       { ok: interest, text: interest ? "Coincide con tus temas" : "No está entre tus temas" },
-      { ok: voice, text: voice ? "Compatible con la voz que elegiste" : "Pide un tipo de voz distinto al elegido" },
       ...(time === null ? [] : [{ ok: time, text: time ? `Un video semanal cabe en tus ${hours} h` : `Un video (≈${opportunity.hoursPerVideo} h) supera tus ${hours} h semanales` }]),
     ],
   };
@@ -117,7 +116,19 @@ const TITLE_PATTERNS = [
   (pillar: string) => `${pillar}: lo que conviene saber antes`,
 ] as const;
 
-const VOICE_STEP = { own: "Tú grabas la narración (elegiste tu voz)", synthetic: "NEX: voz sintética", none: "NEX: textos en pantalla" } as const;
+// How each narration is written into the package. Synthetic voice and on-screen text are NEX work that does not exist yet; the
+// client's own voice is optional and can be switched at any time, so none of the three is ever a task or a gate.
+const NARRATION = {
+  synthetic: { format: "con voz sintética", script: "NARRACIÓN: voz sintética (pendiente de NEX)", step: "NEX: voz sintética (pendiente)" },
+  none: { format: "con texto en pantalla, sin voz", script: "NARRACIÓN: texto en pantalla, sin voz (pendiente de NEX)", step: "NEX: textos en pantalla (pendiente)" },
+  own: { format: "con tu voz (opcional)", script: "NARRACIÓN: tu voz, opcional; puede cambiarse a voz sintética", step: "Narración con tu voz (opcional; puedes cambiar a voz sintética y nada se bloquea)" },
+} as const;
+const FORMAT_NAME = {
+  narratedStock: "imágenes de archivo",
+  screenRecording: "grabación de pantalla",
+  slidesAnimation: "diapositivas o animación",
+  ttsCompilation: "recopilación comentada",
+} as const;
 const FORMAT_STEP = {
   narratedStock: "NEX: imágenes con permiso de uso",
   screenRecording: "NEX: demostración en pantalla con datos de ejemplo",
@@ -136,15 +147,16 @@ function draftVideo(choice: NicheChoice, profile: ClientProfile, index: number, 
     title,
     description: `${title}. En este video del canal «${choice.name}» verás un caso concreto y qué hacer después.\n\nCapítulos: [NEX · pendiente]\nFuentes: [NEX · pendiente: aún no se investigó]`,
     script: [
+      NARRATION[profile.voice].script,
       `GANCHO (0:00–0:15)\nSi ${pillar.toLowerCase()} te está costando, en este video vas a ver [NEX · pendiente: el resultado que se demostrará].`,
       `DESARROLLO\n1. El problema, con un caso real: [NEX · pendiente: caso investigado y su fuente].\n2. Cómo resolverlo en tres pasos: [NEX · pendiente: análisis y demostración].\n3. Cuándo esto no funciona: [NEX · pendiente: límites verificados].`,
-      `CIERRE\nCuéntame en los comentarios tu caso. El siguiente video trata de ${choice.pillars[(index + 1) % 3].toLowerCase()}.`,
+      `CIERRE\n¿Qué caso quieres ver resuelto? Déjalo en los comentarios. El siguiente video trata de ${choice.pillars[(index + 1) % 3].toLowerCase()}.`,
     ].join("\n\n"),
     thumbnail: `Texto grande (máx. 4 palabras): «${pillar}». Imagen propia que muestre el antes y el después. Alto contraste, sin rostros.`,
     production: [
       "1. NEX: investigación, fuentes y análisis",
       "2. NEX: revisión factual",
-      `3. ${VOICE_STEP[profile.voice]}`,
+      `3. ${NARRATION[profile.voice].step}`,
       `4. ${FORMAT_STEP[choice.format]}`,
       "5. NEX: edición y subtítulos",
       "Nada de lo marcado como NEX está disponible en esta demostración.",
@@ -168,6 +180,7 @@ export function buildPackage(choice: NicheChoice, profile: ClientProfile, today:
     `Para: ${choice.audience}`,
     `Promesa: ${choice.angle}`,
     `Pilares: ${choice.pillars.join(" · ")}`,
+    `Formato: ${FORMAT_NAME[choice.format]} ${NARRATION[profile.voice].format}.`,
     profile.hoursPerWeek === null
       ? `Cadencia sugerida: ${videosPerWeek} video(s) por semana, por una regla de demostración según el esfuerzo estimado del nicho (no indicaste horas).`
       : `Cadencia: ${videosPerWeek} video(s) por semana (≈${videosPerWeek * choice.hoursPerVideo} h estimadas de ${profile.hoursPerWeek} h disponibles)`,
@@ -175,7 +188,7 @@ export function buildPackage(choice: NicheChoice, profile: ClientProfile, today:
     "Originalidad: la aporta NEX con investigación, fuentes, análisis, demostraciones y revisión factual (pendiente: en esta demo no se hace). Tu experiencia u opinión es opcional.",
     profile.priority === "monetize" ? "Monetización: la priorizaste; NEX propone vías en Progreso, sin cifras ni garantías." : "Monetización: opcional; no condiciona este plan.",
   ].join("\n");
-  return { createdAt: today, strategy, strategyApproved: false, calendarApproved: false, videosPerWeek, videos, adjustments: [] };
+  return { createdAt: today, strategy, strategyApproved: false, calendarApproved: false, videosPerWeek, voice: profile.voice, videos, adjustments: [] };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -330,6 +343,7 @@ function isPackage(value: unknown): boolean {
     typeof value.strategyApproved === "boolean" &&
     typeof value.calendarApproved === "boolean" &&
     typeof value.videosPerWeek === "number" &&
+    oneOf(VOICES, value.voice) &&
     Array.isArray(value.videos) &&
     value.videos.length <= PLAN_LIMITS.videos &&
     value.videos.every(isVideo) &&
@@ -341,6 +355,8 @@ function isPackage(value: unknown): boolean {
 export function parsePlanState(value: unknown): CreatorPlanState | null {
   if (!isRecord(value) || value.version !== 2 || typeof value.profileDone !== "boolean" || !isText(value.snapshotId, PLAN_LIMITS.line)) return null;
   if (!isProfile(value.profile)) return null;
+  // A package saved before it recorded its narration takes the one in the profile, so the saved plan is not lost.
+  if (isRecord(value.package) && value.package.voice === undefined) value.package.voice = (value.profile as ClientProfile).voice;
   if (value.choice !== null && !isChoice(value.choice)) return null;
   if (value.package !== null && !isPackage(value.package)) return null;
   return value as CreatorPlanState;

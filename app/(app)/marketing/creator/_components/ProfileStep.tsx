@@ -35,7 +35,10 @@ export function ProfileStep({ profile, onChange, onDone }: Props) {
           onChange({ interests: profile.interests.includes(value) ? profile.interests.filter((item) => item !== value) : [...profile.interests, value] })
         }
       />
-      <Question title="¿Cómo quieres narrar?" options={VOICES} isOn={(value) => profile.voice === value} label={(value) => VOICE_LABEL[value]} onPick={(voice) => onChange({ voice })} />
+      <div>
+        <Question title="¿Cómo quieres narrar?" options={VOICES} isOn={(value) => profile.voice === value} label={(value) => VOICE_LABEL[value]} onPick={(voice) => onChange({ voice })} />
+        <p className="mt-2 text-sm text-ink-muted">Ningún nicho necesita tu voz. La voz sintética y los textos en pantalla los preparará NEX; en esta demostración están pendientes.</p>
+      </div>
       <div>
         <Question
           title="¿Cuántas horas a la semana puedes dedicar? (opcional)"

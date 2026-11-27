@@ -4,11 +4,11 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { AREA, FIELD, LABEL } from "@/components/ui/form";
-import { NEX_TASKS, PLAN_LIMITS, VIDEO_PARTS, type ChannelPackage, type PlanVideo } from "@/lib/contracts/creator-plan";
+import { NEX_TASKS, PLAN_LIMITS, VIDEO_PARTS, type ChannelPackage, type PlanVideo, type Voice } from "@/lib/contracts/creator-plan";
 import { approvalProgress, approveAll, approveVideo, editPart, isVideoApproved, setApproval, setPersonalNote, setPlannedDate, setStrategy } from "@/lib/creator-plan";
-import { BAR, NEX_TASK_LABEL, PART_LABEL } from "./labels";
+import { BAR, NARRATION_STATUS, NEX_TASK_LABEL, PART_LABEL, VOICE_LABEL } from "./labels";
 
-type Props = { pack: ChannelPackage; onChange: (change: (pack: ChannelPackage) => ChannelPackage) => void; onProgress: () => void };
+type Props = { pack: ChannelPackage; voice: Voice; onChange: (change: (pack: ChannelPackage) => ChannelPackage) => void; onProgress: () => void };
 
 const ROWS = { idea: 3, title: 2, description: 5, script: 12, thumbnail: 3, production: 5 } as const;
 
@@ -20,7 +20,7 @@ function ApproveButton({ approved, label, onToggle }: { approved: boolean; label
   );
 }
 
-function VideoCard({ video, number, open, onChange }: { video: PlanVideo; number: number; open: boolean; onChange: Props["onChange"] }) {
+function VideoCard({ video, number, open, voice, onChange }: { video: PlanVideo; number: number; open: boolean; voice: Voice; onChange: Props["onChange"] }) {
   const ids = useId();
   return (
     <details className="rounded-2xl border border-line bg-surface p-4" open={open}>
@@ -40,6 +40,9 @@ function VideoCard({ video, number, open, onChange }: { video: PlanVideo; number
         <div className="rounded-xl border border-line bg-shade p-3">
           <p className="text-sm font-medium">Trabajo de NEX para este video</p>
           <ul className="mt-2 flex flex-wrap gap-2">
+            <li>
+              <Badge>{NARRATION_STATUS[voice]}</Badge>
+            </li>
             {NEX_TASKS.map((task) => (
               <li key={task}>
                 <Badge>{NEX_TASK_LABEL[task]}: no disponible</Badge>
@@ -81,7 +84,7 @@ function VideoCard({ video, number, open, onChange }: { video: PlanVideo; number
   );
 }
 
-export function PackageStep({ pack, onChange, onProgress }: Props) {
+export function PackageStep({ pack, voice, onChange, onProgress }: Props) {
   const ids = useId();
   const [confirming, setConfirming] = useState(false);
   const { done, total } = approvalProgress(pack);
@@ -91,6 +94,11 @@ export function PackageStep({ pack, onChange, onProgress }: Props) {
       <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
         Borrador de demostración hecho con plantillas: ningún modelo de IA lo escribió y NEX no investigó ni verificó nada. Lo marcado «NEX · pendiente» no tienes que completarlo. Puedes editar y aprobar; editar algo aprobado le quita la aprobación.
       </p>
+      {voice !== pack.voice && (
+        <p role="status" className="rounded-xl border border-line bg-surface p-3 text-sm">
+          Este paquete está adaptado a «{VOICE_LABEL[pack.voice]}». Para adaptarlo a «{VOICE_LABEL[voice]}», vuelve a prepararlo desde el paso Nicho (reemplaza el actual). Puedes seguir con este sin cambios.
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
         <div className="min-w-48 flex-1">
           <p className="text-sm font-medium">
@@ -159,7 +167,7 @@ export function PackageStep({ pack, onChange, onProgress }: Props) {
       <div className="space-y-3">
         <h3 className="font-semibold">Videos del paquete ({pack.videos.length})</h3>
         {pack.videos.map((video, position) => (
-          <VideoCard key={video.id} video={video} number={position + 1} open={position === 0} onChange={onChange} />
+          <VideoCard key={video.id} video={video} number={position + 1} open={position === 0} voice={pack.voice} onChange={onChange} />
         ))}
       </div>
     </div>

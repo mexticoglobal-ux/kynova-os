@@ -12,7 +12,9 @@ export const INTEREST_LABEL: Record<Interest, string> = {
   science: "Ciencia",
   food: "Cocina",
 };
-export const VOICE_LABEL: Record<Voice, string> = { own: "Mi propia voz", synthetic: "Voz sintética", none: "Sin voz, texto en pantalla" };
+export const VOICE_LABEL: Record<Voice, string> = { own: "Mi propia voz (opcional)", synthetic: "Voz sintética", none: "Sin voz, texto en pantalla" };
+/** The narration of a package, as the state of that piece of work. */
+export const NARRATION_STATUS: Record<Voice, string> = { synthetic: "Voz sintética: pendiente de NEX", none: "Texto en pantalla: pendiente de NEX", own: "Tu voz: opcional" };
 export const PRIORITY_LABEL: Record<Priority, string> = { content: "Crear contenido", audience: "Hacer crecer la audiencia", monetize: "Monetizar" };
 export const PATH_LABEL: Record<RevenuePath, string> = {
   ads: "Anuncios de YouTube",

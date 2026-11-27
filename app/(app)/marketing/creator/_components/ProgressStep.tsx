@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
-import { PRODUCTION_STAGES } from "@/lib/contracts/creator";
+import { PRODUCTION_STAGES, type ProductionStage } from "@/lib/contracts/creator";
 import type { ChannelPackage, NicheChoice, Priority } from "@/lib/contracts/creator-plan";
 import { localToday, nextStage } from "@/lib/creator";
 import { MONETIZATION_CRITERIA as criteria, SAMPLE_METRICS, advanceStage, applyAdjustment, approvalProgress, isVideoApproved, share } from "@/lib/creator-plan";
@@ -27,6 +27,8 @@ function Meter({ label, value, target }: { label: string; value: number | null; 
 export function ProgressStep({ pack, choice, priority, onChange, onReview }: Props) {
   const { m } = useI18n();
   const stages = m.creatorStudio.production.stages;
+  // The narration stage is named after what the package uses: a channel without voice has no voice-over.
+  const stageName = (stage: ProductionStage) => (stage !== "voiceover" || pack.voice === "own" ? stages[stage] : pack.voice === "none" ? "Texto en pantalla" : "Voz sintética");
   const [sample, setSample] = useState(false);
   const approval = approvalProgress(pack);
   const finalStage = PRODUCTION_STAGES.length - 1;
@@ -68,11 +70,11 @@ export function ProgressStep({ pack, choice, priority, onChange, onReview }: Pro
                   <span className="font-medium">{video.title}</span>
                   <span className="block text-ink-muted">{video.plannedDate}</span>
                 </span>
-                <Badge tone={video.stage === "ready" ? "warning" : "primary"}>{video.stage === "ready" ? `${stages.ready} (demo, sin verificar)` : stages[video.stage]}</Badge>
+                <Badge tone={video.stage === "ready" ? "warning" : "primary"}>{video.stage === "ready" ? `${stages.ready} (demo, sin verificar)` : stageName(video.stage)}</Badge>
                 {next && blocked && <span className="text-sm text-warning">{blocked}</span>}
                 {next && (
                   <button type="button" disabled={Boolean(blocked)} aria-label={`Avanzar etapa: ${video.title}`} onClick={() => onChange((current) => advanceStage(current, video.id))} className={buttonClass("secondary", "md", "min-h-11")}>
-                    Pasar a {stages[next]}
+                    Pasar a {stageName(next)}
                   </button>
                 )}
               </li>
