@@ -28,7 +28,7 @@ SQL
 if [ -z "$(psql_admin -c "select id from public.plan_versions where code = 'conc-plan'")" ]; then
   psql_admin <<SQL
 set role service_role;
-select public.create_plan_version('conc-plan', 1, 'Plan de concurrencia', 1000000, 30, 0);
+select public.create_plan_version_with_tasks('conc-plan', 1, 'Plan de concurrencia', 1000000, 30, 0, 300);
 SQL
 fi
 PLAN=$(psql_admin -c "select id from public.plan_versions where code = 'conc-plan'")

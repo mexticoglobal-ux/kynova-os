@@ -35,6 +35,12 @@ describe("the AI budget in the database", () => {
     expect(await store.settle(RID, [])).toBeNull();
   });
 
+  it("returns a task quota refusal without treating it as an unavailable budget", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: { ok: false, reason: "task_limit_reached" }, error: null });
+    expect(await createAiBudgetStore(client(rpc)).reserve({ tenantId: T, requestedBy: U, purposeId: "message.draft", estimateMicros: 1, idempotencyKey: "at-limit" }))
+      .toEqual({ ok: false, reason: "task_limit_reached" });
+  });
+
   it("a database that cannot be reached throws, and nothing is read from it as a grant", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: "08006" } });
     await expect(createAiBudgetStore(client(rpc)).reserve({ tenantId: T, requestedBy: U, purposeId: "message.draft", estimateMicros: 1, idempotencyKey: "k" })).rejects.toMatchObject({ code: "unavailable" });

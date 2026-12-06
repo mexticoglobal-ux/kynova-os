@@ -11,13 +11,41 @@ const T = "00000000-0000-4000-8000-0000000000b1";
 const USER = "00000000-0000-4000-8000-0000000000a1";
 const RUN = "00000000-0000-4000-8000-000000000000";
 // values that are obviously not real (they look like nothing); the tests check that none of them is ever printed
-const SECRETS = { OPENAI_API_KEY: "key-openai-" + "x".repeat(20), SUPABASE_SERVICE_ROLE_KEY: "key-service-" + "y".repeat(20), SUPABASE_PUBLISHABLE_KEY: "key-publishable-" + "z".repeat(20) };
-const FULL_ENV = { NEX_AI_FIRST_TEST_TENANT: T, KYNOVA_EVALS_USER_ID: USER, SUPABASE_URL: "https://example.supabase.co", ...SECRETS, [REAL_CONFIRMATION.name]: REAL_CONFIRMATION.value };
+const SECRETS = {
+  SUPABASE_SERVICE_ROLE_KEY: "key-service-" + "y".repeat(20),
+  SUPABASE_PUBLISHABLE_KEY: "key-publishable-" + "z".repeat(20),
+};
+const FULL_ENV = {
+  NEX_AI_FIRST_TEST_TENANT: T,
+  KYNOVA_EVALS_USER_ID: USER,
+  SUPABASE_URL: "https://example.supabase.co",
+  ...SECRETS,
+  [REAL_CONFIRMATION.name]: REAL_CONFIRMATION.value,
+};
 
-const capture = () => { const out: string[] = []; const err: string[] = []; return { out, err, io: { out: (line: string) => out.push(line), err: (line: string) => err.push(line) } }; };
-const run = (argv: string[], env: Record<string, string>, deps?: Parameters<typeof runEvalsCli>[0]["deps"]) => {
+const capture = () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  return {
+    out,
+    err,
+    io: { out: (line: string) => out.push(line), err: (line: string) => err.push(line) },
+  };
+};
+const run = (
+  argv: string[],
+  env: Record<string, string>,
+  deps?: Parameters<typeof runEvalsCli>[0]["deps"],
+) => {
   const c = capture();
-  return runEvalsCli({ argv, env, suiteYaml: SUITE, fixtureYaml: FIXTURE, io: c.io, ...(deps ? { deps } : {}) }).then((code) => ({ code, out: c.out.join("\n"), err: c.err.join("\n") }));
+  return runEvalsCli({
+    argv,
+    env,
+    suiteYaml: SUITE,
+    fixtureYaml: FIXTURE,
+    io: c.io,
+    ...(deps ? { deps } : {}),
+  }).then((code) => ({ code, out: c.out.join("\n"), err: c.err.join("\n") }));
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -37,8 +65,23 @@ describe("the evals command", () => {
 
   it("never prints a value of the environment, in any mode or failure", async () => {
     const secrets = Object.values(SECRETS);
-    for (const [argv, env] of [[[], FULL_ENV], [["--real"], FULL_ENV], [["--real"], { ...FULL_ENV, [REAL_CONFIRMATION.name]: "" }], [["--real"], { OPENAI_API_KEY: SECRETS.OPENAI_API_KEY }]] as const) {
-      const text = Object.values(await run([...argv], { ...env }, { store: memoryStore().store, executor: { registry: simulatedProvider().registry } })).join("\n");
+    for (const [argv, env] of [
+      [[], FULL_ENV],
+      [["--real"], FULL_ENV],
+      [["--real"], { ...FULL_ENV, [REAL_CONFIRMATION.name]: "" }],
+      [["--real"], {}],
+    ] as const) {
+      const provider = simulatedProvider();
+      const text = Object.values(
+        await run(
+          [...argv],
+          { ...env },
+          {
+            store: memoryStore().store,
+            executor: { registry: provider.registry, workersAi: provider.workersAi },
+          },
+        ),
+      ).join("\n");
       for (const secret of secrets) expect(text).not.toContain(secret);
     }
   });
@@ -55,14 +98,30 @@ describe("the evals command", () => {
   it("the real mode needs the explicit confirmation, and says exactly what is missing, before any call", async () => {
     const provider = simulatedProvider();
     const budget = memoryStore();
-    const deps = { store: budget.store, executor: { registry: provider.registry } };
+    const deps = {
+      store: budget.store,
+      executor: { registry: provider.registry, workersAi: provider.workersAi },
+    };
     const noConfirm = await run(["--real"], { ...FULL_ENV, [REAL_CONFIRMATION.name]: "yes" }, deps);
     expect(noConfirm.code).toBe(2);
     expect(noConfirm.err).toContain(REAL_CONFIRMATION.name);
-    const missing = await run(["--real"], { [REAL_CONFIRMATION.name]: REAL_CONFIRMATION.value }, deps);
+    const missing = await run(
+      ["--real"],
+      { [REAL_CONFIRMATION.name]: REAL_CONFIRMATION.value },
+      deps,
+    );
     expect(missing.code).toBe(2);
-    for (const name of ["NEX_AI_FIRST_TEST_TENANT", "KYNOVA_EVALS_USER_ID", "OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"]) expect(missing.err).toContain(name);
-    const notUuid = await run(["--real"], { ...FULL_ENV, NEX_AI_FIRST_TEST_TENANT: "empresa-uno" }, deps);
+    for (const name of [
+      "NEX_AI_FIRST_TEST_TENANT",
+      "KYNOVA_EVALS_USER_ID",
+      "SUPABASE_SERVICE_ROLE_KEY",
+    ])
+      expect(missing.err).toContain(name);
+    const notUuid = await run(
+      ["--real"],
+      { ...FULL_ENV, NEX_AI_FIRST_TEST_TENANT: "empresa-uno" },
+      deps,
+    );
     expect(notUuid.code).toBe(2);
     expect(provider.seen.calls).toBe(0);
     expect(budget.calls.reserve).toBe(0);
@@ -71,7 +130,14 @@ describe("the evals command", () => {
   it("the real mode goes through the same controlled path: 18 reservations and provider calls, one attempt each, 3 simulated runs without provider, thresholds met", async () => {
     const provider = simulatedProvider(() => "ok", 0, echoAnswer);
     const budget = memoryStore({ maxCalls: 30 });
-    const result = await run(["--real", "--run-id", RUN], FULL_ENV, { store: budget.store, executor: { registry: provider.registry, sleep: async () => undefined } });
+    const result = await run(["--real", "--run-id", RUN], FULL_ENV, {
+      store: budget.store,
+      executor: {
+        registry: provider.registry,
+        workersAi: provider.workersAi,
+        sleep: async () => undefined,
+      },
+    });
     expect(result.code).toBe(0);
     expect(provider.seen.calls).toBe(18);
     expect(budget.state.callsUsed).toBe(18);
@@ -84,7 +150,14 @@ describe("the evals command", () => {
     const provider = simulatedProvider(() => "ok", 0, echoAnswer);
     const budget = memoryStore({ maxCalls: 30 });
     budget.state.callsUsed = 25; // what the manual tests already consumed
-    const result = await run(["--real", "--run-id", RUN], FULL_ENV, { store: budget.store, executor: { registry: provider.registry, sleep: async () => undefined } });
+    const result = await run(["--real", "--run-id", RUN], FULL_ENV, {
+      store: budget.store,
+      executor: {
+        registry: provider.registry,
+        workersAi: provider.workersAi,
+        sleep: async () => undefined,
+      },
+    });
     expect(provider.seen.calls).toBe(5);
     expect(budget.state.callsUsed).toBe(30);
     expect(result.out).toContain("call_limit_reached");
@@ -94,7 +167,14 @@ describe("the evals command", () => {
   it("resuming a run with the same run id never repeats a call", async () => {
     const provider = simulatedProvider(() => "ok", 0, echoAnswer);
     const budget = memoryStore({ maxCalls: 30 });
-    const deps = { store: budget.store, executor: { registry: provider.registry, sleep: async () => undefined } };
+    const deps = {
+      store: budget.store,
+      executor: {
+        registry: provider.registry,
+        workersAi: provider.workersAi,
+        sleep: async () => undefined,
+      },
+    };
     await run(["--real", "--run-id", RUN], FULL_ENV, deps);
     expect(provider.seen.calls).toBe(18);
     await run(["--real", "--run-id", RUN], FULL_ENV, deps);
@@ -105,7 +185,14 @@ describe("the evals command", () => {
   it("an uncertain provider failure is left pending and is counted, never released", async () => {
     const provider = simulatedProvider(() => "server", 0, echoAnswer);
     const budget = memoryStore({ maxCalls: 30 });
-    const result = await run(["--real", "--run-id", RUN], FULL_ENV, { store: budget.store, executor: { registry: provider.registry, sleep: async () => undefined } });
+    const result = await run(["--real", "--run-id", RUN], FULL_ENV, {
+      store: budget.store,
+      executor: {
+        registry: provider.registry,
+        workersAi: provider.workersAi,
+        sleep: async () => undefined,
+      },
+    });
     expect(provider.seen.calls).toBe(18); // one attempt each, no retry
     expect(result.out).toContain("PENDIENTES de conciliar 18");
     expect(budget.calls.release).toBe(0);
@@ -115,6 +202,8 @@ describe("the evals command", () => {
 
   it("the command has no way to assign, raise or reset a budget or a cap", () => {
     const source = read("lib/ai/evals-cli.ts") + read("scripts/run-evals.ts");
-    expect(source).not.toMatch(/assign_ai|expire_ai|write_off|calls_used\s*=|max_calls|service_role|process\.env\.[A-Z_]*KEY/);
+    expect(source).not.toMatch(
+      /assign_ai|expire_ai|write_off|calls_used\s*=|max_calls|service_role|process\.env\.[A-Z_]*KEY/,
+    );
   });
 });

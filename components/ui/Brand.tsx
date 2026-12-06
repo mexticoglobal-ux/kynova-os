@@ -1,13 +1,13 @@
 import clsx from "clsx";
 
-// The KYNOVA wordmark: an electric gradient mark and the name. One place, so the brand never drifts between the app and the public site.
+// The KYNOVA wordmark: the gold open-circle K and the name, shared across the app and public site.
 export function Brand({ name, className }: { name: string; className?: string }) {
   return (
     <span className={clsx("inline-flex items-center gap-2 font-display font-bold tracking-tight", className)}>
-      <span aria-hidden className="relative inline-flex h-5 w-5 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border border-accent/50" />
-        <span className="h-2 w-2 rotate-45 rounded-[2px] bg-gradient-to-br from-primary to-accent" />
-      </span>
+      <svg aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none">
+        <path d="M17.8 4.6a9.2 9.2 0 1 0 1.4 2.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M9 7.4v9.2m6-9-6 4.4 6 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
       {name}
     </span>
   );

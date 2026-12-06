@@ -12,7 +12,12 @@ import { isUuid } from "@/lib/contracts/tenancy";
 export const ROLES = ["owner", "admin", "member", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const ROLE_LABEL: Record<Role, string> = { owner: "Propietario", admin: "Administrador", member: "Miembro", viewer: "Solo lectura" };
+export const ROLE_LABEL: Record<Role, string> = {
+  owner: "Propietario",
+  admin: "Administrador",
+  member: "Miembro",
+  viewer: "Solo lectura",
+};
 
 // read: see the company's data. write: work the commercial data. admin: manage the team and decide approvals.
 // owner: transfer ownership, assign admins and delete the company.
@@ -25,18 +30,39 @@ const GRANTS: Record<Permission, readonly Role[]> = {
   owner: ["owner"],
 };
 
-export const can = (role: Role | null | undefined, permission: Permission): boolean => role != null && GRANTS[permission].includes(role);
+export const can = (role: Role | null | undefined, permission: Permission): boolean =>
+  role != null && GRANTS[permission].includes(role);
 
-export const isRole = (value: unknown): value is Role => typeof value === "string" && (ROLES as readonly string[]).includes(value);
+export const isRole = (value: unknown): value is Role =>
+  typeof value === "string" && (ROLES as readonly string[]).includes(value);
 
 // ---------- What the API returns ----------
 
 export type MembershipDto = { tenantId: string; name: string; slug: string | null; role: Role };
-export type SessionDto = { userId: string; email: string | null; displayName: string; memberships: MembershipDto[] };
+export type SessionDto = {
+  userId: string;
+  email: string | null;
+  displayName: string;
+  memberships: MembershipDto[];
+};
 
 export type TeamEntry =
-  | { kind: "member"; userId: string; email: string | null; name: string; role: Role; since: string }
-  | { kind: "invitation"; invitationId: string; email: string; name: string; role: Exclude<Role, "owner">; since: string };
+  | {
+      kind: "member";
+      userId: string;
+      email: string | null;
+      name: string;
+      role: Role;
+      since: string;
+    }
+  | {
+      kind: "invitation";
+      invitationId: string;
+      email: string;
+      name: string;
+      role: Exclude<Role, "owner">;
+      since: string;
+    };
 
 export type ClientDto = {
   id: string;
@@ -63,7 +89,13 @@ export type LeadDto = {
   priority: "high" | "medium" | "low";
   challenge: string | null;
   question: string | null;
-  qualification: { reasons?: string[]; services?: string[]; topGaps?: string[]; nextStep?: string; treatment?: string };
+  qualification: {
+    reasons?: string[];
+    services?: string[];
+    topGaps?: string[];
+    nextStep?: string;
+    treatment?: string;
+  };
   nextActionText: string | null;
   nextActionAt: string | null;
   ownerUserId: string | null;
@@ -74,32 +106,106 @@ export type LeadDto = {
   company: string | null;
   email: string | null;
   phone: string | null;
-  assessment: { id: string; score: number; band: string; infrastructure: string; answers: unknown; createdAt: string } | null;
+  assessment: {
+    id: string;
+    score: number;
+    band: string;
+    infrastructure: string;
+    answers: unknown;
+    createdAt: string;
+  } | null;
   meetingApproved: boolean;
   approval: { id: string; kind: string; draft: { text?: string }; createdAt: string } | null;
 };
 
-export type AssessmentDto = { id: string; createdAt: string; score: number; band: string; infrastructure: string; answers: unknown; name: string; leadId: string | null };
+export type AssessmentDto = {
+  id: string;
+  createdAt: string;
+  score: number;
+  band: string;
+  infrastructure: string;
+  answers: unknown;
+  name: string;
+  leadId: string | null;
+};
 
-export type ConversationDto = { id: string; kind: "contact" | "assistant"; title: string | null; status: string; mode: string; contactId: string | null; contactName: string | null; leadId: string | null; lastMessageAt: string; startedAt: string };
-export type MessageDto = { id: string; createdAt: string; direction: "in" | "out" | "system"; senderKind: "contact" | "user" | "nex" | "system"; contentType: string; body: string | null; payload: unknown; deliveryStatus: string };
-export type ActivityDto = { id: string; at: string; kind: string; level: 1 | 2 | 3; summary: string; reason: string | null; actor: string; actorName: string | null; outcome: string };
+export type ConversationDto = {
+  id: string;
+  kind: "contact" | "assistant";
+  title: string | null;
+  status: string;
+  mode: string;
+  contactId: string | null;
+  contactName: string | null;
+  leadId: string | null;
+  lastMessageAt: string;
+  startedAt: string;
+};
+export type MessageDto = {
+  id: string;
+  createdAt: string;
+  direction: "in" | "out" | "system";
+  senderKind: "contact" | "user" | "nex" | "system";
+  contentType: string;
+  body: string | null;
+  payload: unknown;
+  deliveryStatus: string;
+  customerReply?: boolean;
+  errorCode?: string | null;
+};
+export type ActivityDto = {
+  id: string;
+  at: string;
+  kind: string;
+  level: 1 | 2 | 3;
+  summary: string;
+  reason: string | null;
+  actor: string;
+  actorName: string | null;
+  outcome: string;
+};
 
 export type ServerDigest = {
   since: string;
-  sinceVisit: { analyzed: number; prospects: number; hot: number; conversations: number; won: number };
+  sinceVisit: {
+    analyzed: number;
+    prospects: number;
+    hot: number;
+    conversations: number;
+    won: number;
+  };
   leads: { open: number; hot: number; needFollowUp: number; total: number };
-  approvals: { pending: number; items: { id: string; kind: string; leadId: string | null; contactName: string | null; createdAt: string }[] };
+  approvals: {
+    pending: number;
+    items: {
+      id: string;
+      kind: string;
+      leadId: string | null;
+      contactName: string | null;
+      createdAt: string;
+    }[];
+  };
   opportunities: { open: number; won: number; openAmountMinor: number; wonAmountMinor: number };
   customers: { active: number };
   conversations: { open: number; messagesToday: number };
-  activity: { id: string; at: string; kind: string; level: number; summary: string; actor: string }[];
+  activity: {
+    id: string;
+    at: string;
+    kind: string;
+    level: number;
+    summary: string;
+    actor: string;
+  }[];
 };
 
 // ---------- What the API accepts ----------
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-const text = (value: unknown, max: number): string | null => (typeof value === "string" && value.trim() !== "" && value.trim().length <= max ? value.trim() : null);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const text = (value: unknown, max: number): string | null =>
+  typeof value === "string" && value.trim() !== "" && value.trim().length <= max
+    ? value.trim()
+    : null;
 const optionalText = (value: unknown, max: number): string | null | undefined =>
   value === undefined || value === null || value === "" ? undefined : text(value, max);
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -121,10 +227,19 @@ export function parseInviteInput(body: unknown): InviteInput | null {
 
 export type RoleInput = { tenantId: string; role: Role };
 export function parseRoleInput(body: unknown): RoleInput | null {
-  return isRecord(body) && isUuid(body.tenantId) && isRole(body.role) ? { tenantId: body.tenantId, role: body.role } : null;
+  return isRecord(body) && isUuid(body.tenantId) && isRole(body.role)
+    ? { tenantId: body.tenantId, role: body.role }
+    : null;
 }
 
-export type ClientInput = { tenantId: string; name: string; email?: string; phone?: string; company?: string; notes?: string };
+export type ClientInput = {
+  tenantId: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  company?: string;
+  notes?: string;
+};
 export function parseClientInput(body: unknown): ClientInput | null {
   if (!isRecord(body) || !isUuid(body.tenantId)) return null;
   const name = text(body.name, 120);
@@ -134,7 +249,14 @@ export function parseClientInput(body: unknown): ClientInput | null {
   const notes = optionalText(body.notes, 2000);
   if (!name || email === null || phone === null || company === null || notes === null) return null;
   if (email && !EMAIL.test(email)) return null;
-  return { tenantId: body.tenantId, name, ...(email && { email: email.toLowerCase() }), ...(phone && { phone }), ...(company && { company }), ...(notes && { notes }) };
+  return {
+    tenantId: body.tenantId,
+    name,
+    ...(email && { email: email.toLowerCase() }),
+    ...(phone && { phone }),
+    ...(company && { company }),
+    ...(notes && { notes }),
+  };
 }
 
 // A partial edit: only the keys present are changed. An empty string clears organization and notes.
@@ -142,7 +264,13 @@ export type ClientPatch = { tenantId: string; fields: Record<string, string> };
 export function parseClientPatch(body: unknown): ClientPatch | null {
   if (!isRecord(body) || !isUuid(body.tenantId)) return null;
   const fields: Record<string, string> = {};
-  for (const [key, max] of [["name", 120], ["email", 254], ["phone", 40], ["organization", 200], ["notes", 2000]] as const) {
+  for (const [key, max] of [
+    ["name", 120],
+    ["email", 254],
+    ["phone", 40],
+    ["organization", 200],
+    ["notes", 2000],
+  ] as const) {
     if (!(key in body)) continue;
     const value = body[key];
     if (typeof value !== "string" || value.trim().length > max) return null;
@@ -157,11 +285,23 @@ export function parseClientPatch(body: unknown): ClientPatch | null {
   return Object.keys(fields).length > 0 ? { tenantId: body.tenantId, fields } : null;
 }
 
-export type TranscriptEntry = { direction: "in" | "out"; senderKind: "contact" | "nex"; contentType: "text" | "choice" | "event"; body: string; payload?: Record<string, unknown> };
+export type TranscriptEntry = {
+  direction: "in" | "out";
+  senderKind: "contact" | "nex";
+  contentType: "text" | "choice" | "event";
+  body: string;
+  payload?: Record<string, unknown>;
+};
 
 export type ProspectInput = { tenantId: string; state: ChatState; transcript: TranscriptEntry[] };
 export function parseProspectInput(body: unknown): ProspectInput | null {
-  if (!isRecord(body) || !isUuid(body.tenantId) || !Array.isArray(body.transcript) || body.transcript.length > 200) return null;
+  if (
+    !isRecord(body) ||
+    !isUuid(body.tenantId) ||
+    !Array.isArray(body.transcript) ||
+    body.transcript.length > 200
+  )
+    return null;
   const state = parseChatState(body.state);
   if (!state) return null;
   const transcript: TranscriptEntry[] = [];
@@ -171,7 +311,11 @@ export function parseProspectInput(body: unknown): ProspectInput | null {
     const senderKind = entry.senderKind;
     const contentType = entry.contentType ?? "text";
     const bodyText = typeof entry.body === "string" ? entry.body.slice(0, 4000) : null;
-    if ((direction !== "in" && direction !== "out") || (senderKind !== "contact" && senderKind !== "nex")) return null;
+    if (
+      (direction !== "in" && direction !== "out") ||
+      (senderKind !== "contact" && senderKind !== "nex")
+    )
+      return null;
     if (contentType !== "text" && contentType !== "choice" && contentType !== "event") return null;
     if (bodyText === null) return null;
     transcript.push({ direction, senderKind, contentType, body: bodyText });
@@ -186,11 +330,20 @@ export function parseDecisionInput(body: unknown): DecisionInput | null {
   return note === null ? null : { approve: body.approve, ...(note && { note }) };
 }
 
-export type LeadStatusInput = { status: "working" | "qualified" | "disqualified" | "spam"; reason?: string };
+export type LeadStatusInput = {
+  status: "working" | "qualified" | "disqualified" | "spam";
+  reason?: string;
+};
 export function parseLeadStatusInput(body: unknown): LeadStatusInput | null {
   if (!isRecord(body)) return null;
   const status = body.status;
-  if (status !== "working" && status !== "qualified" && status !== "disqualified" && status !== "spam") return null;
+  if (
+    status !== "working" &&
+    status !== "qualified" &&
+    status !== "disqualified" &&
+    status !== "spam"
+  )
+    return null;
   const reason = optionalText(body.reason, 300);
   if (reason === null || ((status === "disqualified" || status === "spam") && !reason)) return null;
   return { status, ...(reason && { reason }) };
@@ -204,8 +357,17 @@ export function parseWinInput(body: unknown): WinInput | null {
   const currency = typeof body.currency === "string" ? body.currency.toUpperCase() : "USD";
   const amount = body.amountMinor;
   if (title === null || !/^[A-Z]{3}$/.test(currency)) return null;
-  if (amount !== undefined && amount !== null && (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0)) return null;
-  return { currency, ...(title && { title }), ...(typeof amount === "number" && { amountMinor: amount }) };
+  if (
+    amount !== undefined &&
+    amount !== null &&
+    (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0)
+  )
+    return null;
+  return {
+    currency,
+    ...(title && { title }),
+    ...(typeof amount === "number" && { amountMinor: amount }),
+  };
 }
 
 export type MessageInput = { direction: "in" | "out"; senderKind: "user" | "nex"; body: string };
@@ -214,7 +376,12 @@ export function parseMessageInput(body: unknown): MessageInput | null {
   const direction = body.direction;
   const senderKind = body.senderKind;
   const bodyText = text(body.body, 8000);
-  if ((direction !== "in" && direction !== "out") || (senderKind !== "user" && senderKind !== "nex") || !bodyText) return null;
+  if (
+    (direction !== "in" && direction !== "out") ||
+    (senderKind !== "user" && senderKind !== "nex") ||
+    !bodyText
+  )
+    return null;
   return { direction, senderKind, body: bodyText };
 }
 

@@ -345,7 +345,7 @@ export function runKynovaOperation(): KynovaOperation {
   for (const [caller, purposeId, text] of [
     ["nex", "faq.answer", "¿Cuál es el horario de atención de KYNOVA?"], ["crm", "lead.analyze", "Analiza al prospecto Hotel Mar"], ["communications", "message.draft", "Redacta la respuesta de la cotización"],
     ["insights", "summary.prepare", "Resume el día de operación"], ["academy", "course.tutor", "¿Quién aprueba un pago?"],
-  ] as const) ai({ ...jeffrey, at: ago(0, 2), type: "ai.request", caller, purposeId, input: { business: "KYNOVA es el sistema operativo de negocio con IA.", user: text } });
+  ] as const) ai({ ...jeffrey, at: ago(0, 2), type: "ai.request", caller, purposeId, input: { business: "KYNOVA es un agente de IA 24/7 para empresas, coordinado por NEX.", user: text } });
 
   // ---- metrics: the day's figures, a report and its approval
   phase = "metrics";

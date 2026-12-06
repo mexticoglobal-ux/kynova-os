@@ -202,14 +202,14 @@ describe("the limits of the first AI test (a proposal: nothing is turned on)", (
     expect(ask).not.toHaveBeenCalled();
   });
 
-  it("worst case per call with gpt-4o-mini, in micros of a dollar: the input limit + the full output cap, one attempt (prices checked on the provider's page on 2026-11-20)", () => {
+  it("worst case per call with Workers AI's glm-4.7-flash (ADR-0040), in micros of a dollar: the input limit + the full output cap, one attempt", () => {
     const native = NATIVE_MODELS["gw-fast-1"];
     if (!native) throw new Error("gw-fast-1 is not in the registry");
-    expect([native.provider, native.model, native.inputMicrosPerM, native.outputMicrosPerM]).toEqual(["openai", "gpt-4o-mini", 150_000, 600_000]);
+    expect([native.provider, native.model, native.inputMicrosPerM, native.outputMicrosPerM]).toEqual(["workers-ai", "@cf/zai-org/glm-4.7-flash", 60_500, 400_000]);
     const perCall = costOfNative(native, FIRST_WORK_TEST_LIMITS.maxInputTokens, FIRST_WORK_TEST_LIMITS.maxOutputTokens) * FIRST_WORK_TEST_LIMITS.maxAttemptsPerRequest;
-    expect(perCall).toBe(915); // 2 900 x 0.15 = 435 plus 800 x 0.60 = 480
+    expect(perCall).toBe(496); // 2 900 x 0.0605 = 175.45 plus 800 x 0.40 = 320, rounded up
     // the 30 billable calls at the worst case fit the proposed budget with room to spare; the call cap is the binding limit
-    expect(perCall * FIRST_WORK_TEST_LIMITS.maxBillableCalls).toBe(27_450);
+    expect(perCall * FIRST_WORK_TEST_LIMITS.maxBillableCalls).toBe(14_880);
     expect(perCall * FIRST_WORK_TEST_LIMITS.maxBillableCalls).toBeLessThan(FIRST_WORK_TEST_LIMITS.budgetMicros);
   });
 

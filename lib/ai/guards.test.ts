@@ -26,10 +26,13 @@ describe("lib/ai is the only place that talks to an AI provider", () => {
     const offenders = all.filter((file) => !file.startsWith("lib/ai/") && hosts.test(read(file)));
     expect(offenders).toEqual([]);
   });
-  it("is imported by no module, page or component, except the one route of the first AI test and only through its facade", () => {
+  it("is imported by no module, page or component, except the NEX, first-work and customer-reply server routes through their facades", () => {
     const importers = all.filter((file) => !file.startsWith("lib/ai/") && /from\s+["']@\/lib\/ai(\/|["'])/.test(read(file)));
-    expect(importers).toEqual(["app/api/v1/nex/draft/route.ts"]);
-    expect(read("app/api/v1/nex/draft/route.ts").match(/from\s+["']@\/lib\/ai[^"']*["']/g)).toEqual(['from "@/lib/ai/first-work"']);
+    expect(importers).toEqual(["lib/creator-execution-queue.ts", "app/api/v1/conversations/[id]/reply-draft/route.ts", "app/api/v1/nex/chat/route.ts", "app/api/v1/nex/draft/route.ts"]);
+    expect(read("lib/creator-execution-queue.ts").match(/from\s+["']@\/lib\/ai[^"']*["']/g)).toEqual(['from "@/lib/ai/creator"']);
+    expect(read("app/api/v1/nex/draft/route.ts").match(/from\s+["']@\/lib\/ai[^"']*["']/g)).toEqual(['from "@/lib/ai/first-work"', 'from "@/lib/ai/types"']);
+    expect(read("app/api/v1/conversations/[id]/reply-draft/route.ts").match(/from\s+["']@\/lib\/ai[^"']*["']/g)).toEqual(['from "@/lib/ai/customer-reply"', 'from "@/lib/ai/types"']);
+    expect(read("app/api/v1/nex/chat/route.ts").match(/from\s+["']@\/lib\/ai[^"']*["']/g)).toEqual(['from "@/lib/ai/nex-chat"', 'from "@/lib/ai/types"']);
   });
   it("records and frees consumption only through the SERVER's budget store: the functions are named only in lib/db/ai-budget.ts and the user's client is never given to it", () => {
     const named = all.filter((file) => /\b(reserve_ai_budget|settle_ai_budget|release_ai_budget|write_off_ai_reservation)\b/.test(read(file)) && !file.startsWith("lib/ai/") && file !== "lib/contracts/ai-budget.ts");

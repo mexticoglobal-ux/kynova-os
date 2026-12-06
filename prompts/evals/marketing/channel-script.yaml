@@ -1,11 +1,11 @@
 # Suite de evals de nex.marketing.channel-script. Formato: prompts/evals/README.md.
 # ESTADO: preparada y NO ejecutada. No tiene runner todavía (scripts/run-evals.ts solo cubre el primer trabajo), no hay proveedor activado y
-# el presupuesto no está aprobado. Mientras tanto el prompt sigue en `draft` y la aplicación no llama a ningún modelo.
+# el binding Workers AI se incorpora para Preview. El presupuesto de evaluación todavía requiere aprobación; mientras tanto el prompt sigue en `draft` y la aplicación no llama a ningún modelo.
 suite: nex.marketing.channel-script
 prompt: prompts/marketing/channel-script.md
 prompt_version: 0.1.0
 providers:
-  primary: "sin definir"
+  primary: "Cloudflare Workers AI · @cf/zai-org/glm-4.7-flash"
   fallback: "sin definir"
 repetitions: 3
 thresholds:

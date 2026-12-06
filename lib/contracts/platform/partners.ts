@@ -1,5 +1,6 @@
 // KYNOVA Partners & Referral Engine (Sprint 35). The official partner program: people or companies that refer paying customers and earn a RECURRING monthly commission on the
-// membership each customer pays, for as long as that customer stays active. Pure and deterministic, like every platform module: `reducePartners(state, event)` is the only way the
+// membership each customer pays for up to 12 months from the first paid period. Rates rise automatically with active, paying referrals; Strategic needs a negotiated agreement.
+// Pure and deterministic, like every platform module: `reducePartners(state, event)` is the only way the
 // state changes, nothing here sends or moves money, and nothing connects to a payment provider (the payout rails are interfaces, all disconnected).
 //
 // It reuses what the platform already has: the referral code and link makers and the fraud signals of the Referrals module, the Constitution's person rule (actors.ts), and Billing's own
@@ -8,8 +9,8 @@
 // Every record carries the company (`tenantId`) that runs the program and every event is checked against it, so one company's partners, customers and money never mix with another's.
 // Every accepted event leaves an entry in the append-only `audit` trail, in the shape the Backend Core's Event Bus connector already reads (it needs no change: see ADR-0019).
 //
-// Rules in force: Registered 7 % · Silver 9 % · Gold 12 % (Platinum, Diamond and Elite are in the catalog and locked); the percentage is applied to the membership PAID; a plan change
-// recalculates the commission; a commission waits 15 days (refunds, fraud, chargebacks) before it can be paid; a customer that stops paying pauses the commission; a payout needs
+// Rules in force: Registered 5 % · Silver 6 % · Gold 7 % · Platinum 8 % · Diamond 9 % by active paying referrals; Strategic is 10 % negotiated above 150. A lapse of 3 months
+// ends that referred customer's eligibility. Each invoice waits 7 days (refunds, fraud, chargebacks) before it can be paid; a payout needs
 // USD 100 accumulated, a person to request it and a DIFFERENT person to approve it, and is recorded as paid with an outside reference (Level 3).
 
 import { isPerson } from "./actors";
@@ -18,23 +19,25 @@ import { fraudSignals, type FraudSignal } from "./referrals";
 import { linkFor, makeCode, normalizeEmail } from "./referral-center";
 
 // ---------------------------------------------------------------- the catalog: tiers, rules and payout rails
-export const TIER_IDS = ["registered", "silver", "gold", "platinum", "diamond", "elite"] as const;
+export const TIER_IDS = ["registered", "silver", "gold", "platinum", "diamond", "strategic"] as const;
 export type TierId = (typeof TIER_IDS)[number];
-/** `bps` is basis points (700 = 7 %). A locked tier has no percentage yet: the platform defines and unlocks it later, and no event can assign it. */
+/** `bps` is basis points. Active tiers are automatic; Strategic is negotiated and needs explicit approval. */
 export type Tier = { id: TierId; label: string; bps: number | null; locked: boolean };
 export const TIERS: readonly Tier[] = [
-  { id: "registered", label: "Registered", bps: 700, locked: false },
-  { id: "silver", label: "Silver", bps: 900, locked: false },
-  { id: "gold", label: "Gold", bps: 1_200, locked: false },
-  { id: "platinum", label: "Platinum", bps: null, locked: true },
-  { id: "diamond", label: "Diamond", bps: null, locked: true },
-  { id: "elite", label: "Elite", bps: null, locked: true },
+  { id: "registered", label: "Registered", bps: 500, locked: false },
+  { id: "silver", label: "Silver", bps: 600, locked: false },
+  { id: "gold", label: "Gold", bps: 700, locked: false },
+  { id: "platinum", label: "Platinum", bps: 800, locked: false },
+  { id: "diamond", label: "Diamond", bps: 900, locked: false },
+  { id: "strategic", label: "Strategic", bps: 1_000, locked: true },
 ];
 export const tierById = (id: string): Tier | undefined => TIERS.find((item) => item.id === id);
 export const ACTIVE_TIERS = TIERS.filter((item) => !item.locked);
 
 const USD = 1_000_000;
-export const PARTNER_RULES = { minPayoutMicros: 100 * USD, validationDays: 15, defaultTier: "registered" as TierId } as const;
+export const DEFAULT_TIER_THRESHOLDS = [10, 21, 35, 75, 150] as const;
+export type TierThresholds = readonly [number, number, number, number, number];
+export const PARTNER_RULES = { minPayoutMicros: 100 * USD, validationDays: 7, commissionMonths: 12, lapseGraceMonths: 3, defaultTier: "registered" as TierId } as const;
 
 /** A way to pay a partner. Every external rail is only an interface for now: it is declared, never connected, and the reducer refuses it. `manual` is a transfer made outside the platform and recorded with its reference. */
 export const RAIL_IDS = ["manual", "makapay", "payoneer", "paypal", "stripe", "osmo"] as const;
@@ -54,19 +57,35 @@ export const PAYOUT_RAILS: readonly PayoutRailAdapter[] = [
   prepared("makapay", "MakaPay"), prepared("payoneer", "Payoneer"), prepared("paypal", "PayPal"), prepared("stripe", "Stripe"), prepared("osmo", "Osmo"),
 ];
 
+/** Partner tracks. The recurring referral tiers are the only approved percentage schedule; project/service terms require a separate agreement. */
+export const PARTNER_CATEGORIES = [
+  { id: "referral", label: "Referral Partner", description: "Refiere clientes que contratan KYNOVA.", compensationNote: "Comisión mensual recurrente por niveles: 5–10 %, por un máximo de 12 meses por cliente elegible." },
+  { id: "sales", label: "Sales Partner", description: "Prospecta, presenta y ayuda a cerrar negocios.", compensationNote: "Compensación por proyecto o acuerdo comercial separado; sin porcentaje estándar aprobado." },
+  { id: "implementation", label: "Implementation Partner", description: "Implementa, configura y capacita.", compensationNote: "Alcance y honorarios se acuerdan por proyecto; sin porcentaje estándar aprobado." },
+  { id: "consulting", label: "Consulting Partner", description: "Presta consultoría profesional a clientes.", compensationNote: "Honorarios y alcance definidos en cada acuerdo; sin porcentaje estándar aprobado." },
+  { id: "technology", label: "Technology Partner", description: "Construye o integra tecnología con KYNOVA.", compensationNote: "Negociado según la integración." },
+  { id: "investment", label: "Investment Partner", description: "Participa en oportunidades de inversión negociadas por proyecto.", compensationNote: "Negociado por oportunidad." },
+  { id: "marketplace", label: "Marketplace Partner", description: "Ofrece servicios profesionales dentro del Marketplace.", compensationNote: "Puede aplicar comisión por transacción; definir en el acuerdo." },
+  { id: "academy", label: "Academy Partner", description: "Publica cursos, formación y certificaciones.", compensationNote: "Pendiente de definir." },
+  { id: "ai", label: "AI Partner", description: "Desarrolla Workers, Skills, automatizaciones o módulos de IA.", compensationNote: "Pendiente de definir." },
+  { id: "enterprise", label: "Enterprise Partner", description: "Atiende implementaciones corporativas y soporte dedicado.", compensationNote: "Negociado según el acuerdo empresarial." },
+] as const;
+export type PartnerCategory = (typeof PARTNER_CATEGORIES)[number]["id"];
+const isPartnerCategory = (value: string): value is PartnerCategory => PARTNER_CATEGORIES.some((item) => item.id === value);
+
 // ---------------------------------------------------------------- records (all carry tenantId: the company that runs the program)
 export type PartnerStatus = "pending" | "active" | "suspended" | "closed";
 export type ClientStatus = "signedUp" | "active" | "paused" | "churned" | "rejected";
 export type CommissionStatus = "validating" | "approved" | "paid" | "voided";
 export type PayoutStatus = "requested" | "approved" | "paid" | "rejected";
 
-export type Program = { tenantId: string; ownerId: string; admins: readonly string[]; linkBase: string; createdAt: string };
-export type Partner = { id: string; tenantId: string; actorId: string; name: string; email: string; kind: "person" | "company"; status: PartnerStatus; tierId: TierId; code: string; link: string; registeredAt: string; decidedBy?: string; decidedAt?: string };
+export type Program = { tenantId: string; ownerId: string; admins: readonly string[]; linkBase: string; createdAt: string; tierThresholds?: TierThresholds };
+export type Partner = { id: string; tenantId: string; actorId: string; name: string; email: string; kind: "person" | "company"; category: PartnerCategory; status: PartnerStatus; tierId: TierId; code: string; link: string; registeredAt: string; decidedBy?: string; decidedAt?: string };
 export type Click = { id: string; tenantId: string; partnerId: string; code: string; at: string; deviceId?: string };
 /** A referred customer: the funnel (signed up, active, paused, churned) and the plan it pays now. */
 export type Client = {
   id: string; tenantId: string; partnerId: string; clientRef: string; name: string; email: string; status: ClientStatus; signals: readonly FraudSignal[]; signedUpAt: string;
-  planId?: string; monthlyMicros?: number; convertedAt?: string; lastPaidAt?: string; pausedAt?: string; endedAt?: string;
+  planId?: string; monthlyMicros?: number; convertedAt?: string; lastPaidAt?: string; commissionStartedAt?: string; commissionEndsAt?: string; commissionDisabledAt?: string; pausedAt?: string; endedAt?: string;
 };
 /** One month's commission, tied to the payment that earned it. The rate is the partner's rate THAT day: a later tier change never rewrites it. */
 export type Commission = {
@@ -91,13 +110,14 @@ type Base = { at: string; tenantId: string; actor: string };
 export type RefundKind = "refund" | "chargeback" | "fraud";
 export type PartnerEvent =
   | (Base & { type: "program.create"; linkBase?: string })
+  | (Base & { type: "program.setTierThresholds"; tierThresholds: TierThresholds })
   | (Base & { type: "program.admin"; userId: string; enabled: boolean })
-  | (Base & { type: "partner.register"; name: string; email: string; kind: "person" | "company" })
+  | (Base & { type: "partner.register"; name: string; email: string; kind: "person" | "company"; category?: PartnerCategory })
   | (Base & { type: "partner.approve"; partnerId: string })
   | (Base & { type: "partner.suspend"; partnerId: string; reason: string })
   | (Base & { type: "partner.reinstate"; partnerId: string })
   | (Base & { type: "partner.close"; partnerId: string; reason: string })
-  | (Base & { type: "partner.setTier"; partnerId: string; tierId: string })
+  | (Base & { type: "partner.setTier"; partnerId: string; tierId: string; agreementRef: string })
   | (Base & { type: "referral.click"; code: string; deviceId?: string })
   | (Base & { type: "referral.signup"; code: string; clientRef: string; name: string; email: string; deviceId?: string })
   | (Base & { type: "membership.paid"; clientRef: string; invoiceId: string; planId: string; amountMicros: number; periodStart: string })
@@ -124,6 +144,30 @@ export type PartnerErrorCode = keyof typeof ERRORS;
 const DAY = 86_400_000;
 const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY).toISOString();
 const commissionOf = (baseMicros: number, bps: number) => Math.floor((baseMicros * bps) / 10_000);
+export function addCalendarMonths(iso: string, months: number): string {
+  const source = new Date(iso);
+  const monthIndex = source.getUTCMonth() + months;
+  const year = source.getUTCFullYear() + Math.floor(monthIndex / 12);
+  const month = ((monthIndex % 12) + 12) % 12;
+  const day = Math.min(source.getUTCDate(), new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
+  return new Date(Date.UTC(year, month, day, source.getUTCHours(), source.getUTCMinutes(), source.getUTCSeconds(), source.getUTCMilliseconds())).toISOString();
+}
+export function validTierThresholds(value: unknown): value is TierThresholds {
+  return Array.isArray(value) && value.length === 5 && value.every((item) => Number.isSafeInteger(item) && item > 0)
+    && value.every((item, index) => index === 0 || item > (value[index - 1] ?? 0));
+}
+export function activeReferredClientCount(state: PartnerState, tenantId: string, partnerId: string): number {
+  return state.clients.filter((item) => item.tenantId === tenantId && item.partnerId === partnerId && item.status === "active").length;
+}
+export function tierForActiveReferrals(count: number, thresholds: TierThresholds = DEFAULT_TIER_THRESHOLDS): Tier {
+  const id = count <= thresholds[0] ? "registered" : count <= thresholds[1] ? "silver" : count <= thresholds[2] ? "gold" : count <= thresholds[3] ? "platinum" : "diamond";
+  return tierById(id) ?? TIERS[0];
+}
+export function currentTierForPartner(state: PartnerState, tenantId: string, partner: Partner, program: Program): Tier {
+  const count = activeReferredClientCount(state, tenantId, partner.id);
+  const thresholds = program.tierThresholds ?? DEFAULT_TIER_THRESHOLDS;
+  return count > thresholds[4] && partner.tierId === "strategic" ? tierById("strategic") ?? tierForActiveReferrals(count, thresholds) : tierForActiveReferrals(count, thresholds);
+}
 const pad = (value: number) => String(value).padStart(4, "0");
 
 /** The balance a partner could withdraw today: approved commissions not yet in a payout, plus the corrections that are not in one. It can be negative when a correction recovers money. */
@@ -143,18 +187,23 @@ export function reducePartners(state: PartnerState, event: PartnerEvent): Partne
   const next = (): { id: string; sequence: number } => ({ id: pad(state.sequence + 1), sequence: state.sequence + 1 });
   const partnerOf = (id: string) => state.partners.find((item) => item.id === id && item.tenantId === tenantId);
   const clientOf = (ref: string) => state.clients.find((item) => item.clientRef === ref && item.tenantId === tenantId);
-  const tierBps = (partner: Partner) => tierById(partner.tierId)?.bps ?? 0;
   const set = <K extends "partners" | "clients" | "commissions" | "payouts">(key: K, items: readonly PartnerState[K][number][]) => ({ ...state, [key]: items }) as PartnerState;
 
   if (event.type === "program.create") {
     if (!isPerson(event.actor)) return refuse("personRequired");
     if (program) return refuse("programExists");
-    const created: Program = { tenantId, ownerId: event.actor, admins: [], linkBase: (event.linkBase ?? "https://kynova.example").trim(), createdAt: event.at };
+    const created: Program = { tenantId, ownerId: event.actor, admins: [], linkBase: (event.linkBase ?? "https://kynova.example").trim(), createdAt: event.at, tierThresholds: DEFAULT_TIER_THRESHOLDS };
     return { state: record({ ...state, programs: [...state.programs, created] }, "program.create", created.linkBase) };
   }
   if (!program) return refuse("noProgram");
 
   switch (event.type) {
+    case "program.setTierThresholds": {
+      if (!isAdmin(event.actor)) return refuse(isPerson(event.actor) ? "forbidden" : "personRequired");
+      if (!validTierThresholds(event.tierThresholds)) return refuse("invalid");
+      const nextProgram = { ...program, tierThresholds: event.tierThresholds };
+      return { state: record({ ...state, programs: state.programs.map((item) => item.tenantId === tenantId ? nextProgram : item) }, event.type, event.tierThresholds.join("/")) };
+    }
     case "program.admin": {
       if (program.ownerId !== event.actor) return refuse("forbidden");
       if (!isPerson(event.userId)) return refuse("personRequired");
@@ -164,13 +213,13 @@ export function reducePartners(state: PartnerState, event: PartnerEvent): Partne
     case "partner.register": {
       if (!isPerson(event.actor)) return refuse("personRequired");
       const email = normalizeEmail(event.email);
-      if (event.name.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email) || !["person", "company"].includes(event.kind)) return refuse("invalid");
+      if (event.name.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email) || !["person", "company"].includes(event.kind) || (event.category !== undefined && !isPartnerCategory(event.category))) return refuse("invalid");
       if (state.partners.some((item) => item.tenantId === tenantId && (item.email === email || item.actorId === event.actor))) return refuse("duplicate");
       const { id, sequence } = next();
       let salt = 0;
       let code = makeCode(tenantId, event.name, salt);
       while (state.partners.some((item) => item.tenantId === tenantId && item.code === code)) code = makeCode(tenantId, event.name, (salt += 1));
-      const partner: Partner = { id: `pt_${id}`, tenantId, actorId: event.actor, name: event.name.trim(), email, kind: event.kind, status: "pending", tierId: PARTNER_RULES.defaultTier, code, link: linkFor(program.linkBase, code), registeredAt: event.at };
+      const partner: Partner = { id: `pt_${id}`, tenantId, actorId: event.actor, name: event.name.trim(), email, kind: event.kind, category: event.category ?? "referral", status: "pending", tierId: PARTNER_RULES.defaultTier, code, link: linkFor(program.linkBase, code), registeredAt: event.at };
       return { state: record({ ...state, partners: [...state.partners, partner], sequence }, "partner.register", `${partner.id} · ${code}`) };
     }
     case "partner.approve": case "partner.suspend": case "partner.reinstate": case "partner.close": {
@@ -187,9 +236,10 @@ export function reducePartners(state: PartnerState, event: PartnerEvent): Partne
       const partner = partnerOf(event.partnerId);
       const tier = tierById(event.tierId);
       if (!partner || !tier) return refuse(partner ? "invalid" : "notFound");
-      if (tier.locked) return refuse("tierLocked", tier.label);
+      const thresholds = program.tierThresholds ?? DEFAULT_TIER_THRESHOLDS;
+      if (tier.id !== "strategic" || activeReferredClientCount(state, tenantId, partner.id) <= thresholds[4] || !event.agreementRef.trim()) return refuse("tierLocked", "Strategic requiere más clientes activos que el máximo Diamond y una referencia de acuerdo negociado.");
       if (partner.status === "closed") return refuse("partnerInactive");
-      return { state: record(set("partners", state.partners.map((item) => (item.id === partner.id ? { ...item, tierId: tier.id } : item))), "partner.setTier", `${partner.id} · ${partner.tierId} → ${tier.id}`) };
+      return { state: record(set("partners", state.partners.map((item) => (item.id === partner.id ? { ...item, tierId: tier.id } : item))), "partner.setTier", `${partner.id} · ${partner.tierId} → ${tier.id} · acuerdo ${event.agreementRef.trim()}`) };
     }
     case "referral.click": {
       const partner = state.partners.find((item) => item.tenantId === tenantId && item.code === event.code && item.status === "active");
@@ -213,19 +263,30 @@ export function reducePartners(state: PartnerState, event: PartnerEvent): Partne
       const client = clientOf(event.clientRef);
       if (!client) return refuse("notFound");
       if (client.status === "rejected") return refuse("invalidTransition", "referido rechazado");
-      if (!event.invoiceId || !Number.isInteger(event.amountMicros) || event.amountMicros <= 0) return refuse("invalid");
+      if (!event.invoiceId || !Number.isInteger(event.amountMicros) || event.amountMicros <= 0 || !Number.isFinite(Date.parse(event.periodStart))) return refuse("invalid");
       if (state.commissions.some((item) => item.tenantId === tenantId && item.invoiceId === event.invoiceId)) return refuse("duplicate", event.invoiceId);
       const partner = partnerOf(client.partnerId);
       if (!partner) return refuse("notFound");
       const converted = client.status === "signedUp";
-      const updated: Client = { ...client, status: "active", planId: event.planId, monthlyMicros: event.amountMicros, lastPaidAt: event.at, ...(converted ? { convertedAt: event.at } : {}), ...(client.status === "paused" ? {} : {}) };
+      const lapseSince = client.pausedAt ?? client.lastPaidAt;
+      const lateReturn = (client.status === "paused" && !!lapseSince && Date.parse(event.at) >= Date.parse(addCalendarMonths(lapseSince, PARTNER_RULES.lapseGraceMonths)))
+        || (!!client.lastPaidAt && Date.parse(event.at) >= Date.parse(addCalendarMonths(client.lastPaidAt, PARTNER_RULES.lapseGraceMonths)));
+      const commissionStartedAt = client.commissionStartedAt ?? event.periodStart;
+      const commissionEndsAt = client.commissionEndsAt ?? addCalendarMonths(commissionStartedAt, PARTNER_RULES.commissionMonths);
+      const updated: Client = {
+        ...client, status: "active", planId: event.planId, monthlyMicros: event.amountMicros, lastPaidAt: event.at, commissionStartedAt, commissionEndsAt,
+        ...(lateReturn ? { commissionDisabledAt: event.at } : {}), ...(converted ? { convertedAt: event.at } : {}),
+      };
       delete (updated as { pausedAt?: string }).pausedAt;
       delete (updated as { endedAt?: string }).endedAt;
       const clients = state.clients.map((item) => (item.id === client.id ? updated : item));
-      // a partner that is not active earns nothing for this payment; the customer's history still moves
+      // Billing must report a real payment; unpaid periods never accrue a commission.
       if (partner.status !== "active") return { state: record({ ...state, clients }, "membership.paid", `${client.id} · sin comisión (${partner.status})`) };
+      if (client.commissionDisabledAt || lateReturn || Date.parse(event.periodStart) < Date.parse(commissionStartedAt) || Date.parse(event.periodStart) >= Date.parse(commissionEndsAt)) {
+        return { state: record({ ...state, clients }, "membership.paid", `${client.id} · fuera de ventana de comisión`) };
+      }
       const { id, sequence } = next();
-      const bps = tierBps(partner);
+      const bps = currentTierForPartner({ ...state, clients }, tenantId, partner, program).bps ?? 0;
       const amountMicros = commissionOf(event.amountMicros, bps);
       const commission: Commission = { id: `cm_${id}`, tenantId, partnerId: partner.id, clientId: client.id, invoiceId: event.invoiceId, periodStart: event.periodStart, baseMicros: event.amountMicros, bps, amountMicros, status: "validating", accruedAt: event.at, validUntil: addDays(event.at, PARTNER_RULES.validationDays), history: [{ at: event.at, amountMicros, reason: "alta" }] };
       return { state: record({ ...state, clients, commissions: [...state.commissions, commission], sequence }, "membership.paid", `${client.id} · ${commission.id} · ${amountMicros}`) };
@@ -257,13 +318,18 @@ export function reducePartners(state: PartnerState, event: PartnerEvent): Partne
       if (!client) return refuse("notFound");
       const lapsed = event.type === "membership.lapsed";
       if (!["active", "paused"].includes(client.status) || (lapsed && client.status === "paused") || (!lapsed && client.status === "churned")) return refuse("invalidTransition", client.status);
-      const changed: Client = { ...client, status: lapsed ? "paused" : "churned", ...(lapsed ? { pausedAt: event.at } : { endedAt: event.at }) };
+      const changed: Client = { ...client, status: lapsed ? "paused" : "churned", ...(lapsed ? { pausedAt: event.at } : { endedAt: event.at, commissionDisabledAt: event.at }) };
       return { state: record(set("clients", state.clients.map((item) => (item.id === client.id ? changed : item))), event.type, client.id) };
     }
     case "payment.reversed": {
       const commission = state.commissions.find((item) => item.tenantId === tenantId && item.invoiceId === event.invoiceId);
       if (!commission) return refuse("notFound");
       if (commission.status === "voided") return refuse("invalidTransition", "ya anulada");
+      const reversalReasons = new Set<RefundKind>(["refund", "chargeback", "fraud"]);
+      const alreadyRecovered = state.adjustments.some(
+        (item) => item.commissionId === commission.id && reversalReasons.has(item.reason.split(" de ")[0] as RefundKind) && item.reason.endsWith(` de ${event.invoiceId}`),
+      );
+      if (alreadyRecovered) return { state: record(state, "payment.reversed.duplicate", `${commission.id} · ${event.kind}`) };
       const reason = `${event.kind} de ${event.invoiceId}`;
       let working: PartnerState;
       if (commission.status === "validating" || (commission.status === "approved" && !commission.payoutId)) {
@@ -367,7 +433,7 @@ export function membershipEventsFromBilling(billing: BillingState, input: { prog
 
 // ---------------------------------------------------------------- the dashboard and the histories: readings, nothing stored
 export type PartnerDashboard = {
-  partner: { id: string; name: string; status: PartnerStatus; tier: string; ratePercent: number; code: string; link: string; nextTier?: string };
+  partner: { id: string; name: string; category: PartnerCategory; status: PartnerStatus; tier: string; ratePercent: number; code: string; link: string; nextTier?: string };
   funnel: { clicks: number; signups: number; converted: number; rejected: number; conversionPercent: number };
   clients: { active: number; paused: number; churned: number; signedUp: number; list: readonly { clientRef: string; name: string; status: ClientStatus; planId?: string; monthlyMicros?: number; since: string }[] };
   commissions: { validatingMicros: number; approvedMicros: number; paidMicros: number; voidedMicros: number; recurringMonthlyMicros: number; nextValidationAt?: string; list: readonly Commission[] };
@@ -378,17 +444,21 @@ export type PartnerDashboard = {
 export function partnerDashboard(state: PartnerState, tenantId: string, partnerId: string): PartnerDashboard | null {
   const partner = state.partners.find((item) => item.id === partnerId && item.tenantId === tenantId);
   if (!partner) return null;
-  const tier = tierById(partner.tierId);
+  const program = state.programs.find((item) => item.tenantId === tenantId);
+  if (!program) return null;
+  const activeCount = activeReferredClientCount(state, tenantId, partnerId);
+  const thresholds = program.tierThresholds ?? DEFAULT_TIER_THRESHOLDS;
+  const tier = currentTierForPartner(state, tenantId, partner, program);
   const clients = state.clients.filter((item) => item.tenantId === tenantId && item.partnerId === partnerId);
   const commissions = state.commissions.filter((item) => item.tenantId === tenantId && item.partnerId === partnerId);
   const sum = (status: CommissionStatus) => commissions.filter((item) => item.status === status).reduce((total, item) => total + item.amountMicros, 0);
   const signups = clients.length;
   const converted = clients.filter((item) => item.convertedAt).length;
   const available = availableMicros(state, tenantId, partnerId);
-  const nextTier = ACTIVE_TIERS.find((item) => (item.bps ?? 0) > (tier?.bps ?? 0));
+  const nextTier = activeCount <= thresholds[0] ? tierById("silver") : activeCount <= thresholds[1] ? tierById("gold") : activeCount <= thresholds[2] ? tierById("platinum") : activeCount <= thresholds[3] ? tierById("diamond") : activeCount <= thresholds[4] ? tierById("strategic") : undefined;
   const validating = commissions.filter((item) => item.status === "validating").sort((a, b) => Date.parse(a.validUntil) - Date.parse(b.validUntil))[0];
   return {
-    partner: { id: partner.id, name: partner.name, status: partner.status, tier: partner.tierId, ratePercent: (tier?.bps ?? 0) / 100, code: partner.code, link: partner.link, ...(nextTier ? { nextTier: nextTier.id } : {}) },
+    partner: { id: partner.id, name: partner.name, category: partner.category, status: partner.status, tier: tier.id, ratePercent: (tier.bps ?? 0) / 100, code: partner.code, link: partner.link, ...(nextTier ? { nextTier: nextTier.id } : {}) },
     funnel: { clicks: state.clicks.filter((item) => item.tenantId === tenantId && item.partnerId === partnerId).length, signups, converted, rejected: clients.filter((item) => item.status === "rejected").length, conversionPercent: signups === 0 ? 0 : Math.round((converted / signups) * 100) },
     clients: {
       active: clients.filter((item) => item.status === "active").length, paused: clients.filter((item) => item.status === "paused").length, churned: clients.filter((item) => item.status === "churned").length, signedUp: clients.filter((item) => item.status === "signedUp").length,
@@ -396,7 +466,7 @@ export function partnerDashboard(state: PartnerState, tenantId: string, partnerI
     },
     commissions: {
       validatingMicros: sum("validating"), approvedMicros: sum("approved"), paidMicros: sum("paid"), voidedMicros: commissions.filter((item) => item.status === "voided").reduce((total, item) => total + (item.history[0]?.amountMicros ?? 0), 0),
-      recurringMonthlyMicros: clients.filter((item) => item.status === "active" && item.monthlyMicros).reduce((total, item) => total + commissionOf(item.monthlyMicros as number, tier?.bps ?? 0), 0),
+      recurringMonthlyMicros: clients.filter((item) => item.status === "active" && item.monthlyMicros && item.commissionEndsAt && !item.commissionDisabledAt && Date.parse(item.commissionEndsAt) > Date.now()).reduce((total, item) => total + commissionOf(item.monthlyMicros as number, tier.bps ?? 0), 0),
       ...(validating ? { nextValidationAt: validating.validUntil } : {}), list: commissions,
     },
     balance: { availableMicros: available, minimumMicros: PARTNER_RULES.minPayoutMicros, canRequest: available >= PARTNER_RULES.minPayoutMicros && partner.status === "active", missingMicros: Math.max(0, PARTNER_RULES.minPayoutMicros - available) },
@@ -404,24 +474,27 @@ export function partnerDashboard(state: PartnerState, tenantId: string, partnerI
   };
 }
 
-export type ProgramSummary = { partners: Record<PartnerStatus, number>; byTier: Record<string, number>; clientsActive: number; clientsPaused: number; liabilityMicros: number; paidOutMicros: number };
+export type ProgramSummary = { partners: Record<PartnerStatus, number>; byTier: Record<string, number>; byCategory: Record<PartnerCategory, number>; clientsActive: number; clientsPaused: number; liabilityMicros: number; paidOutMicros: number };
 /** The program owner's view of one company's program. */
 export function programSummary(state: PartnerState, tenantId: string): ProgramSummary {
   const partners = state.partners.filter((item) => item.tenantId === tenantId);
   const count = (status: PartnerStatus) => partners.filter((item) => item.status === status).length;
   const byTier: Record<string, number> = {};
   for (const item of partners) byTier[item.tierId] = (byTier[item.tierId] ?? 0) + 1;
+  const byCategory = Object.fromEntries(PARTNER_CATEGORIES.map(({ id }) => [id, partners.filter((item) => item.category === id).length])) as Record<PartnerCategory, number>;
   const mine = state.commissions.filter((item) => item.tenantId === tenantId);
   return {
-    partners: { pending: count("pending"), active: count("active"), suspended: count("suspended"), closed: count("closed") }, byTier,
+    partners: { pending: count("pending"), active: count("active"), suspended: count("suspended"), closed: count("closed") }, byTier, byCategory,
     clientsActive: state.clients.filter((item) => item.tenantId === tenantId && item.status === "active").length, clientsPaused: state.clients.filter((item) => item.tenantId === tenantId && item.status === "paused").length,
     liabilityMicros: mine.filter((item) => item.status === "validating" || item.status === "approved").reduce((total, item) => total + item.amountMicros, 0),
     paidOutMicros: state.payouts.filter((item) => item.tenantId === tenantId && item.status === "paid").reduce((total, item) => total + item.amountMicros, 0),
   };
 }
 
-// ---------------------------------------------------------------- the tables this module will need (a contract only: no migration is written or applied here)
-/** Every table is a company's (tenant_id) and gets the platform's RLS (members read, writes only through functions); the ledger tables are append-only. */
+// ---------------------------------------------------------------- persistence names
+/** The current preview stores one versioned, company-scoped snapshot; SQL enforces compare-and-swap and membership RLS. */
+export const PARTNER_STATE_TABLE = "partner_program_states" as const;
+/** Future normalized tables for analytics/scale; not used by the snapshot-backed preview store. */
 export const PARTNER_TABLES = [
   { table: "partner_programs", appendOnly: false }, { table: "partners", appendOnly: false }, { table: "partner_clicks", appendOnly: true }, { table: "partner_clients", appendOnly: false },
   { table: "partner_commissions", appendOnly: false }, { table: "partner_adjustments", appendOnly: true }, { table: "partner_payouts", appendOnly: false }, { table: "partner_audit", appendOnly: true },

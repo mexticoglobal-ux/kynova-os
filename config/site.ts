@@ -2,7 +2,7 @@ import { DEFAULT_THEME, THEME_COLOR } from "@/lib/theme";
 
 export const site = {
   name: "KYNOVA",
-  product: "KYNOVA OS",
+  product: "KYNOVA",
   ai: "NEX",
   url: "https://kynova.ai",
   themeColor: THEME_COLOR[DEFAULT_THEME],

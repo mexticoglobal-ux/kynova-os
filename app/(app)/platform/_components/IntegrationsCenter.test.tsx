@@ -1,8 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { IntegrationsCenter } from "./IntegrationsCenter";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const open = (label: string) => {
   const card = screen.getByRole("heading", { name: label }).closest("li") as HTMLElement;
@@ -10,9 +13,9 @@ const open = (label: string) => {
 };
 
 describe("IntegrationsCenter", () => {
-  it("lists every provider as not connected and says nothing is contacted", () => {
+  it("lists every provider and distinguishes WhatsApp setup from demo integrations", () => {
     render(<IntegrationsCenter />);
-    expect(screen.getByText(/no se contacta a ningún proveedor/)).toBeTruthy();
+    expect(screen.getByText(/WhatsApp ya permite alta verificada; las demás integraciones siguen en demostración/)).toBeTruthy();
     expect(screen.getAllByText("No conectado")).toHaveLength(13);
   });
 
@@ -34,11 +37,14 @@ describe("IntegrationsCenter", () => {
     expect(within(panel).getByText("demo · deactivate")).toBeTruthy();
   });
 
-  it("never offers an unattended grant for sending messages", () => {
+  it("opens the server-verified WhatsApp setup instead of the generic demo permissions", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ memberships: [] }) })));
     render(<IntegrationsCenter />);
     open("WhatsApp");
-    const select = screen.getByLabelText("Permiso sendMessages") as unknown as HTMLSelectElement;
-    expect(Array.from(select.options).map((option) => option.value)).toEqual(["off", "approval"]);
+    expect(screen.getByRole("region", { name: "Configurar WhatsApp" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Conectar WhatsApp Cloud API" })).toBeTruthy();
+    expect(screen.getByLabelText("Token de acceso de Meta")).toHaveAttribute("type", "password");
+    expect(screen.getByText(/NEX guarda el token cifrado/)).toBeTruthy();
   });
 
   it("refuses to activate a provider whose API is still unknown", () => {

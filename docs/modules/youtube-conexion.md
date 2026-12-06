@@ -31,7 +31,7 @@ Estado real del entorno (verificado el 2026-11-24):
 - `20261031000000_tenancy_core.sql`: tablas `tenants` y `memberships`, función `private.touch_updated_at`.
 - `20261106000100_backend_foundations.sql`: `private.has_role`, `private.is_admin`, `private.protect_identity`, `private.audit_row` y la tabla `audit_log`.
 
-**No requiere ninguna migración remota previa pendiente.** Es independiente de `20261127000100_subscriptions.sql` (facturación), que **sigue sin aplicarse y no debe aplicarse para esto**. Orden: aplicar solo `20261128000100`.
+**No requiere ninguna migración de facturación.** La base de suscripciones se aplicó después, solo al proyecto de desarrollo; no es requisito de YouTube y no habilita esa conexión.
 
 Antes de aplicar, en el SQL Editor de ese proyecto, esta consulta de **solo lectura** confirma las dependencias (debe devolver `5`, `true`, `true`, `true` y `false`):
 ```sql

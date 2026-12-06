@@ -11,7 +11,7 @@ import { MODEL_PROVIDER } from "@/lib/contracts/platform/gateway-catalog";
 import { afterAttempt, attemptsFor, backoffFor, breakerStatus, type AttemptOutcome, type AttemptRecord, type BreakerRecord, type DriverOutcome, type GatewayRequest } from "@/lib/contracts/platform/gateway-engine";
 import { NATIVE_MODELS, PROVIDER_REGISTRY, costOfNative, type NativeModel, type ProviderConfig } from "./providers";
 import { chatInputTokenBound } from "./input-bound";
-import { ProviderError, RETRYABLE_KINDS, type AdapterCall, type Completion, type ProviderErrorKind, type ProviderPrompt, type StreamEvent, type Usage } from "./types";
+import { ProviderError, RETRYABLE_KINDS, type AdapterCall, type Completion, type ProviderErrorKind, type ProviderPrompt, type StreamEvent, type Usage, type WorkersAiBinding } from "./types";
 
 export type AttemptEvent = { providerId: string; modelId: string; outcome: AttemptOutcome | "skipped"; latencyMs: number; errorKind?: ProviderErrorKind; inputTokens?: number; outputTokens?: number };
 
@@ -38,6 +38,9 @@ export type ExecutorDeps = {
    * call, so an excess is refused instead of discovered when the call is settled. 1 means: one real attempt, no retry and no fallback, whatever the request's limits say.
    */
   maxProviderCalls?: number;
+  /** Native Workers AI binding, available only in the Cloudflare Worker runtime. */
+  workersAi?: WorkersAiBinding;
+  gatewayId?: string;
 };
 
 export type Execution = { outcome: DriverOutcome; text: string | null };
@@ -92,6 +95,8 @@ async function runChain<T>(request: GatewayRequest, maxOutputTokens: number, dep
     if (!config.connected) { skip(modelId, providerId, "preparado, sin conectar"); continue; }
     const needs = config.secret ?? config.addressName;
     if (needs && !deps.secrets.has(needs)) { skip(modelId, providerId, "sin configurar"); continue; }
+    // a missing binding is skipped like a missing key: it must not spend an attempt or open the circuit
+    if (config.binding && !deps[config.binding]) { skip(modelId, providerId, "sin configurar"); continue; }
     const status = breakerStatus(rowOf(providerId), request.limits.breaker, clock());
     if (status === "open") { skip(modelId, providerId, reason("circuitOpen")); continue; }
 
@@ -107,11 +112,13 @@ async function runChain<T>(request: GatewayRequest, maxOutputTokens: number, dep
       let value: T | undefined;
       let kind: ProviderErrorKind | undefined;
       try {
-        const work = deps.secrets.use(needs ?? "", `ai:${providerId}`, (secret) => attempt({
+        const invoke = (secret = "") => attempt({
           adapter: config.adapter, native, providerId, key: config.secret ? secret : "", prompt: { system: "", user: "" }, maxOutputTokens, signal: controller.signal, fetchImpl,
-          // a provider that runs where we choose has no key: the value read is its address
           ...(!config.secret && config.addressName ? { baseUrl: secret } : {}),
-        }));
+          ...(deps.workersAi ? { workersAi: deps.workersAi } : {}),
+          ...(deps.gatewayId ? { gatewayId: deps.gatewayId } : {}),
+        });
+        const work = needs ? deps.secrets.use(needs, `ai:${providerId}`, invoke) : invoke();
         value = await Promise.race([work, timedOut]);
       } catch (error) {
         kind = kindOf(error);

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
@@ -8,20 +7,20 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 import { BackButton } from "@/components/ui/BackButton";
 import type { Messages } from "@/lib/i18n/messages";
 import { Badge } from "@/components/ui/Badge";
+import { PLANS as BILLING_PLANS } from "@/lib/contracts/platform/billing-catalog";
 
 type PlanKey = keyof Messages["pricing"]["plans"];
 type FeatureKey = keyof Messages["pricing"]["features"];
 type ValueKey = Exclude<keyof Messages["pricing"]["values"], "perMonthRuns">;
 type Cell = { value: ValueKey } | { text: string } | { runs: number };
 
-const PLANS: ReadonlyArray<{ key: PlanKey; price: number | null }> = [
-  { key: "starter", price: 49 },
-  { key: "professional", price: 149 },
-  { key: "business", price: 399 },
-  { key: "enterprise", price: null },
-];
+const PLAN_KEYS: readonly PlanKey[] = ["starter", "professional", "business", "enterprise"];
+const BILLING_PLAN_BY_ID = new Map(BILLING_PLANS.map((plan) => [plan.id, plan]));
+const PLANS = PLAN_KEYS.map((key) => {
+  const plan = BILLING_PLAN_BY_ID.get(key);
+  return { key, price: !plan || plan.custom ? null : plan.monthlyMicros / 1_000_000 };
+});
 
-const YEARLY_DISCOUNT = 0.2;
 
 const FEATURE_ORDER: readonly FeatureKey[] = [
   "ai",
@@ -53,7 +52,6 @@ const CARD_FEATURES: readonly FeatureKey[] = ["ai", "crm", "automation", "storag
 
 export function PricingView() {
   const { m, tag } = useI18n();
-  const [yearly, setYearly] = useState(false);
   const currency = new Intl.NumberFormat(tag, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
   function cellLabel(cell: Cell): string {
@@ -81,25 +79,12 @@ export function PricingView() {
       <header className="mt-8 text-center">
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{m.pricing.title}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-ink-muted">{m.pricing.subtitle}</p>
-        <div role="group" aria-label={m.pricing.title} className="mt-8 inline-flex rounded-full border border-line bg-raised p-1 text-sm">
-          {[false, true].map((isYearly) => (
-            <button
-              key={String(isYearly)}
-              type="button"
-              aria-pressed={yearly === isYearly}
-              onClick={() => setYearly(isYearly)}
-              className={clsx("rounded-full px-4 py-1.5 transition", yearly === isYearly ? "bg-primary text-on-primary" : "text-ink-soft hover:text-ink")}
-            >
-              {isYearly ? `${m.pricing.yearly} · ${m.pricing.save}` : m.pricing.monthly}
-            </button>
-          ))}
-        </div>
       </header>
 
       <section className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {PLANS.map((plan, index) => {
           const featured = plan.key === "professional";
-          const price = plan.price === null ? null : yearly ? Math.round(plan.price * (1 - YEARLY_DISCOUNT)) : plan.price;
+          const price = plan.price;
           return (
             <article
               key={plan.key}
@@ -111,9 +96,9 @@ export function PricingView() {
               )}
               <h2 className="text-lg font-semibold">{m.pricing.plans[plan.key].name}</h2>
               <p className="mt-2 min-h-10 text-sm text-ink-muted">{m.pricing.plans[plan.key].description}</p>
-              <p className="mt-6 text-4xl font-semibold tabular-nums">{price === null ? m.pricing.custom : currency.format(price)}</p>
+              <p className="mt-6 text-4xl font-semibold tabular-nums">{price === null ? m.pricing.custom : `${plan.key === "business" ? `${m.pricing.startingAt} ` : ""}${currency.format(price)}`}</p>
               <p className="mt-1 h-5 text-sm text-ink-muted">
-                {price === null ? "" : yearly ? `${m.pricing.perMonth} · ${m.pricing.billedYearly}` : m.pricing.perMonth}
+                {price === null ? "" : m.pricing.perMonth}
               </p>
               <ul className="mt-6 flex-1 space-y-2 text-sm">
                 {CARD_FEATURES.map((feature) => (

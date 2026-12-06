@@ -71,8 +71,9 @@ export function demoBillingSource(): BillingSource {
 
   // ---- Clínica Vida: in its free trial of Starter, isolated from Nova in everything
   const vida = { tenantId: "tenant-vida", actor: "lucia" };
-  send({ tenantId: "tenant-vida", actor: "system", at: ago(5), type: "account.create", ownerId: "lucia", planId: "starter", trial: true });
-  send({ ...vida, at: ago(4), type: "addon.purchase", addon: "extraUsers", quantity: 1 });
+  // created inside the trial window (TRIAL_DAYS): the demo must not show a trial that already ended
+  send({ tenantId: "tenant-vida", actor: "system", at: ago(1), type: "account.create", ownerId: "lucia", planId: "starter", trial: true });
+  send({ ...vida, at: ago(0, 12), type: "addon.purchase", addon: "extraUsers", quantity: 1 });
   return { state, env, errors };
 }
 

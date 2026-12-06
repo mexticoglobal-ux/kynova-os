@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { THEMES, THEME_COLOR, type Theme } from "@/lib/theme";
 
-// Design System V3 (NOVA): what makes the new identity, kept true by tests. The identity is a very dark blue canvas lit by electric blue and
-// cyan, glass cards, premium type and one gradient for the main action. This file only reads the stylesheet and the config: no logic is involved.
+// Design System V3: what makes the KYNOVA gold identity, kept true by tests. The identity is a warm charcoal or ivory canvas, gold accents,
+// glass cards, premium type and one gradient for the main action. This file only reads the stylesheet and the config: no logic is involved.
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const css = read("app/globals.css").replace(/\r\n/g, "\n");
@@ -39,38 +39,36 @@ const rule = (selector: string): string => {
 };
 
 describe("NOVA colors", () => {
-  it("makes the dark canvas a very dark blue, and keeps the light canvas cool", () => {
+  it("makes the dark canvas warm charcoal, and keeps the light canvas warm ivory", () => {
     const dark = tokensOf("nova-dark");
     const [r, g, b] = dark["canvas"] as Rgb;
-    expect(b).toBeGreaterThan(g);
-    expect(b).toBeGreaterThan(r);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
     expect(luminance(dark["canvas"] as Rgb)).toBeLessThan(0.01);
     const light = tokensOf("nova-light")["canvas"] as Rgb;
-    expect(light[2]).toBeGreaterThan(light[0]);
+    expect(light[0]).toBeGreaterThan(light[2]);
     expect(luminance(light)).toBeGreaterThan(0.8);
   });
 
-  it.each(THEMES)("%s: the primary is a blue and the accent a cyan, in the same family as the other theme", (theme) => {
+  it.each(THEMES)("%s: primary and accent use a warm gold hue", (theme) => {
     const t = tokensOf(theme);
     const [pr, pg, pb] = t["primary"] as Rgb;
-    expect(pb, "primary is blue").toBeGreaterThan(pr);
-    expect(pb, "primary is blue").toBeGreaterThan(pg);
+    expect(pr, "primary is gold").toBeGreaterThan(pg);
+    expect(pg, "primary is gold").toBeGreaterThan(pb);
     const [ar, ag, ab] = t["accent"] as Rgb;
-    expect(ab, "accent is cyan").toBeGreaterThan(ar);
-    expect(ag, "accent is cyan").toBeGreaterThan(ar);
-    const [dr] = t["primary-deep"] as Rgb;
-    expect(dr, "the end of the gradient is a cyan-blue").toBeLessThan(40);
+    expect(ar, "accent is gold").toBeGreaterThan(ag);
+    expect(ag, "accent is gold").toBeGreaterThan(ab);
   });
 
-  it("has no gold left: the identity is blue and cyan, not petrol and gold", () => {
-    expect(css).not.toMatch(/gold|dorado|petrol/i);
+  it("uses gold consistently in both themes", () => {
+    expect(css).toMatch(/gold|champagne/i);
     for (const theme of THEMES) {
       const [r, g, b] = tokensOf(theme)["accent"] as Rgb;
-      expect(r < g && r < b, `${theme} accent is not warm`).toBe(true);
+      expect(r > g && g > b, `${theme} accent is not gold`).toBe(true);
     }
   });
 
-  it.each(THEMES)("%s: white or dark text stays readable (AA) on both ends of the electric gradient and on the cyan", (theme) => {
+  it.each(THEMES)("%s: text stays readable (AA) on the gold action and accent", (theme) => {
     const t = tokensOf(theme);
     expect(contrast(t["on-primary"] as Rgb, t["primary"] as Rgb)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t["on-primary"] as Rgb, t["primary-deep"] as Rgb)).toBeGreaterThanOrEqual(4.5);
@@ -86,8 +84,8 @@ describe("NOVA colors", () => {
   });
 
   it("lights the page with two auras, stronger on the dark theme", () => {
-    expect(css).toMatch(/--aurora-strength: 0\.3;/);
-    expect(css).toMatch(/--aurora-strength: 0\.16;/);
+    expect(css).toMatch(/--aurora-strength: 0\.22;/);
+    expect(css).toMatch(/--aurora-strength: 0\.12;/);
     const body = rule("body::before");
     expect(body).toContain("position: fixed");
     expect(body).toContain("pointer-events: none");
@@ -110,7 +108,7 @@ describe("NOVA pieces", () => {
     expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\)[\s\S]*background: rgb\(var\(--surface\)\)/);
   });
 
-  it("uses one electric gradient for the main action and the selected tab, with a soft glow", () => {
+  it("uses one gold gradient for the main action and the selected tab, with a soft glow", () => {
     for (const selector of [".btn-primary", '.tab[aria-selected="true"]']) {
       const body = rule(selector);
       expect(body, selector).toMatch(/linear-gradient\(135deg, rgb\(var\(--primary\)\), rgb\(var\(--primary-deep\)\)\)/);
@@ -118,7 +116,7 @@ describe("NOVA pieces", () => {
     }
   });
 
-  it("gives fields a cyan focus ring that does not depend on color alone", () => {
+  it("gives fields a gold focus ring that does not depend on color alone", () => {
     const focus = rule(".field:focus-visible,\n  .field-sm:focus-visible");
     expect(focus).toContain("box-shadow: 0 0 0 3px rgb(var(--accent) / 0.25)");
     expect(focus).toContain("border-color: rgb(var(--accent))");

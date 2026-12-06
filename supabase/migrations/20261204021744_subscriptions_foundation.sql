@@ -1,7 +1,7 @@
 -- Subscriptions, cycles, periods, payment events and allocation grants (ADR-0037, minimum persistence; the ADR is still PROPOSED, and this does not approve any pending commercial decision).
 -- What is stored: versioned plans, one live subscription per company, the CYCLES of a subscription (append-only history: an anchor never changes), the paid PERIODS of each cycle, the payment
--- EVENTS received (an inbox with a status) and the ALLOCATION GRANTS (an append-only ledger: what consumption each paid period gave). NO provider, NO price list and NO real plan is defined here:
--- plans are rows that the platform (server key) creates; the tests use fictitious ones. Nothing here is connected to the AI budget (ai_budget_periods), to a route, to the app's access or to a payment provider.
+-- EVENTS received (an inbox with a status) and the ALLOCATION GRANTS (an append-only ledger: what consumption each paid period gave). No provider or payment integration is enabled here.
+-- The follow-up migration 20261204032618_link_ai_budgets_to_paid_periods links each confirmed included grant to the persistent AI spend budget.
 --
 -- Rules implemented (approved commercial rules, 2026-11-26/27):
 --   * A period runs from its start date to the same date next month, always counted from the ORIGINAL anchor of its cycle (31 Jan -> 28 Feb -> 31 Mar), renewing at 00:00 in the subscription's fixed time zone.
@@ -16,7 +16,7 @@
 --     payment therefore blocks nothing. Whether a late or paid-ahead payment is applied, credited or refunded is a pending decision.
 --   * "Suspended" is DERIVED from the stored periods (public.subscription_access), not a flag that a timer must flip.
 --
--- NOT APPLIED to any remote project: review first (AGENTS.md 7.11).
+-- Applied only to development project kynova-spike-desechable on 2026-12-03 Costa Rica time (remote migration version 20261204021744). Not applied to production.
 --
 -- Reversal plan (development only, destroys these records): drop the functions public.create_plan_version, create_subscription, apply_payment_event, subscription_access and private.local_day_start, cycle_period_bounds, apply_confirmed_payment, protect_subscription; then drop the tables ai_allocation_grants, payment_events,
 -- billing_periods, subscription_cycles, subscriptions and plan_versions, in that order.

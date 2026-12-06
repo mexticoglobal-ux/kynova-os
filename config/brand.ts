@@ -17,8 +17,8 @@ export type BrandKey = (typeof BRAND_KEYS)[number];
 export type Brand = { name: string; tagline: string; tone: BrandTone; icon: LucideIcon };
 
 export const BRANDS: Record<BrandKey, Brand> = {
-  kynova: { name: "KYNOVA", tagline: "El sistema operativo de negocio con IA", tone: "accent", icon: Gem },
-  nex: { name: "NEX", tagline: "El asistente de IA de su empresa", tone: "primary", icon: Bot },
+  kynova: { name: "KYNOVA", tagline: "Agente de IA 24/7 para empresas", tone: "accent", icon: Gem },
+  nex: { name: "NEX", tagline: "El agente de IA de tu empresa", tone: "primary", icon: Bot },
   koe: { name: "KOE", tagline: "El motor que calcula, decide y gobierna", tone: "accent", icon: Cpu },
   academy: { name: "Academy", tagline: "Cursos, exámenes y certificados", tone: "warning", icon: BookOpen },
   marketplace: { name: "Marketplace", tagline: "Productos, agentes y automatizaciones", tone: "success", icon: Store },

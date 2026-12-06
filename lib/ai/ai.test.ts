@@ -9,14 +9,14 @@ import { newGatewayState, reduceGateway } from "@/lib/contracts/platform/gateway
 import type { BreakerRecord, GatewayRequest } from "@/lib/contracts/platform/gateway-engine";
 import { newAiState, reduceAi, type AiEvent, type AiState } from "@/lib/contracts/platform/koe-ai-center";
 import {
-  ANTHROPIC_VERSION, anthropicAdapter, deepseekAdapter, googleAdapter, grokAdapter, mistralAdapter, ollamaAdapter, openaiAdapter, openrouterAdapter,
+  ANTHROPIC_VERSION, anthropicAdapter, deepseekAdapter, googleAdapter, grokAdapter, mistralAdapter, ollamaAdapter, openaiAdapter, openrouterAdapter, workersAiAdapter,
 } from "./adapters";
 import { executeChain, executeStream, outcomeOfKind, sanitizeAnswer, type ExecutorDeps } from "./executor";
 import { CHAT_FORMAT_OVERHEAD_TOKENS, chatInputTokenBound } from "./input-bound";
 import { AI_CONFIG_NAMES, AI_SECRET_NAMES, aiSecrets, providerReadiness } from "./secrets";
 import { askAi, askAiStream, providerPrompt, type AskEvent } from "./service";
 import { CONNECTED_PROVIDERS, NATIVE_MODELS, PREPARED_PROVIDERS, PROVIDER_REGISTRY, costOfNative, type ProviderConfig } from "./providers";
-import { ProviderError, type AdapterCall, type Completion, type ProviderAdapter, type StreamEvent } from "./types";
+import { ProviderError, type AdapterCall, type Completion, type ProviderAdapter, type StreamEvent, type WorkersAiBinding } from "./types";
 
 // Keys are built here, at run time, so no credential is ever a literal in the code.
 const key = (name: string) => `${name.toLowerCase()}-${"k".repeat(24)}`;
@@ -47,7 +47,7 @@ const chatSse = (...deltas: string[]) => events([...deltas.map((delta) => `data:
 
 // ================================================================ the adapters
 describe("every provider adapter implements the same interface", () => {
-  const ALL: ProviderAdapter[] = [openaiAdapter, anthropicAdapter, googleAdapter, openrouterAdapter, grokAdapter, deepseekAdapter, mistralAdapter, ollamaAdapter];
+  const ALL: ProviderAdapter[] = [openaiAdapter, anthropicAdapter, googleAdapter, openrouterAdapter, grokAdapter, deepseekAdapter, mistralAdapter, ollamaAdapter, workersAiAdapter];
 
   it("has an id, a label, a completion and a stream, and its id is one the Gateway knows", () => {
     for (const adapter of ALL) {
@@ -175,8 +175,10 @@ describe("every provider adapter implements the same interface", () => {
 
 // ================================================================ the configuration of lib/ai
 describe("the provider registry", () => {
-  it("connects OpenAI, Anthropic, Google Gemini and OpenRouter, and only prepares Grok, DeepSeek, Mistral and Ollama", () => {
-    expect([...CONNECTED_PROVIDERS].sort()).toEqual(["anthropic", "google", "openai", "openrouter"]);
+  it("connects OpenAI, Anthropic, Google Gemini, OpenRouter and Workers AI, and only prepares Grok, DeepSeek, Mistral and Ollama", () => {
+    expect([...CONNECTED_PROVIDERS].sort()).toEqual(["anthropic", "google", "openai", "openrouter", "workers-ai"]);
+    expect(PROVIDER_REGISTRY["workers-ai"]).toMatchObject({ secret: null, binding: "workersAi" });
+    expect(MODEL_PROVIDER["gw-fast-1"]).toBe("workers-ai");
     expect([...PREPARED_PROVIDERS].sort()).toEqual(["deepseek", "grok", "local", "mistral"]);
     for (const [id, config] of Object.entries(PROVIDER_REGISTRY)) expect(config.adapter.id, id).toBe(id);
   });
@@ -200,6 +202,11 @@ describe("the provider registry", () => {
     expect(costOfNative(model, 120, 33)).toBe(Math.ceil((120 * model.inputMicrosPerM + 33 * model.outputMicrosPerM) / 1_000_000));
     expect(costOfNative(NATIVE_MODELS["gw-local-1"]!, 5_000, 5_000)).toBe(0);
   });
+
+  it("uses the current list prices for the Cloudflare and Claude budget estimates", () => {
+    expect(NATIVE_MODELS["gw-fast-1"]).toMatchObject({ model: "@cf/zai-org/glm-4.7-flash", inputMicrosPerM: 60_500, outputMicrosPerM: 400_000 });
+    expect(NATIVE_MODELS["gw-reason-1"]).toMatchObject({ model: "claude-opus-5", inputMicrosPerM: 5_000_000, outputMicrosPerM: 25_000_000 });
+  });
 });
 
 describe("the secrets of the providers", () => {
@@ -218,6 +225,9 @@ describe("the secrets of the providers", () => {
     expect(readiness.find((item) => item.providerId === "local")).toMatchObject({ connected: false, usable: false });
     expect(JSON.stringify(readiness)).not.toContain("k".repeat(24));
     expect(providerReadiness(aiSecrets({})).filter((item) => item.usable)).toEqual([]);
+    // Workers AI has no key: it is usable only where the Worker's binding exists
+    expect(readiness.find((item) => item.providerId === "workers-ai")).toMatchObject({ connected: true, configured: false, usable: false, needs: "workersAi" });
+    expect(providerReadiness(aiSecrets({}), { workersAi: true }).filter((item) => item.usable).map((item) => item.providerId)).toEqual(["workers-ai"]);
   });
 });
 
@@ -248,11 +258,13 @@ function fakeAdapter(id: string, script: (string | { kind: string })[] = [], tex
 }
 const registryOf = (adapters: Record<string, ProviderAdapter>, over: Record<string, Partial<ProviderConfig>> = {}): Record<string, ProviderConfig> =>
   Object.fromEntries(Object.entries(PROVIDER_REGISTRY).map(([id, config]) => [id, { ...config, adapter: adapters[id] ?? config.adapter, ...over[id] }]));
+/** The binding only has to exist: these tests replace the adapter, which never reaches it. */
+const BINDING: WorkersAiBinding = { run: async () => { throw new Error("the binding was reached"); } };
 const deps = (registry: Record<string, ProviderConfig>, over: Partial<ExecutorDeps> = {}) => {
   const slept: number[] = [];
   const secrets = new SecretsManager(new MemorySecretsProvider({ ...KEYS, OLLAMA_BASE_URL: "http://127.0.0.1:11434" }));
   let clock = Date.parse(AT);
-  const value: ExecutorDeps = { secrets, registry, sleep: async (ms) => { slept.push(ms); }, clock: () => new Date(clock).toISOString(), now: () => (clock += 3), ...over };
+  const value: ExecutorDeps = { secrets, registry, workersAi: BINDING, sleep: async (ms) => { slept.push(ms); }, clock: () => new Date(clock).toISOString(), now: () => (clock += 3), ...over };
   return { deps: value, slept, secrets, advance: (ms: number) => { clock += ms; } };
 };
 const request = (over: Partial<GatewayRequest> = {}): GatewayRequest => ({
@@ -262,29 +274,50 @@ const PROMPT = { system: "reglas", user: "palabras" };
 const shape = (attempts: { modelId: string; outcome: string }[]) => attempts.map((item) => `${item.modelId}:${item.outcome}`);
 
 describe("the real executor of the AI Gateway", () => {
-  it("answers with the first model, counts the tokens the provider counted, works out the real cost, and keeps the key out of everything it returns", async () => {
-    const a = fakeAdapter("openai");
-    const { deps: d, secrets } = deps(registryOf({ openai: a.adapter }));
+  it("answers with the first model, counts the tokens the provider counted and works out the real cost, reading no secret for a provider that has no key", async () => {
+    const a = fakeAdapter("workers-ai");
+    const { deps: d, secrets } = deps(registryOf({ "workers-ai": a.adapter }));
     const { outcome, text } = await executeChain(request(), PROMPT, d);
     expect(text).toBe("respuesta");
-    expect(outcome).toMatchObject({ status: "ok", modelId: "gw-fast-1", providerId: "openai", fallbackUsed: false, inputTokens: 100, outputTokens: 40, tokenSource: "provider" });
+    expect(outcome).toMatchObject({ status: "ok", modelId: "gw-fast-1", providerId: "workers-ai", fallbackUsed: false, inputTokens: 100, outputTokens: 40, tokenSource: "provider" });
     expect(outcome.estimatedCostMicros).toBe(costOfNative(NATIVE_MODELS["gw-fast-1"]!, 100, 40));
     expect(outcome.attempts).toHaveLength(1);
-    expect(a.state.keys).toEqual([KEYS["OPENAI_API_KEY"]]);
-    expect(JSON.stringify(outcome)).not.toContain(KEYS["OPENAI_API_KEY"]!);
-    expect(secrets.accessLog().map((item) => [item.name, item.purpose])).toEqual([["OPENAI_API_KEY", "ai:openai"]]);
+    expect(a.state.keys).toEqual([""]);
+    expect(secrets.accessLog()).toEqual([]);
+  });
+
+  it("reads the key of a keyed provider only for its call, and keeps it out of everything it returns", async () => {
+    const a = fakeAdapter("anthropic");
+    const { deps: d, secrets } = deps(registryOf({ anthropic: a.adapter }));
+    const { outcome } = await executeChain(request({ models: ["gw-reason-1"] }), PROMPT, d);
+    expect(outcome).toMatchObject({ status: "ok", providerId: "anthropic" });
+    expect(a.state.keys).toEqual([KEYS["ANTHROPIC_API_KEY"]]);
+    expect(JSON.stringify(outcome)).not.toContain(KEYS["ANTHROPIC_API_KEY"]!);
+    expect(secrets.accessLog().map((item) => [item.name, item.purpose])).toEqual([["ANTHROPIC_API_KEY", "ai:anthropic"]]);
+  });
+
+  it("skips Workers AI without its binding: no attempt spent, no circuit touched, and the single allowed call goes to the next provider", async () => {
+    const absent = fakeAdapter("workers-ai");
+    const next = fakeAdapter("anthropic");
+    const setup = deps(registryOf({ "workers-ai": absent.adapter, anthropic: next.adapter }), { maxProviderCalls: 1 });
+    delete setup.deps.workersAi;
+    const { outcome } = await executeChain(request(), PROMPT, setup.deps);
+    expect(outcome.attempts[0]).toMatchObject({ modelId: "gw-fast-1", providerId: "workers-ai", outcome: "skipped", note: "sin configurar" });
+    expect(outcome).toMatchObject({ status: "ok", modelId: "gw-reason-1" });
+    expect([absent.state.calls, next.state.calls]).toEqual([0, 1]);
+    expect(outcome.breakers.some((item) => item.providerId === "workers-ai")).toBe(false);
   });
 
   it("estimates the tokens from the text, and says so, when a provider does not report them", async () => {
-    const a = fakeAdapter("openai", ["nousage"], "x".repeat(400));
-    const { outcome } = await executeChain(request(), PROMPT, deps(registryOf({ openai: a.adapter })).deps);
+    const a = fakeAdapter("workers-ai", ["nousage"], "x".repeat(400));
+    const { outcome } = await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter })).deps);
     expect(outcome).toMatchObject({ status: "ok", tokenSource: "estimated", inputTokens: 80, outputTokens: 100 });
   });
 
   it("falls back to ANOTHER provider when one is down, and records why", async () => {
-    const a = fakeAdapter("openai", ["server"]);
+    const a = fakeAdapter("workers-ai", ["server"]);
     const b = fakeAdapter("anthropic");
-    const { outcome } = await executeChain(request(), PROMPT, deps(registryOf({ openai: a.adapter, anthropic: b.adapter })).deps);
+    const { outcome } = await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter, anthropic: b.adapter })).deps);
     expect(outcome).toMatchObject({ status: "ok", modelId: "gw-reason-1", providerId: "anthropic", fallbackUsed: true });
     expect(shape(outcome.attempts)).toEqual(["gw-fast-1:down", "gw-reason-1:ok"]);
     expect(outcome.fallbackReasons.join()).toContain("gw-fast-1: server");
@@ -292,24 +325,24 @@ describe("the real executor of the AI Gateway", () => {
   });
 
   it("retries a rate limit and a timeout with the company's backoff before it falls back, and not an outage", async () => {
-    const a = fakeAdapter("openai", ["rateLimited", "rateLimited"]);
-    const setup = deps(registryOf({ openai: a.adapter, anthropic: fakeAdapter("anthropic").adapter }));
+    const a = fakeAdapter("workers-ai", ["rateLimited", "rateLimited"]);
+    const setup = deps(registryOf({ "workers-ai": a.adapter, anthropic: fakeAdapter("anthropic").adapter }));
     const { outcome } = await executeChain(request(), PROMPT, setup.deps);
     expect(shape(outcome.attempts)).toEqual(["gw-fast-1:rateLimited", "gw-fast-1:rateLimited", "gw-reason-1:ok"]);
     expect(setup.slept).toEqual([GATEWAY_LIMIT_DEFAULTS.retry.backoffMs[0]]);
     expect(outcome.attempts[0]!.backoffMs).toBe(GATEWAY_LIMIT_DEFAULTS.retry.backoffMs[0]);
-    const recovers = fakeAdapter("openai", ["rateLimited"]);
-    expect(shape((await executeChain(request(), PROMPT, deps(registryOf({ openai: recovers.adapter })).deps)).outcome.attempts)).toEqual(["gw-fast-1:rateLimited", "gw-fast-1:ok"]);
-    const outage = fakeAdapter("openai", ["server", "server"]);
-    const { outcome: down } = await executeChain(request(), PROMPT, deps(registryOf({ openai: outage.adapter, anthropic: fakeAdapter("anthropic").adapter })).deps);
+    const recovers = fakeAdapter("workers-ai", ["rateLimited"]);
+    expect(shape((await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": recovers.adapter })).deps)).outcome.attempts)).toEqual(["gw-fast-1:rateLimited", "gw-fast-1:ok"]);
+    const outage = fakeAdapter("workers-ai", ["server", "server"]);
+    const { outcome: down } = await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": outage.adapter, anthropic: fakeAdapter("anthropic").adapter })).deps);
     expect(outage.state.calls).toBe(1);
     expect(shape(down.attempts)).toEqual(["gw-fast-1:down", "gw-reason-1:ok"]);
   });
 
   it("gives a critical request one more attempt and a low one a single attempt", async () => {
     const run = async (priority: "low" | "critical") => {
-      const a = fakeAdapter("openai", ["rateLimited", "rateLimited", "rateLimited", "rateLimited"]);
-      await executeChain(request({ priority, models: ["gw-fast-1"] }), PROMPT, deps(registryOf({ openai: a.adapter })).deps);
+      const a = fakeAdapter("workers-ai", ["rateLimited", "rateLimited", "rateLimited", "rateLimited"]);
+      await executeChain(request({ priority, models: ["gw-fast-1"] }), PROMPT, deps(registryOf({ "workers-ai": a.adapter })).deps);
       return a.state.calls;
     };
     expect(await run("critical")).toBe(3);
@@ -317,10 +350,10 @@ describe("the real executor of the AI Gateway", () => {
   });
 
   it("applies the time limit: a call that does not answer in time is a timeout, even from an adapter that ignores the signal", async () => {
-    const hang = fakeAdapter("openai", ["hang", "hang"]);
+    const hang = fakeAdapter("workers-ai", ["hang", "hang"]);
     const deaf = fakeAdapter("anthropic", ["deaf", "deaf"]);
     const ok = fakeAdapter("google");
-    const { outcome } = await executeChain(request({ maxTimeMs: 25 }), PROMPT, { ...deps(registryOf({ openai: hang.adapter, anthropic: deaf.adapter, google: ok.adapter })).deps, now: Date.now });
+    const { outcome } = await executeChain(request({ maxTimeMs: 25 }), PROMPT, { ...deps(registryOf({ "workers-ai": hang.adapter, anthropic: deaf.adapter, google: ok.adapter })).deps, now: Date.now });
     expect(shape(outcome.attempts)).toEqual(["gw-fast-1:timeout", "gw-fast-1:timeout", "gw-reason-1:timeout", "gw-reason-1:timeout", "gw-balanced-1:ok"]);
     expect(outcome.attempts.filter((item) => item.outcome === "timeout").every((item) => item.latencyMs >= 20)).toBe(true);
     expect(outcome.providerId).toBe("google");
@@ -328,26 +361,26 @@ describe("the real executor of the AI Gateway", () => {
 
   it("opens the circuit after repeated failures, skips that provider while it is open, and tries it once when it half opens", async () => {
     const limits = { ...GATEWAY_LIMIT_DEFAULTS, breaker: { failureThreshold: 2, cooldownMs: 60_000 }, retry: { maxAttempts: 1, backoffMs: [1] } };
-    const bad = fakeAdapter("openai", ["server", "server", "server", "ok"]);
-    const setup = deps(registryOf({ openai: bad.adapter, anthropic: fakeAdapter("anthropic").adapter }));
+    const bad = fakeAdapter("workers-ai", ["server", "server", "server", "ok"]);
+    const setup = deps(registryOf({ "workers-ai": bad.adapter, anthropic: fakeAdapter("anthropic").adapter }));
     let breakers: BreakerRecord[] = [];
     for (let index = 0; index < 2; index += 1) breakers = (await executeChain(request({ limits }), PROMPT, { ...setup.deps, breakers })).outcome.breakers;
-    expect(breakers.find((item) => item.providerId === "openai")).toMatchObject({ failures: 2 });
+    expect(breakers.find((item) => item.providerId === "workers-ai")).toMatchObject({ failures: 2 });
     expect(bad.state.calls).toBe(2);
     const open = await executeChain(request({ limits }), PROMPT, { ...setup.deps, breakers });
-    expect(open.outcome.attempts[0]).toMatchObject({ modelId: "gw-fast-1", outcome: "skipped", providerId: "openai" });
+    expect(open.outcome.attempts[0]).toMatchObject({ modelId: "gw-fast-1", outcome: "skipped", providerId: "workers-ai" });
     expect(open.outcome.attempts[0]!.note).toMatch(/cortacircuitos/);
     expect(bad.state.calls).toBe(2);
     setup.advance(61_000);
     const trial = await executeChain(request({ limits }), PROMPT, { ...setup.deps, breakers: open.outcome.breakers });
     expect(bad.state.calls).toBe(3);
-    expect(trial.outcome.breakers.find((item) => item.providerId === "openai")?.openedAt).toBeDefined();
+    expect(trial.outcome.breakers.find((item) => item.providerId === "workers-ai")?.openedAt).toBeDefined();
     const healed = await executeChain(request({ limits }), PROMPT, { ...setup.deps, breakers: trial.outcome.breakers });
     expect(healed.outcome.attempts[0]!.outcome).toBe("skipped");
     setup.advance(61_000);
     const closed = await executeChain(request({ limits }), PROMPT, { ...setup.deps, breakers: healed.outcome.breakers });
-    expect(closed.outcome).toMatchObject({ status: "ok", providerId: "openai" });
-    expect(closed.outcome.breakers.find((item) => item.providerId === "openai")).toMatchObject({ failures: 0 });
+    expect(closed.outcome).toMatchObject({ status: "ok", providerId: "workers-ai" });
+    expect(closed.outcome.breakers.find((item) => item.providerId === "workers-ai")).toMatchObject({ failures: 0 });
   });
 
   it("never calls a provider that is only prepared, even with its secret set, and skips one with no secret, saying why", async () => {
@@ -360,17 +393,17 @@ describe("the real executor of the AI Gateway", () => {
     expect([prepared, grok, local].map((item) => item.state.calls)).toEqual([0, 0, 0]);
     expect(outcome.attempts.map((item) => item.note)).toEqual(["preparado, sin conectar", "preparado, sin conectar", "preparado, sin conectar", expect.stringMatching(/provider|proveedor|sin adaptador|preparado/)]);
     const noKey = new SecretsManager(new MemorySecretsProvider({}));
-    const open = fakeAdapter("openai");
-    const skipped = await executeChain(request({ models: ["gw-fast-1"] }), PROMPT, { ...deps(registryOf({ openai: open.adapter })).deps, secrets: noKey });
+    const open = fakeAdapter("anthropic");
+    const skipped = await executeChain(request({ models: ["gw-reason-1"] }), PROMPT, { ...deps(registryOf({ anthropic: open.adapter })).deps, secrets: noKey });
     expect(skipped.outcome.attempts[0]).toMatchObject({ outcome: "skipped", note: "sin configurar" });
     expect(open.state.calls).toBe(0);
   });
 
   it("fails with every reason recorded, and costs nothing, when no provider can answer", async () => {
-    const a = fakeAdapter("openai", ["server"]);
+    const a = fakeAdapter("workers-ai", ["server"]);
     const b = fakeAdapter("anthropic", ["auth"]);
     const c = fakeAdapter("google", ["network"]);
-    const { outcome, text } = await executeChain(request(), PROMPT, deps(registryOf({ openai: a.adapter, anthropic: b.adapter, google: c.adapter })).deps);
+    const { outcome, text } = await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter, anthropic: b.adapter, google: c.adapter })).deps);
     expect(text).toBeNull();
     expect(outcome).toMatchObject({ status: "failed", estimatedCostMicros: 0, outputTokens: 0, fallbackUsed: false });
     expect(outcome.fallbackReasons).toEqual(["gw-fast-1: server", "gw-reason-1: auth", "gw-balanced-1: network"]);
@@ -379,11 +412,11 @@ describe("the real executor of the AI Gateway", () => {
 
   it("reports every attempt to an observer without a key or a word of the text", async () => {
     const seen: string[] = [];
-    const a = fakeAdapter("openai", ["server"]);
-    await executeChain(request(), PROMPT, { ...deps(registryOf({ openai: a.adapter, anthropic: fakeAdapter("anthropic").adapter })).deps, onAttempt: (event) => seen.push(JSON.stringify(event)) });
+    const a = fakeAdapter("workers-ai", ["server"]);
+    await executeChain(request(), PROMPT, { ...deps(registryOf({ "workers-ai": a.adapter, anthropic: fakeAdapter("anthropic").adapter })).deps, onAttempt: (event) => seen.push(JSON.stringify(event)) });
     expect(seen).toHaveLength(2);
     expect(JSON.stringify(seen)).not.toMatch(/palabras|reglas|respuesta|k{24}/);
-    expect(JSON.parse(seen[0]!)).toMatchObject({ providerId: "openai", outcome: "down", errorKind: "server" });
+    expect(JSON.parse(seen[0]!)).toMatchObject({ providerId: "workers-ai", outcome: "down", errorKind: "server" });
   });
 
   it("removes control characters from what a model answers and keeps the line breaks", () => {
@@ -393,9 +426,9 @@ describe("the real executor of the AI Gateway", () => {
 
 describe("streaming", () => {
   it("gives the answer as it is written, then the outcome with the provider's own count", async () => {
-    const a = fakeAdapter("openai");
+    const a = fakeAdapter("workers-ai");
     const parts = [];
-    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ openai: a.adapter })).deps)) parts.push(part);
+    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter })).deps)) parts.push(part);
     expect(parts.filter((part) => part.type === "delta").map((part) => (part as { text: string }).text)).toEqual(["Ho", "la"]);
     const done = parts.at(-1)!;
     expect(done.type).toBe("done");
@@ -405,16 +438,16 @@ describe("streaming", () => {
   });
 
   it("falls back until the first piece arrives, and ends as failed (never mixing two models) when the stream breaks in the middle", async () => {
-    const early = fakeAdapter("openai", ["server"]);
+    const early = fakeAdapter("workers-ai", ["server"]);
     const second = fakeAdapter("anthropic");
     const first = [];
-    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ openai: early.adapter, anthropic: second.adapter })).deps)) first.push(part);
+    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ "workers-ai": early.adapter, anthropic: second.adapter })).deps)) first.push(part);
     const done = first.at(-1)!;
     expect(done.type === "done" && done.execution.outcome).toMatchObject({ status: "ok", modelId: "gw-reason-1", fallbackUsed: true });
-    const broken = fakeAdapter("openai", ["midway"]);
+    const broken = fakeAdapter("workers-ai", ["midway"]);
     const spare = fakeAdapter("anthropic");
     const second2 = [];
-    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ openai: broken.adapter, anthropic: spare.adapter })).deps)) second2.push(part);
+    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ "workers-ai": broken.adapter, anthropic: spare.adapter })).deps)) second2.push(part);
     expect(second2.filter((part) => part.type === "delta")).toHaveLength(1);
     const end = second2.at(-1)!;
     expect(end.type === "done" && end.execution.outcome.status).toBe("failed");
@@ -431,7 +464,7 @@ describe("the real executor and the Gateway's simulation follow the same rules",
     let simulated = newGatewayState();
     simulated = reduceGateway(simulated, { type: "provider.incident", at: AT, tenantId: "platform", actor: "system", providerId: first, mode }).state;
     const sim = reduceGateway(simulated, { type: "gateway.execute", at: AT, tenantId: NOVA, actor: "koe", request: request({ models: ["gw-fast-1", "gw-reason-1"], maxTimeMs: 60_000 }) }).call!;
-    const real = await executeChain(request({ models: ["gw-fast-1", "gw-reason-1"], maxTimeMs: 60_000 }), PROMPT, deps(registryOf({ openai: fakeAdapter("openai", [kind, kind, kind]).adapter, anthropic: fakeAdapter("anthropic").adapter })).deps);
+    const real = await executeChain(request({ models: ["gw-fast-1", "gw-reason-1"], maxTimeMs: 60_000 }), PROMPT, deps(registryOf({ [first]: fakeAdapter(first, [kind, kind, kind]).adapter, anthropic: fakeAdapter("anthropic").adapter })).deps);
     expect(shape(real.outcome.attempts)).toEqual(shape(sim.attempts));
     expect(real.outcome).toMatchObject({ status: sim.status, modelId: sim.modelId, providerId: sim.providerId, fallbackUsed: sim.fallbackUsed });
     expect(real.outcome.fallbackReasons.map((item) => item.split(":").slice(0, 2).join(":"))).toEqual(sim.fallbackReasons.map((item) => item.split(":").slice(0, 2).join(":")));
@@ -441,102 +474,116 @@ describe("the real executor and the Gateway's simulation follow the same rules",
 // ================================================================ the whole path: Module -> KOE -> Optimizer -> Gateway -> provider
 const ask = (over: Partial<AskEvent> = {}): AskEvent => ({ type: "ai.request", at: AT, tenantId: NOVA, actor: "worker:nex", caller: "nex", purposeId: "faq.answer", input: { user: "¿Cuál es el horario de atención?" }, ...over });
 const configured = (over: Partial<Extract<AiEvent, { type: "ai.configure" }>> = {}): AiState => reduceAi(newAiState(), { type: "ai.configure", at: AT, tenantId: NOVA, actor: "ana", ...over }).state;
-/** A world where each provider answers in its own protocol. */
-const world = (over: { fail?: string[] } = {}) => mockFetch((call) => {
-  const host = new URL(call.url).host;
-  if (over.fail?.includes(host)) return reply({ error: "down" }, 500);
-  if (host === "api.openai.com") return reply(chatReply("Atendemos de 9 a 5.", { prompt_tokens: 120, completion_tokens: 33 }));
-  if (host === "generativelanguage.googleapis.com") return reply({ candidates: [{ content: { parts: [{ text: "Abrimos de 9 a 5." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 90, candidatesTokenCount: 20 } });
-  if (host === "api.anthropic.com") return reply({ content: [{ type: "text", text: "De 9 a 5." }], stop_reason: "end_turn", usage: { input_tokens: 95, output_tokens: 12 } });
-  return reply({ error: "unexpected" }, 404);
-});
-const real = (fetchImpl: typeof fetch, over: Partial<ExecutorDeps> = {}): ExecutorDeps => ({ secrets: aiSecrets(KEYS), fetchImpl, sleep: async () => undefined, ...over });
+/** A world where each provider answers in its own protocol; the Workers AI binding records its calls beside the HTTP ones, under a host of its own. */
+const BINDING_HOST = "workers-ai.binding";
+const world = (over: { fail?: string[] } = {}) => {
+  const http = mockFetch((call) => {
+    const host = new URL(call.url).host;
+    if (over.fail?.includes(host)) return reply({ error: "down" }, 500);
+    if (host === "generativelanguage.googleapis.com") return reply({ candidates: [{ content: { parts: [{ text: "Abrimos de 9 a 5." }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 90, candidatesTokenCount: 20 } });
+    if (host === "api.anthropic.com") return reply({ content: [{ type: "text", text: "De 9 a 5." }], stop_reason: "end_turn", usage: { input_tokens: 95, output_tokens: 12 } });
+    return reply({ error: "unexpected" }, 404);
+  });
+  const options: unknown[] = [];
+  const workersAi: WorkersAiBinding = {
+    async run(model, inputs, runOptions) {
+      http.calls.push({ url: `https://${BINDING_HOST}/${model}`, headers: {}, body: inputs });
+      options.push(runOptions);
+      if (over.fail?.includes(BINDING_HOST)) throw new ProviderError("server");
+      return { response: "Atendemos de 9 a 5.", usage: { prompt_tokens: 120, completion_tokens: 33 } };
+    },
+  };
+  return { fn: http.fn, calls: http.calls, workersAi, options };
+};
+const real = (at: { fn: typeof fetch; workersAi: WorkersAiBinding }, over: Partial<ExecutorDeps> = {}): ExecutorDeps => ({ secrets: aiSecrets(KEYS), fetchImpl: at.fn, workersAi: at.workersAi, sleep: async () => undefined, ...over });
 
 describe("a request through KOE, the Optimizer and the Gateway to a real provider", () => {
   it("is decided by KOE and the Optimizer, run by the provider the Gateway picked, and recorded with the real tokens and cost", async () => {
-    const { fn, calls } = world();
-    const answer = await askAi(newAiState(), ask(), real(fn));
+    const w = world();
+    const answer = await askAi(newAiState(), ask(), real(w));
     expect(answer.text).toBe("Atendemos de 9 a 5.");
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe("https://api.openai.com/v1/chat/completions");
+    expect(w.calls).toHaveLength(1);
+    expect(w.calls[0]!.url).toBe("https://workers-ai.binding/@cf/zai-org/glm-4.7-flash");
+    // ADR-0040: through the AI Gateway, with no cache and without collecting the prompt
+    expect(w.options).toEqual([{ gateway: { id: "default", skipCache: true, collectLog: false } }]);
     const record = answer.result.record!;
     const call = answer.result.state.gateway.calls[0]!;
     expect(record).toMatchObject({ status: "ok", workerId: "sales", specialty: "conversation", policyId: "balanced", gatewayCallId: call.id });
-    expect(call).toMatchObject({ status: "ok", modelId: "gw-fast-1", providerId: "openai", inputTokens: 120, outputTokens: 33, tokenSource: "provider", fallbackUsed: false });
+    expect(call).toMatchObject({ status: "ok", modelId: "gw-fast-1", providerId: "workers-ai", inputTokens: 120, outputTokens: 33, tokenSource: "provider", fallbackUsed: false });
     expect(call.estimatedCostMicros).toBe(costOfNative(NATIVE_MODELS["gw-fast-1"]!, 120, 33));
     expect(record.estimatedCostMicros).toBe(call.estimatedCostMicros);
     expect(answer.result.decision).toEqual(reduceAi(newAiState(), ask()).decision);
   });
 
   it("sends the provider the prompt KOE assembled: the instructions apart, the user's words and the context labelled, personal data replaced", async () => {
-    const { fn, calls } = world();
-    await askAi(newAiState(), ask({ input: { business: "Somos Nova.", context: ["Plan Pro."], user: "Escribe a ana@nova.com" } }), real(fn));
-    const messages = calls[0]!.body["messages"] as { role: string; content: string }[];
+    const w = world();
+    await askAi(newAiState(), ask({ input: { business: "Somos Nova.", context: ["Plan Pro."], user: "Escribe a ana@nova.com" } }), real(w));
+    const messages = w.calls[0]!.body["messages"] as { role: string; content: string }[];
     expect(messages[0]).toMatchObject({ role: "system" });
     expect(messages[0]!.content).toContain("Somos Nova.");
     expect(messages[1]!.role).toBe("user");
     expect(messages[1]!.content).toContain("[context]\nPlan Pro.");
     expect(messages[1]!.content).toContain("[correo]");
-    expect(JSON.stringify(calls[0]!.body)).not.toContain("ana@nova.com");
-    expect(calls[0]!.body["max_completion_tokens"]).toBe(400);
+    expect(JSON.stringify(w.calls[0]!.body)).not.toContain("ana@nova.com");
+    expect(w.calls[0]!.body["max_tokens"]).toBe(400);
     expect(providerPrompt({ parts: [{ layer: "user", text: "x", tokens: 1 }, { layer: "system", text: "s", tokens: 1 }], inputTokens: 2, pii: [], moderation: [], trimmed: [], overLimit: false, hash: "h" })).toEqual({ system: "s", user: "[user]\nx" });
   });
 
   it("falls back to another real provider when the first is down, and KOE's record shows it", async () => {
-    const { fn, calls } = world({ fail: ["api.openai.com"] });
-    const answer = await askAi(newAiState(), ask(), real(fn));
+    const w = world({ fail: [BINDING_HOST] });
+    const answer = await askAi(newAiState(), ask(), real(w));
     expect(answer.text).toBe("Abrimos de 9 a 5.");
-    expect(calls.map((call) => new URL(call.url).host)).toEqual(["api.openai.com", "generativelanguage.googleapis.com"]);
+    expect(w.calls.map((call) => new URL(call.url).host)).toEqual([BINDING_HOST, "generativelanguage.googleapis.com"]);
     const call = answer.result.state.gateway.calls[0]!;
     expect(call).toMatchObject({ status: "ok", providerId: "google", modelId: "gw-balanced-1", fallbackUsed: true, inputTokens: 90, outputTokens: 20 });
     expect(call.fallbackReasons.join()).toContain("gw-fast-1: server");
-    expect(call.attempts.filter((item) => item.outcome !== "skipped").map((item) => `${item.providerId}:${item.outcome}`)).toEqual(["openai:down", "google:ok"]);
+    expect(call.attempts.filter((item) => item.outcome !== "skipped").map((item) => `${item.providerId}:${item.outcome}`)).toEqual(["workers-ai:down", "google:ok"]);
   });
 
   it("fails cleanly when no connected provider can answer, and costs nothing", async () => {
-    const { fn, calls } = world({ fail: ["api.openai.com", "generativelanguage.googleapis.com", "api.anthropic.com", "openrouter.ai"] });
-    const answer = await askAi(newAiState(), ask(), real(fn));
+    const w = world({ fail: [BINDING_HOST, "generativelanguage.googleapis.com", "api.anthropic.com", "openrouter.ai"] });
+    const answer = await askAi(newAiState(), ask(), real(w));
     expect(answer.text).toBeNull();
     expect(answer.result.errorCode).toBe("allFailed");
     expect(answer.result.record).toMatchObject({ status: "failed", estimatedCostMicros: 0 });
-    expect(calls.length).toBeGreaterThan(1);
+    expect(w.calls.length).toBeGreaterThan(1);
   });
 
   it("keeps the policies: each company's policy changes which model, and so which provider, the Gateway tries first", async () => {
     const first = async (policy: "costFirst" | "qualityFirst" | "speedFirst" | "balanced") => {
-      const { fn, calls } = world();
-      await askAi(configured({ policy }), ask(), real(fn));
-      return calls[0]?.url ?? "none";
+      const w = world();
+      await askAi(configured({ policy }), ask(), real(w));
+      return w.calls[0]?.url ?? "none";
     };
-    expect(await first("balanced")).toContain("api.openai.com");
-    expect(await first("speedFirst")).toContain("api.openai.com");
+    expect(await first("balanced")).toContain(BINDING_HOST);
+    expect(await first("speedFirst")).toContain(BINDING_HOST);
     expect(await first("qualityFirst")).toContain("generativelanguage.googleapis.com");
     // cost first picks the local model, which is only prepared: it is skipped and the next connected provider answers
-    expect(await first("costFirst")).toMatch(/api\.openai\.com|generativelanguage|anthropic|openrouter/);
+    expect(await first("costFirst")).toMatch(/workers-ai\.binding|generativelanguage|anthropic|openrouter/);
   });
 
   it("never sends personal data to a cloud provider: Privacy First keeps it on a local model, which is not connected yet, so the request fails and no call is made", async () => {
-    const { fn, calls } = world();
-    const answer = await askAi(configured({ policy: "privacyFirst" }), ask({ purposeId: "chat.reply", input: { user: "Dame el teléfono de Ana" } }), real(fn));
-    expect(calls).toEqual([]);
+    const w = world();
+    const answer = await askAi(configured({ policy: "privacyFirst" }), ask({ purposeId: "chat.reply", input: { user: "Dame el teléfono de Ana" } }), real(w));
+    expect(w.calls).toEqual([]);
     expect(answer.text).toBeNull();
     expect(answer.result.errorCode).toBe("allFailed");
     expect(answer.result.state.gateway.calls[0]!.attempts.map((item) => item.note)).toEqual(["preparado, sin conectar"]);
   });
 
   it("calls no provider for what KOE refuses: content, limits, a company's allow-list and its budget", async () => {
-    const { fn, calls } = world();
-    expect((await askAi(newAiState(), ask({ input: { user: "quiero morir" } }), real(fn))).result.errorCode).toBe("moderated");
-    expect((await askAi(configured({ limits: { maxInputTokens: 60 } }), ask({ input: { user: "z".repeat(900) } }), real(fn))).result.errorCode).toBe("tooLong");
-    expect((await askAi(configured({ allowedModels: ["gw-econ-1"] }), ask(), real(fn))).result.errorCode).toBe("noModel");
-    expect((await askAi(configured({ budgetMicros: 1 }), ask(), real(fn))).result.errorCode).toBe("overBudget");
-    expect((await askAi(newAiState(), ask({ caller: "someone" }), real(fn))).result.errorCode).toBe("unknownCaller");
-    expect(calls).toEqual([]);
+    const w = world();
+    expect((await askAi(newAiState(), ask({ input: { user: "quiero morir" } }), real(w))).result.errorCode).toBe("moderated");
+    expect((await askAi(configured({ limits: { maxInputTokens: 60 } }), ask({ input: { user: "z".repeat(900) } }), real(w))).result.errorCode).toBe("tooLong");
+    expect((await askAi(configured({ allowedModels: ["gw-econ-1"] }), ask(), real(w))).result.errorCode).toBe("noModel");
+    expect((await askAi(configured({ budgetMicros: 1 }), ask(), real(w))).result.errorCode).toBe("overBudget");
+    expect((await askAi(newAiState(), ask({ caller: "someone" }), real(w))).result.errorCode).toBe("unknownCaller");
+    expect(w.calls).toEqual([]);
   });
 
   it("keeps no key, no prompt and no answer in any state or record, only the decision, the counts and the cost", async () => {
-    const { fn } = world();
-    const answer = await askAi(newAiState(), ask({ input: { user: "La clave secreta de la frase ZETA-QUASAR-77" } }), real(fn));
+    const w = world();
+    const answer = await askAi(newAiState(), ask({ input: { user: "La clave secreta de la frase ZETA-QUASAR-77" } }), real(w));
     const dump = JSON.stringify(answer.result.state);
     for (const secret of Object.values(KEYS)) expect(dump).not.toContain(secret);
     expect(dump).not.toMatch(/ZETA-QUASAR|Atendemos de 9 a 5|reglas/i);
@@ -544,9 +591,9 @@ describe("a request through KOE, the Optimizer and the Gateway to a real provide
   });
 
   it("lets the Backend Core observe the real call: one event, the real tokens and cost, and a span with the real latency", async () => {
-    const { fn } = world();
+    const w = world();
     const before = newAiState();
-    const answer = await askAi(before, ask(), real(fn, { now: (() => { let t = 1_000; return () => (t += 40); })() }));
+    const answer = await askAi(before, ask(), real(w, { now: (() => { let t = 1_000; return () => (t += 40); })() }));
     const observations = BRIDGES.ai.observe!(before, answer.result.state);
     const call = answer.result.state.gateway.calls[0]!;
     expect(observations.find((item) => item.kind === "event")).toMatchObject({ name: "ai.call.recorded", payload: { status: "ok", latencyMs: call.latencyMs, costMicros: call.estimatedCostMicros } });
@@ -555,16 +602,27 @@ describe("a request through KOE, the Optimizer and the Gateway to a real provide
   });
 
   it("streams the answer through the same path and records the same real outcome at the end", async () => {
-    const { fn } = mockFetch(() => chatSse("Aten", "demos."));
-    const parts = [];
-    for await (const part of askAiStream(newAiState(), ask(), real(fn))) parts.push(part);
-    expect(parts.filter((part) => part.type === "delta").map((part) => (part as { text: string }).text)).toEqual(["Aten", "demos."]);
-    const done = parts.at(-1)!;
-    if (done.type !== "done") throw new Error("the stream did not end");
-    expect(done.answer.text).toBe("Atendemos.");
-    expect(done.answer.result.state.gateway.calls[0]).toMatchObject({ status: "ok", providerId: "openai", inputTokens: 12, outputTokens: 7, tokenSource: "provider" });
+    const collect = async (at: Parameters<typeof real>[0]) => {
+      const parts = [];
+      for await (const part of askAiStream(newAiState(), ask(), real(at))) parts.push(part);
+      const done = parts.at(-1)!;
+      if (done.type !== "done") throw new Error("the stream did not end");
+      return { deltas: parts.filter((part) => part.type === "delta").map((part) => (part as { text: string }).text), answer: done.answer };
+    };
+    const w = world();
+    const whole = await collect(w);
+    // Workers AI is called without streaming: its whole answer arrives as one piece
+    expect(whole.deltas).toEqual(["Atendemos de 9 a 5."]);
+    expect(whole.answer.text).toBe("Atendemos de 9 a 5.");
+    expect(whole.answer.result.state.gateway.calls[0]).toMatchObject({ status: "ok", providerId: "workers-ai", inputTokens: 120, outputTokens: 33, tokenSource: "provider" });
+    // a provider that does stream still arrives piece by piece, after the fallback
+    const sse = mockFetch(() => events(["Aten", "demos."].map((text) => `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }], usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 7 } })}\n\n`)));
+    const pieces = await collect({ fn: sse.fn, workersAi: world({ fail: [BINDING_HOST] }).workersAi });
+    expect(pieces.deltas).toEqual(["Aten", "demos."]);
+    expect(pieces.answer.text).toBe("Atendemos.");
+    expect(pieces.answer.result.state.gateway.calls[0]).toMatchObject({ status: "ok", providerId: "google", inputTokens: 12, outputTokens: 7, tokenSource: "provider", fallbackUsed: true });
     const refused = [];
-    for await (const part of askAiStream(newAiState(), ask({ input: { user: "quiero morir" } }), real(fn))) refused.push(part);
+    for await (const part of askAiStream(newAiState(), ask({ input: { user: "quiero morir" } }), real(w))) refused.push(part);
     expect(refused).toHaveLength(1);
     expect(refused[0]!.type === "done" && refused[0]!.answer.result.errorCode).toBe("moderated");
   });
@@ -600,26 +658,26 @@ describe("the conservative input bound and the executor's input limit", () => {
   });
 
   it("a prompt over the limit is not sent to any provider and costs nothing; within it, it is sent", async () => {
-    const a = fakeAdapter("openai");
+    const a = fakeAdapter("workers-ai");
     const bound = chatInputTokenBound(PROMPT);
-    const over = await executeChain(request(), PROMPT, deps(registryOf({ openai: a.adapter }), { maxInputTokens: bound - 1 }).deps);
+    const over = await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter }), { maxInputTokens: bound - 1 }).deps);
     expect(over.text).toBeNull();
     expect(over.outcome).toMatchObject({ status: "failed", attempts: [], estimatedCostMicros: 0, fallbackUsed: false });
     expect(over.outcome.fallbackReasons).toEqual(["entrada sobre el límite de tokens"]);
     expect(a.state.calls).toBe(0);
-    const within = await executeChain(request(), PROMPT, deps(registryOf({ openai: a.adapter }), { maxInputTokens: bound }).deps);
+    const within = await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter }), { maxInputTokens: bound }).deps);
     expect(within.outcome.status).toBe("ok");
     expect(a.state.calls).toBe(1);
   });
 
   it("the stream is refused the same way, and without a limit nothing changes", async () => {
-    const a = fakeAdapter("openai");
+    const a = fakeAdapter("workers-ai");
     const bound = chatInputTokenBound(PROMPT);
     const parts = [];
-    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ openai: a.adapter }), { maxInputTokens: bound - 1 }).deps)) parts.push(part);
+    for await (const part of executeStream(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter }), { maxInputTokens: bound - 1 }).deps)) parts.push(part);
     expect(parts).toHaveLength(1);
     expect(parts[0]).toMatchObject({ type: "done", execution: { text: null, outcome: { status: "failed", attempts: [] } } });
     expect(a.state.calls).toBe(0);
-    expect((await executeChain(request(), PROMPT, deps(registryOf({ openai: a.adapter })).deps)).outcome.status).toBe("ok");
+    expect((await executeChain(request(), PROMPT, deps(registryOf({ "workers-ai": a.adapter })).deps)).outcome.status).toBe("ok");
   });
 });

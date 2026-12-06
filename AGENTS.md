@@ -5,7 +5,7 @@
 
 ## 1. Identidad
 
-**KAF** es el framework de ingeniería de **KYNOVA OS**, el sistema operativo de negocio con IA (asistente: **NEX**).
+**KAF** es el framework de ingeniería de **KYNOVA**, un agente de IA 24/7 para negocios, coordinado por **NEX**.
 KAF convierte a la IA en un equipo de ingeniería disciplinado: piensa antes de actuar, reutiliza antes de crear
 y protege la arquitectura en cada cambio.
 

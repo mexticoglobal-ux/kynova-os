@@ -1,18 +1,24 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Providers } from "@/components/providers/Providers";
+import { SessionProvider } from "@/components/session/SessionProvider";
 import { es } from "@/lib/i18n/messages/es";
 import { NexChat } from "./NexChat";
 
-const { askNex } = vi.hoisted(() => ({ askNex: vi.fn() }));
+const { askNex, apiFetch } = vi.hoisted(() => ({ askNex: vi.fn(), apiFetch: vi.fn() }));
 vi.mock("@/lib/nex", () => ({ askNex }));
+vi.mock("@/lib/api/client", () => ({ apiFetch }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() }) }));
 
 const scrollIntoView = vi.fn();
 
-function renderChat() {
+function renderChat(backend = false) {
+  const membership = { tenantId: "10000000-0000-4000-8000-000000000001", name: "Empresa de prueba", slug: null, role: "owner" as const };
   return render(
     <Providers>
-      <NexChat />
+      <SessionProvider backend={backend ? { userId: "20000000-0000-4000-8000-000000000002", email: null, displayName: "Ana", memberships: [membership], active: membership } : undefined}>
+        <NexChat />
+      </SessionProvider>
     </Providers>,
   );
 }
@@ -24,6 +30,7 @@ function sendPrompt(prompt: string) {
 
 beforeEach(() => {
   askNex.mockReset();
+  apiFetch.mockReset();
   scrollIntoView.mockReset();
   window.localStorage.clear();
   // jsdom implements neither scrollIntoView nor matchMedia.
@@ -82,5 +89,26 @@ describe("NexChat", () => {
 
     expect(await screen.findByText("Respuesta de reintento")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("uses the real API for a signed-in tenant and does not call the demo responder", async () => {
+    apiFetch.mockImplementation((path: string) => {
+      if (path === "/api/v1/nex/chat") return Promise.resolve({ ok: true, data: { reply: "Empecemos por su objetivo principal." } });
+      if (path.startsWith("/api/v1/conversations?")) return Promise.resolve({ ok: true, data: { conversations: [] } });
+      if (path === "/api/v1/conversations") return Promise.resolve({ ok: true, data: { id: "50000000-0000-4000-8000-000000000005" } });
+      return Promise.resolve({ ok: true, data: {} });
+    });
+    renderChat(true);
+
+    sendPrompt("Ayúdame a ordenar mi negocio");
+    await waitFor(() => expect(apiFetch.mock.calls.some(([path]) => path === "/api/v1/nex/chat")).toBe(true));
+    expect(await screen.findByText("Empecemos por su objetivo principal.")).toBeInTheDocument();
+    const chatCalls = () => apiFetch.mock.calls.filter(([path]) => path === "/api/v1/nex/chat");
+    const firstBody = chatCalls()[0]?.[1]?.body;
+    expect(firstBody).toMatchObject({ tenantId: "10000000-0000-4000-8000-000000000001" });
+    expect(askNex).not.toHaveBeenCalled();
+    expect(chatCalls()).toHaveLength(1);
+    expect(firstBody.requestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(screen.queryByText(es.nex.simulatedReply)).not.toBeInTheDocument();
   });
 });

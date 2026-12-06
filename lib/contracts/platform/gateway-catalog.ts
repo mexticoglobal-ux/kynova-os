@@ -20,6 +20,7 @@ export const GATEWAY_PROVIDERS: readonly GatewayProvider[] = [
   provider("grok", "Grok", "cloud", ["us"], "Adaptador simulado. Sin conexión ni credencial."),
   provider("deepseek", "DeepSeek", "cloud", ["asia"], "Adaptador simulado. Sin conexión ni credencial."),
   provider("openrouter", "OpenRouter", "aggregator", ["us", "eu"], "Adaptador simulado. Sin conexión ni credencial."),
+  provider("workers-ai", "Cloudflare Workers AI", "cloud", ["us", "eu"], "La ejecución real usa el binding de Preview; el centro de control sigue siendo demostrativo."),
   provider("local", "Modelos locales", "local", ["us", "eu", "asia"], "Adaptador simulado. Los datos no salen de la infraestructura de la plataforma."),
 ];
 export const PROVIDER_IDS = GATEWAY_PROVIDERS.map((item) => item.id);
@@ -27,7 +28,7 @@ export const providerById = (id: string): GatewayProvider | undefined => GATEWAY
 
 /** Which provider serves each model. The registry says what a model is; only the Gateway knows who serves it. */
 export const MODEL_PROVIDER: Readonly<Record<string, string>> = {
-  "gw-fast-1": "openai", "gw-reason-1": "anthropic", "gw-balanced-1": "google", "gw-eu-1": "mistral", "gw-live-1": "grok",
+  "gw-fast-1": "workers-ai", "gw-reason-1": "anthropic", "gw-balanced-1": "google", "gw-eu-1": "mistral", "gw-live-1": "grok",
   "gw-econ-1": "deepseek", "gw-route-1": "openrouter", "gw-local-1": "local", "gw-embed-1": "local",
 };
 export const providerOf = (modelId: string): string | undefined => MODEL_PROVIDER[modelId];

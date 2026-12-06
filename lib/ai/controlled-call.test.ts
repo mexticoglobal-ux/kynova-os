@@ -15,15 +15,37 @@ const USER = "00000000-0000-4000-8000-0000000000a1";
 const RID = SIMULATED_RID;
 const PHRASES = SIMULATED_PHRASES;
 const CONFIG = firstWorkAiConfigFor(T, T); // the test switch names this company
-const LIMITS: { maxInputTokens: number; maxOutputTokens: number } = { maxInputTokens: FIRST_WORK_TEST_LIMITS.maxInputTokens, maxOutputTokens: FIRST_WORK_TEST_LIMITS.maxOutputTokens };
+const LIMITS: { maxInputTokens: number; maxOutputTokens: number } = {
+  maxInputTokens: FIRST_WORK_TEST_LIMITS.maxInputTokens,
+  maxOutputTokens: FIRST_WORK_TEST_LIMITS.maxOutputTokens,
+};
 
-const draftThrough = async (budget: ReturnType<typeof memoryStore>, provider: ReturnType<typeof simulatedProvider>, requestId: string, over: { env?: Record<string, string>; limits?: typeof LIMITS } = {}) => {
+const draftThrough = async (
+  budget: ReturnType<typeof memoryStore>,
+  provider: ReturnType<typeof simulatedProvider>,
+  requestId: string,
+  over: { env?: Record<string, string>; limits?: typeof LIMITS; withoutBinding?: boolean } = {},
+) => {
   const { deps, controlled } = buildFirstWorkDraftDeps({
-    store: budget.store, tenantId: T, requestedBy: USER, requestId, config: CONFIG, limits: over.limits ?? LIMITS,
-    env: over.env ?? { OPENAI_API_KEY: "sk-" + "x".repeat(30) },
-    executor: { registry: provider.registry, sleep: async () => undefined },
+    store: budget.store,
+    tenantId: T,
+    requestedBy: USER,
+    requestId,
+    config: CONFIG,
+    limits: over.limits ?? LIMITS,
+    env: over.env ?? {},
+    executor: {
+      registry: provider.registry,
+      workersAi: over.withoutBinding ? undefined : provider.workersAi,
+      sleep: async () => undefined,
+    },
   });
-  const result = await generateDraft(PHRASES, { companyName: "Nova Marketing Studio" }, deps, CONFIG);
+  const result = await generateDraft(
+    PHRASES,
+    { companyName: "Nova Marketing Studio" },
+    deps,
+    CONFIG,
+  );
   return { result, report: controlled.report() };
 };
 
@@ -38,7 +60,11 @@ describe("one controlled call, with a simulated provider", () => {
     const native = NATIVE_MODELS["gw-fast-1"];
     if (!native) throw new Error("registry");
     expect(report.settledMicros).toBe(costOfNative(native, 700, 350)); // what the provider reported, not the reserved worst case
-    expect(budget.state).toMatchObject({ reserved: 0, spent: costOfNative(native, 700, 350), callsUsed: 1 });
+    expect(budget.state).toMatchObject({
+      reserved: 0,
+      spent: costOfNative(native, 700, 350),
+      callsUsed: 1,
+    });
     expect(provider.seen.prompts[0]?.user).toContain("<<<QUE_OFRECE"); // the person's words go only as delimited data
   });
 
@@ -48,15 +74,23 @@ describe("one controlled call, with a simulated provider", () => {
     const { report } = await draftThrough(budget, provider, RID(901));
     const native = NATIVE_MODELS["gw-fast-1"];
     if (!native) throw new Error("registry");
-    const sentBound = chatInputTokenBound(provider.seen.prompts[0] as { system: string; user: string });
-    expect(report.reservedMicros).toBe(reservationMicros(native, sentBound, LIMITS.maxOutputTokens));
+    const sentBound = chatInputTokenBound(
+      provider.seen.prompts[0] as { system: string; user: string },
+    );
+    expect(report.reservedMicros).toBe(
+      reservationMicros(native, sentBound, LIMITS.maxOutputTokens),
+    );
     expect(report.reservedMicros).toBe(costOfNative(native, sentBound, LIMITS.maxOutputTokens)); // exactly the cover of the bound and the output cap: nothing multiplied
     expect(report.inputOverBound).toBe(false); // the provider counted fewer input tokens (700) than the bound
   });
 
   it("a call without a reservation never reaches the provider: no budget assigned, exhausted money, exhausted call cap", async () => {
     const provider = simulatedProvider();
-    for (const [label, options] of [["no budget", { limit: null }], ["money", { limit: 10 }], ["cap", { maxCalls: 0 }]] as const) {
+    for (const [label, options] of [
+      ["no budget", { limit: null }],
+      ["money", { limit: 10 }],
+      ["cap", { maxCalls: 0 }],
+    ] as const) {
       const budget = memoryStore(options);
       const { result, report } = await draftThrough(budget, provider, RID(910));
       expect(result, label).toMatchObject({ source: "rules", reason: "budget_unavailable" });
@@ -69,7 +103,8 @@ describe("one controlled call, with a simulated provider", () => {
   it("the call cap: 30 are made, the 31st is refused BEFORE calling the provider", async () => {
     const budget = memoryStore({ maxCalls: 30 });
     const provider = simulatedProvider();
-    for (let n = 1; n <= 30; n += 1) expect((await draftThrough(budget, provider, RID(1000 + n))).result.source).toBe("model");
+    for (let n = 1; n <= 30; n += 1)
+      expect((await draftThrough(budget, provider, RID(1000 + n))).result.source).toBe("model");
     const last = await draftThrough(budget, provider, RID(1031));
     expect(last.result).toMatchObject({ source: "rules", reason: "budget_unavailable" });
     expect(last.report.refusal).toBe("call_limit_reached");
@@ -80,9 +115,13 @@ describe("one controlled call, with a simulated provider", () => {
   it("concurrency: 40 requests at once against a cap of 30 make exactly 30 provider calls and settle each once", async () => {
     const budget = memoryStore({ maxCalls: 30 });
     const provider = simulatedProvider(() => "ok", 5);
-    const results = await Promise.all(Array.from({ length: 40 }, (_, n) => draftThrough(budget, provider, RID(2000 + n))));
+    const results = await Promise.all(
+      Array.from({ length: 40 }, (_, n) => draftThrough(budget, provider, RID(2000 + n))),
+    );
     expect(results.filter((entry) => entry.result.source === "model")).toHaveLength(30);
-    expect(results.filter((entry) => entry.result.reason === "budget_unavailable")).toHaveLength(10);
+    expect(results.filter((entry) => entry.result.reason === "budget_unavailable")).toHaveLength(
+      10,
+    );
     expect(provider.seen.calls).toBe(30);
     expect(budget.state).toMatchObject({ callsUsed: 30, reserved: 0 });
     expect([...budget.rows.values()].filter((row) => row.status === "settled")).toHaveLength(30);
@@ -91,10 +130,15 @@ describe("one controlled call, with a simulated provider", () => {
   it("idempotency: the same request id never makes a second call, even when sent twice at once", async () => {
     const budget = memoryStore();
     const provider = simulatedProvider();
-    const [first, second] = await Promise.all([draftThrough(budget, provider, RID(3000)), draftThrough(budget, provider, RID(3000))]);
+    const [first, second] = await Promise.all([
+      draftThrough(budget, provider, RID(3000)),
+      draftThrough(budget, provider, RID(3000)),
+    ]);
     const sources = [first.result.source, second.result.source].sort();
     expect(sources).toEqual(["model", "rules"]);
-    expect([first, second].find((entry) => entry.result.source === "rules")?.report.refusal).toBe("repeated");
+    expect([first, second].find((entry) => entry.result.source === "rules")?.report.refusal).toBe(
+      "repeated",
+    );
     expect(provider.seen.calls).toBe(1);
     expect(budget.state.callsUsed).toBe(1);
     // and sent again later, after it finished
@@ -137,7 +181,10 @@ describe("one controlled call, with a simulated provider", () => {
       const provider = simulatedProvider([behavior]);
       const { result, report } = await draftThrough(budget, provider, RID(4200));
       expect(result.reason, behavior).toBe("provider_error");
-      expect(report, behavior).toMatchObject({ reservation: "settled_no_charge", settledMicros: 0 });
+      expect(report, behavior).toMatchObject({
+        reservation: "settled_no_charge",
+        settledMicros: 0,
+      });
       expect(budget.state, behavior).toMatchObject({ reserved: 0, spent: 0, callsUsed: 1 });
     }
   });
@@ -146,14 +193,16 @@ describe("one controlled call, with a simulated provider", () => {
     // no provider key: the executor skips the provider, nothing is sent
     const noKey = memoryStore();
     const none = simulatedProvider();
-    const a = await draftThrough(noKey, none, RID(4300), { env: {} });
+    const a = await draftThrough(noKey, none, RID(4300), { withoutBinding: true });
     expect(a.result).toMatchObject({ source: "rules", reason: "provider_error" });
     expect(a.report.reservation).toBe("released");
     expect(none.seen.calls).toBe(0);
     expect(noKey.state).toMatchObject({ reserved: 0, callsUsed: 0 }); // the slot came back
     // over the input limit: it is not even reserved
     const over = memoryStore();
-    const b = await draftThrough(over, none, RID(4301), { limits: { ...LIMITS, maxInputTokens: 100 } });
+    const b = await draftThrough(over, none, RID(4301), {
+      limits: { ...LIMITS, maxInputTokens: 100 },
+    });
     expect(b.result).toMatchObject({ source: "rules", reason: "not_configured" });
     expect(over.calls.reserve).toBe(0);
     expect(none.seen.calls).toBe(0);
@@ -171,8 +220,11 @@ describe("one controlled call, with a simulated provider", () => {
   it("when the provider counts MORE input tokens than the bound, the report says so and the real cost is settled above the reservation (never hidden)", async () => {
     const budget = memoryStore();
     const provider = simulatedProvider();
-    const original = provider.adapter.complete.bind(provider.adapter);
-    provider.adapter.complete = async (call) => ({ ...(await original(call)), usage: { inputTokens: 9_000, outputTokens: 350 } }); // far above the bound
+    const original = provider.workersAi.run.bind(provider.workersAi);
+    provider.workersAi.run = async (model, inputs, options) => ({
+      ...((await original(model, inputs, options)) as Record<string, unknown>),
+      usage: { prompt_tokens: 9_000, completion_tokens: 350 },
+    }); // far above the bound
     const { result, report } = await draftThrough(budget, provider, RID(4490));
     expect(result.source).toBe("model");
     expect(report.inputOverBound).toBe(true);
@@ -192,11 +244,31 @@ describe("one controlled call, with a simulated provider", () => {
   it("the executor refuses a second provider call BEFORE starting it, whatever the request's limits and models are", async () => {
     const provider = simulatedProvider(["server", "ok", "ok"]);
     const request: GatewayRequest = {
-      requestId: "r", tenantId: T, at: "2026-11-21T12:00:00.000Z", models: ["gw-fast-1", "gw-balanced-1"], priority: "critical", maxTimeMs: 1_000, inputTokens: 100, maxOutputTokens: 100,
-      limits: { ...GATEWAY_LIMIT_DEFAULTS, retry: { maxAttempts: 4, backoffMs: [0] } }, promptHash: "h",
+      requestId: "r",
+      tenantId: T,
+      at: "2026-11-21T12:00:00.000Z",
+      models: ["gw-fast-1", "gw-balanced-1"],
+      priority: "critical",
+      maxTimeMs: 1_000,
+      inputTokens: 100,
+      maxOutputTokens: 100,
+      limits: { ...GATEWAY_LIMIT_DEFAULTS, retry: { maxAttempts: 4, backoffMs: [0] } },
+      promptHash: "h",
     };
-    const secrets = new SecretsManager(new MemorySecretsProvider({ OPENAI_API_KEY: "sk-" + "x".repeat(30), GEMINI_API_KEY: "g".repeat(30) }));
-    const { outcome } = await executeChain(request, { system: "a", user: "b" }, { secrets, registry: provider.registry, sleep: async () => undefined, maxProviderCalls: 1 });
+    const secrets = new SecretsManager(
+      new MemorySecretsProvider({ GEMINI_API_KEY: "g".repeat(30) }),
+    );
+    const { outcome } = await executeChain(
+      request,
+      { system: "a", user: "b" },
+      {
+        secrets,
+        registry: provider.registry,
+        workersAi: provider.workersAi,
+        sleep: async () => undefined,
+        maxProviderCalls: 1,
+      },
+    );
     expect(provider.seen.calls).toBe(1);
     expect(outcome.status).toBe("failed");
   });

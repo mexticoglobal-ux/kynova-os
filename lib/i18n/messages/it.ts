@@ -58,9 +58,9 @@ export const it: Messages = {
   },
   landing: {
     badge: "Novità: NEX, il tuo team direttivo con IA",
-    title: "Il sistema operativo con IA per la tua azienda",
+    title: "Il tuo agente IA 24/7 per la tua azienda",
     subtitle:
-      "Vendite, marketing, clienti, finanza e automazione in un'unica piattaforma, con un'IA che analizza la tua attività e ti dice cosa fare ogni giorno.",
+      "NEX dialoga con te e ti aiuta a coordinare vendite, marketing, clienti, finanze e automazioni, così sai cosa portare avanti ogni giorno.",
     trust: "Senza carta · Pronto in pochi minuti · Disdici quando vuoi",
     mockup: {
       title: "Panoramica",
@@ -70,13 +70,13 @@ export const it: Messages = {
       nexTip: "NEX: 3 lead non vengono contattati da 48 h. Preparo i follow-up?",
     },
     video: {
-      title: "Scopri KYNOVA OS in 2 minuti",
+      title: "Scopri KYNOVA in 2 minuti",
       play: "Riproduci video",
       soon: "Il video sarà disponibile a breve.",
     },
     benefits: {
       title: "Tutta la tua azienda, un'unica intelligenza",
-      subtitle: "Basta saltare da uno strumento all'altro. KYNOVA OS collega ogni area e NEX le capisce tutte.",
+      subtitle: "Basta saltare da uno strumento all'altro. KYNOVA collega ogni area e NEX le capisce tutte.",
       items: [
         { title: "Un'IA che lavora per te", body: "NEX individua opportunità, rischi e attività in sospeso prima che tu debba cercarli." },
         { title: "Tutto in uno", body: "CRM, marketing, finanza, automazione e analytics collegati dal primo giorno." },
@@ -95,7 +95,7 @@ export const it: Messages = {
     },
     testimonials: {
       title: "Cosa vogliamo ottenere con ogni cliente",
-      note: "Testimonianze illustrative: KYNOVA OS è in fase di lancio.",
+      note: "Testimonianze illustrative: KYNOVA è in fase di lancio.",
       items: [
         { quote: "Ora inizio la giornata sapendo esattamente quali clienti chiamare e perché.", role: "Direttrice commerciale · Agenzia immobiliare" },
         { quote: "Siamo passati da cinque strumenti a uno. Il team risparmia ore ogni settimana.", role: "Fondatore · Agenzia di marketing" },
@@ -103,7 +103,7 @@ export const it: Messages = {
       ],
     },
     comparison: {
-      title: "KYNOVA OS a confronto con le alternative",
+      title: "KYNOVA a confronto con le alternative",
       subtitle: "Una piattaforma pensata per le PMI che vogliono IA e tutto in uno senza complessità.",
       feature: "Funzionalità",
       rows: [
@@ -119,10 +119,10 @@ export const it: Messages = {
     },
     finalCta: {
       title: "Inizia a guidare la tua azienda con l'IA",
-      subtitle: "Configura KYNOVA OS in pochi minuti e lascia che NEX ti mostri dove crescere.",
+      subtitle: "Configura KYNOVA in pochi minuti e lascia che NEX ti mostri dove crescere.",
     },
   },
-  footer: { tagline: "Il sistema operativo con IA per le aziende.", rights: "Tutti i diritti riservati." },
+  footer: { tagline: "Il tuo agente IA 24/7 per la tua azienda.", rights: "Tutti i diritti riservati." },
   pricing: {
     title: "Prezzi",
     subtitle: "Piani premium per ogni fase di crescita. Tutto incluso, senza sorprese.",
@@ -130,6 +130,7 @@ export const it: Messages = {
     yearly: "Annuale",
     save: "Risparmia il 20%",
     perMonth: "al mese",
+    startingAt: "Da",
     billedYearly: "fatturato annualmente",
     custom: "Su misura",
     popular: "Il più scelto",
@@ -581,9 +582,9 @@ export const it: Messages = {
   comingSoon: {
     body: "Stiamo costruendo questa sezione. Sarà disponibile molto presto.",
     pages: {
-      docs: { title: "Documentazione", body: "Guide, riferimenti e tutorial per ottenere il massimo da KYNOVA OS." },
+      docs: { title: "Documentazione", body: "Guide, riferimenti e tutorial per ottenere il massimo da KYNOVA." },
       academy: { title: "Academy", body: "Corsi e certificazioni per padroneggiare la piattaforma e NEX." },
-      marketplace: { title: "Marketplace", body: "Integrazioni, modelli ed estensioni per ampliare KYNOVA OS." },
+      marketplace: { title: "Marketplace", body: "Integrazioni, modelli ed estensioni per ampliare KYNOVA." },
       contact: { title: "Contatti", body: "Presto potrai parlare con il nostro team commerciale da qui." },
     },
   },

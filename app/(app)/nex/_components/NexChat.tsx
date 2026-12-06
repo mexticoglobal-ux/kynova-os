@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import clsx from "clsx";
 import { AnimatePresence, m as motion } from "framer-motion";
-import { Bot, Building2, ClipboardList, History, Lightbulb, Mail, Megaphone, MessageSquarePlus, Receipt, SendHorizontal, Sparkles, Target, Trash2 } from "lucide-react";
+import { Bot, Building2, ClipboardList, History, Lightbulb, Mail, Megaphone, MessageSquarePlus, MessageSquareText, Receipt, SendHorizontal, Sparkles, Target, Trash2 } from "lucide-react";
 import { askNex } from "@/lib/nex";
 import type { Message } from "@/types";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -13,6 +14,9 @@ import { FirstWorkFlow } from "./FirstWorkFlow";
 import { useConversations } from "./useConversations";
 import { buttonClass } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
+import { useSession } from "@/components/session/SessionProvider";
+import { apiFetch } from "@/lib/api/client";
+import { nexChatRequestId } from "@/lib/contracts/nex-chat";
 
 const QUICK_ACTION_ICONS = [Mail, Megaphone, Receipt, Building2];
 
@@ -24,6 +28,7 @@ const titleOf = (conversation: { title: string; loaded: boolean; messages: reado
 
 export function NexChat() {
   const { m } = useI18n();
+  const session = useSession();
   const { conversations, active, activeId, setActiveId, appendMessage, remove, newId, syncError } = useConversations();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,13 +52,30 @@ export function NexChat() {
     if (!trimmed || busy) return;
     const conversationId = activeId ?? newId();
     const userMessage: Message = { role: "user", text: trimmed };
+    const alreadyPending = messages.at(-1)?.role === "user" && messages.at(-1)?.text === trimmed;
+    const history = alreadyPending ? messages : [...messages, userMessage];
     setActiveId(conversationId);
-    appendMessage(conversationId, userMessage, trimmed.slice(0, 48));
+    if (!alreadyPending) appendMessage(conversationId, userMessage, trimmed.slice(0, 48));
     setText("");
     setFailed(false);
     setBusy(true);
     try {
-      const reply = await askNex([...messages, userMessage], m.nex);
+      let reply: string;
+      if (session.mode === "backend") {
+        const requestId = await nexChatRequestId({ tenantId: session.tenantId, userId: session.userId, conversationId, turnIndex: history.length - 1 });
+        const result = await apiFetch<{ reply: string }>("/api/v1/nex/chat", {
+          body: {
+            tenantId: session.tenantId,
+            requestId,
+            messages: history.slice(-12),
+          },
+        });
+        if (!result.ok) throw new Error(result.error);
+        reply = result.data.reply;
+      } else {
+        // Anonymous/local demo remains deterministic and never calls an external model.
+        reply = await askNex(history, m.nex);
+      }
       appendMessage(conversationId, { role: "nex", text: reply }, trimmed.slice(0, 48));
     } catch {
       // No invented answer: show an error and give the prompt back so the user can retry.
@@ -131,6 +153,7 @@ export function NexChat() {
               <p className="truncate text-xs text-ink-muted">{m.nex.subtitle}</p>
             </div>
           </div>
+          <Link href="/nex/inbox" className="btn btn-secondary btn-sm shrink-0"><MessageSquareText aria-hidden className="h-4 w-4" /><span className="hidden sm:inline">Bandeja de clientes</span><span className="sm:hidden">Clientes</span></Link>
           <div className="flex gap-1 lg:hidden">
             <button
               type="button"
@@ -221,7 +244,7 @@ export function NexChat() {
                   )}
                 >
                   <span className="sr-only">{message.role === "user" ? m.nex.you : m.nav.nex}: </span>
-                  {message.role === "nex" && !message.text.startsWith(DRAFT_MARK) && (
+                  {session.mode === "demo" && message.role === "nex" && !message.text.startsWith(DRAFT_MARK) && (
                     <span data-simulated-notice className="mb-2 flex w-fit items-center gap-2 rounded-full bg-raised px-3 py-1 text-xs text-ink-muted">
                       <Sparkles aria-hidden className="h-3.5 w-3.5 text-primary" />
                       {m.nex.simulatedReply}

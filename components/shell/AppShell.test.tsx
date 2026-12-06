@@ -127,10 +127,10 @@ describe("AppShell", () => {
 
   it("switches between NOVA Dark and NOVA Light and remembers the choice", () => {
     render(shell());
-    fireEvent.click(screen.getByRole("button", { name: "Cambiar a NOVA Light" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar a Ivory Champagne" }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("nova-light");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("nova-light");
-    fireEvent.click(screen.getByRole("button", { name: "Cambiar a NOVA Dark" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar a Obsidian Gold" }));
     expect(document.documentElement.getAttribute("data-theme")).toBe("nova-dark");
   });
 

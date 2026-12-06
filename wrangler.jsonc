@@ -1,30 +1,59 @@
 // Cloudflare Workers platform for KYNOVA OS (ADR-0002).
-// Product bindings (AI, KV, R2, Hyperdrive) are added by their own ADRs.
+// Queue-backed creator execution is configured only in Preview until its resource setup is verified.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // The root config is local-only: deploying without `--env` must never reach production.
   "name": "kynova-os-local",
-  "main": ".open-next/worker.js",
+  "main": "creator-worker.ts",
   "compatibility_date": "2026-10-22",
   "keep_vars": true,
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   // `services` is not inherited: each environment points the self-reference at its own Worker.
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kynova-os-local" }],
   "env": {
     "preview": {
       "name": "kynova-os-preview",
-      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kynova-os-preview" }]
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kynova-os-preview" }],
+      "ai": { "binding": "AI" },
+      "vars": {
+        "AI_GATEWAY_ID": "default",
+        "PAYPAL_ENVIRONMENT": "sandbox",
+        "KYNOVA_MEMBERSHIP_PROVIDERS": "paypal",
+        "KYNOVA_PUBLIC_BASE_URL": "https://kynova-os-preview.novamarketingstudiocr.workers.dev",
+        "NEX_WHATSAPP_SENDER_ENABLED": "true",
+      },
+      "triggers": { "crons": ["* * * * *"] },
+      "queues": {
+        "producers": [
+          { "binding": "CREATOR_EXECUTION_QUEUE", "queue": "kynova-creator-executions-preview" },
+        ],
+        "consumers": [
+          {
+            "queue": "kynova-creator-executions-preview",
+            "max_batch_size": 1,
+            "max_concurrency": 1,
+            "max_retries": 5,
+            "retry_delay": 600,
+            "dead_letter_queue": "kynova-creator-executions-preview-dlq",
+          },
+          {
+            "queue": "kynova-creator-executions-preview-dlq",
+            "max_batch_size": 1,
+            "max_retries": 0,
+          },
+        ],
+      },
     },
     "production": {
       "name": "kynova-os",
-      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kynova-os" }]
-    }
-  }
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kynova-os" }],
+    },
+  },
 }

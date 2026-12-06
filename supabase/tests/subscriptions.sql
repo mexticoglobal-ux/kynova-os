@@ -72,12 +72,14 @@ begin
       then raise exception 'FAIL: authenticated can write % directly', t; end if;
     if has_table_privilege('service_role', 'public.' || t, 'select') or has_table_privilege('service_role', 'public.' || t, 'insert') then raise exception 'FAIL: the server key reaches %', t; end if;
   end loop;
+  if not (select relrowsecurity from pg_class where oid = 'public.plan_task_limits'::regclass) then raise exception 'FAIL: RLS is off on plan task limits'; end if;
+  if has_table_privilege('service_role', 'public.plan_task_limits', 'select') or has_table_privilege('authenticated', 'public.plan_task_limits', 'insert') then raise exception 'FAIL: task plan limits can be read by the server key or written directly'; end if;
   -- the internal cost of a plan is not readable by any signed-in role; the visible columns are
   if has_column_privilege('authenticated', 'public.plan_versions', 'internal_cost_micros', 'select') or has_column_privilege('anon', 'public.plan_versions', 'internal_cost_micros', 'select')
     then raise exception 'FAIL: the internal cost of a plan is readable'; end if;
   if not has_column_privilege('authenticated', 'public.plan_versions', 'included_micros', 'select') then raise exception 'FAIL: the visible columns of a plan are not readable'; end if;
 
-  foreach t in array array['public.create_plan_version(text, int, text, bigint, int, bigint)', 'public.create_subscription(uuid, uuid, text)',
+  foreach t in array array['public.create_plan_version(text, int, text, bigint, int, bigint)', 'public.create_plan_version_with_tasks(text, integer, text, bigint, integer, bigint, integer)', 'public.create_subscription(uuid, uuid, text)',
     'public.apply_payment_event(text, text, text, text, text, uuid, uuid, timestamptz, text)', 'public.subscription_access(uuid, timestamptz)'] loop
     if not has_function_privilege('service_role', t, 'execute') then raise exception 'FAIL: the server key cannot run %', t; end if;
     if has_function_privilege('authenticated', t, 'execute') or has_function_privilege('anon', t, 'execute') then raise exception 'FAIL: % is open to a signed-in user or anon', t; end if;
@@ -86,7 +88,7 @@ begin
     if has_function_privilege('authenticated', t, 'execute') or has_function_privilege('anon', t, 'execute') or has_function_privilege('service_role', t, 'execute') then raise exception 'FAIL: the private function % is exposed', t; end if;
   end loop;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
-     and p.proname in ('create_plan_version', 'create_subscription', 'apply_payment_event', 'subscription_access')
+     and p.proname in ('create_plan_version', 'create_plan_version_with_tasks', 'create_subscription', 'apply_payment_event', 'subscription_access')
      and (not p.prosecdef or p.proconfig is null or not ('search_path=""' = any (p.proconfig)))) then
     raise exception 'FAIL: a subscription function is not security definer with an empty search_path';
   end if;
@@ -101,8 +103,8 @@ declare
   t1 constant uuid := '50000000-0000-4000-8000-0000000000b1';
 begin
   set local role service_role;
-  pa := public.create_plan_version('test-plan-a', 1, 'Plan de prueba A', 1000000, 30, 250000);
-  pb := public.create_plan_version('test-plan-b', 1, 'Plan de prueba B', 5000000, null, 900000);
+  pa := public.create_plan_version_with_tasks('test-plan-a', 1, 'Plan de prueba A', 1000000, 30, 250000, 7);
+  pb := public.create_plan_version_with_tasks('test-plan-b', 1, 'Plan de prueba B', 5000000, null, 900000, 11);
   if pg_temp.state_of($q$select public.create_plan_version('test-plan-a', 1, 'duplicada', 1)$q$) <> '23505' then raise exception 'FAIL: a plan version was created twice'; end if;
   if pg_temp.state_of($q$select public.create_plan_version('Bad Code', 1, 'x', 1)$q$) <> '23514' then raise exception 'FAIL: an invalid plan code was accepted'; end if;
   if pg_temp.state_of(format($q$select public.create_subscription('%s', '%s', 'No/Such_Zone')$q$, t1, pa)) <> '22023' then raise exception 'FAIL: an invalid time zone was accepted'; end if;
@@ -125,6 +127,10 @@ begin
   -- plan versions are never edited
   if pg_temp.state_of($q$update public.plan_versions set included_micros = 1$q$) <> '42501' then raise exception 'FAIL: a plan version was edited'; end if;
   if pg_temp.state_of($q$delete from public.plan_versions$q$) <> '42501' then raise exception 'FAIL: a plan version was deleted'; end if;
+  set local role authenticated;
+  if pg_temp.state_of($q$update public.plan_task_limits set included_tasks = 1$q$) <> '42501' then raise exception 'FAIL: a plan task limit was edited'; end if;
+  if pg_temp.state_of($q$delete from public.plan_task_limits$q$) <> '42501' then raise exception 'FAIL: a plan task limit was deleted'; end if;
+  reset role;
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -151,6 +157,7 @@ begin
   select * into p from public.billing_periods where cycle_id = c.id;
   perform pg_temp.expect(p.period_index = 0 and p.starts_at = timestamptz '2026-01-08 15:00:00+00' and p.ends_at = timestamptz '2026-02-08 06:00:00+00', 'the first period is wrong');
   perform pg_temp.expect((select micros = 1000000 and calls = 30 and kind = 'included' from public.ai_allocation_grants where period_id = p.id), 'the grant of the first period is wrong');
+  perform pg_temp.expect((select limit_micros = 1000000 and max_calls = 30 and max_tasks = 7 and tasks_used = 0 and billing_period_id = p.id from public.ai_budget_periods where tenant_id = t1), 'the paid period did not create its matching AI budget and task quota');
   perform pg_temp.expect((select status from public.subscriptions where id = sub) = 'active', 'the subscription did not become active');
 
   -- 2. the SAME event again (retried delivery): recognised, nothing else happens
@@ -182,6 +189,7 @@ begin
   select * into p from public.billing_periods where cycle_id = c.id and period_index = 1;
   perform pg_temp.expect(p.starts_at = timestamptz '2026-02-08 06:00:00+00' and p.ends_at = timestamptz '2026-03-08 06:00:00+00', 'the renewal period is wrong');
   perform pg_temp.expect((select count(*) from public.ai_allocation_grants g join public.billing_periods b on b.id = g.period_id where b.cycle_id = c.id) = 2, 'the renewal did not grant exactly one more period');
+  perform pg_temp.expect((select count(*) from public.ai_budget_periods where tenant_id = t1 and billing_period_id is not null) = 2, 'the renewal did not create exactly one additional period budget');
 
   -- 6. a failed payment: nothing is granted, and access is suspended once the paid time ends
   r := pg_temp.ev(sub, t1, 'evt-fail-3', 'payment_failed', 'pay-fail-3', null);
@@ -215,6 +223,7 @@ begin
   perform pg_temp.expect(not exists (select 1 from public.billing_periods b join public.subscription_cycles c on c.id = b.cycle_id
      where c.subscription_id = sub and b.starts_at < timestamptz '2026-04-21 01:00:00+00' and b.ends_at > timestamptz '2026-03-08 06:00:00+00'), 'a period covers the suspended interval');
   perform pg_temp.expect((select count(*) from public.ai_allocation_grants g join public.billing_periods b on b.id = g.period_id join public.subscription_cycles c on c.id = b.cycle_id where c.subscription_id = sub) = 3, 'the ledger of the subscription is not 3 grants');
+  perform pg_temp.expect((select count(*) from public.ai_budget_periods where tenant_id = t1 and billing_period_id is not null) = 3, 'reactivation did not create one budget for its new paid period');
   -- the old cycle and its periods are history, untouched
   perform pg_temp.expect((select anchor_date from public.subscription_cycles where id = c0.id) = date '2026-01-08' and (select count(*) from public.billing_periods where cycle_id = c0.id) = 2, 'the old cycle changed');
   -- access: suspended through the whole gap (no access at 00:00 local of the anchor day or 18:59 local), active from the exact instant
@@ -378,6 +387,7 @@ begin
   if pg_temp.state_of($q$select internal_cost_micros from public.plan_versions$q$) <> '42501' then raise exception 'FAIL: the internal cost is readable'; end if;
   if pg_temp.state_of($q$select * from public.plan_versions$q$) <> '42501' then raise exception 'FAIL: select * exposes the internal cost'; end if;
   if pg_temp.state_of($q$select id, code, included_micros from public.plan_versions$q$) <> '00000' then raise exception 'FAIL: the visible columns of a plan are not readable'; end if;
+  if pg_temp.state_of($q$select included_tasks from public.plan_task_limits$q$) <> '00000' then raise exception 'FAIL: the visible task limits of plans are not readable'; end if;
   -- nobody records anything directly or through a function
   if pg_temp.state_of($q$insert into public.subscriptions (tenant_id, plan_version_id, timezone) select tenant_id, plan_version_id, timezone from public.subscriptions$q$) <> '42501' then raise exception 'FAIL: the owner inserted a subscription'; end if;
   if pg_temp.state_of($q$update public.payment_events set status = 'applied'$q$) <> '42501' then raise exception 'FAIL: the owner edited a payment event'; end if;

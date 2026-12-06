@@ -9,7 +9,7 @@ import { Connector, newStats, verifyCoverage, type Bridge } from "@/lib/backend/
 import { auditPolicies } from "@/lib/backend/rls";
 import { newBillingState, reduceBilling, type BillingEvent } from "./billing-center";
 import {
-  ACTIVE_TIERS, PARTNER_RULES, PARTNER_TABLES, PAYOUT_RAILS, RAIL_IDS, TIERS, applyPartnerEvents, availableMicros, membershipEventsFromBilling, newPartnerState, partnerDashboard, programSummary, reducePartners,
+  ACTIVE_TIERS, DEFAULT_TIER_THRESHOLDS, PARTNER_RULES, PARTNER_TABLES, PAYOUT_RAILS, RAIL_IDS, TIERS, applyPartnerEvents, availableMicros, membershipEventsFromBilling, newPartnerState, partnerDashboard, programSummary, reducePartners, tierForActiveReferrals, validTierThresholds,
   type PartnerEvent, type PartnerState,
 } from "./partners";
 
@@ -20,7 +20,7 @@ const t0 = Date.parse("2026-11-01T10:00:00.000Z");
 const at = (days = 0, hours = 0) => new Date(t0 + days * 86_400_000 + hours * 3_600_000).toISOString();
 const base = (tenantId = KYN, actor = "jeffrey") => ({ tenantId, actor });
 
-/** A program with an owner, a second administrator and one approved partner (Registered, 7 %). */
+/** A program with an owner, a second administrator and one approved partner (Registered, 5 %). */
 function world(tenantId = KYN, prefix = "", from: PartnerState = newPartnerState()) {
   const events: PartnerEvent[] = [
     { ...base(tenantId, "jeffrey"), at: at(), type: "program.create" },
@@ -40,12 +40,23 @@ const refer = (state: PartnerState, code: string, ref: string, name = "Cliente U
 const paid = (state: PartnerState, ref: string, invoiceId: string, amount: number, when: string, planId = "starter", tenantId = KYN): PartnerState => send(state, { ...base(tenantId, "system"), at: when, type: "membership.paid", clientRef: ref, invoiceId, planId, amountMicros: amount, periodStart: when });
 
 describe("the catalog", () => {
-  it("has the six tiers: Registered 7 %, Silver 9 %, Gold 12 %, and Platinum, Diamond and Elite defined but locked", () => {
-    expect(TIERS.map((item) => `${item.id}:${item.bps}:${item.locked}`)).toEqual(["registered:700:false", "silver:900:false", "gold:1200:false", "platinum:null:true", "diamond:null:true", "elite:null:true"]);
-    expect(ACTIVE_TIERS.map((item) => item.id)).toEqual(["registered", "silver", "gold"]);
+  it("uses the 5–10% partner tiers and editable default active-client thresholds", () => {
+    expect(TIERS.map((item) => `${item.id}:${item.bps}:${item.locked}`)).toEqual(["registered:500:false", "silver:600:false", "gold:700:false", "platinum:800:false", "diamond:900:false", "strategic:1000:true"]);
+    expect(ACTIVE_TIERS.map((item) => item.id)).toEqual(["registered", "silver", "gold", "platinum", "diamond"]);
+    expect(DEFAULT_TIER_THRESHOLDS).toEqual([10, 21, 35, 75, 150]);
+    expect([1, 10, 11, 21, 22, 35, 36, 75, 76, 150, 151].map((count) => tierForActiveReferrals(count).id)).toEqual(["registered", "registered", "silver", "silver", "gold", "gold", "platinum", "platinum", "diamond", "diamond", "diamond"]);
+    expect(validTierThresholds([8, 20, 30, 70, 150])).toBe(true);
+    expect(validTierThresholds([8, 8, 30, 70, 150])).toBe(false);
   });
-  it("sets the rules: USD 100 minimum, 15 days of validation", () => {
-    expect(PARTNER_RULES).toMatchObject({ minPayoutMicros: 100 * USD, validationDays: 15, defaultTier: "registered" });
+  it("sets the rules: USD 100 minimum, one week validation, one-year commissions and a three-month lapse limit", () => {
+    expect(PARTNER_RULES).toMatchObject({ minPayoutMicros: 100 * USD, validationDays: 7, commissionMonths: 12, lapseGraceMonths: 3, defaultTier: "registered" });
+  });
+  it("lets an administrator change ordered customer thresholds but rejects invalid values and other actors", () => {
+    const { state } = world();
+    const updated = send(state, { ...base(), at: at(), type: "program.setTierThresholds", tierThresholds: [8, 18, 30, 60, 120] });
+    expect(updated.programs[0]!.tierThresholds).toEqual([8, 18, 30, 60, 120]);
+    expect(refused(state, { ...base(), at: at(), type: "program.setTierThresholds", tierThresholds: [8, 18, 18, 60, 120] })).toBe("invalid");
+    expect(refused(state, { ...base(KYN, "worker:nex"), at: at(), type: "program.setTierThresholds", tierThresholds: [8, 18, 30, 60, 120] })).toBe("personRequired");
   });
   it("declares MakaPay, Payoneer, PayPal, Stripe and Osmo as interfaces that are NOT connected", () => {
     expect(RAIL_IDS).toEqual(["manual", "makapay", "payoneer", "paypal", "stripe", "osmo"]);
@@ -93,15 +104,17 @@ describe("the partner: registration, code, link and state", () => {
     expect(state.partners[0]!.status).toBe("closed");
     expect(refused(state, { ...base(), at: at(5), type: "partner.reinstate", partnerId: partner.id })).toBe("invalidTransition");
   });
-  it("sets the active tiers and refuses the locked ones", () => {
+  it("only assigns Strategic after 151 active clients and a negotiated agreement reference", () => {
     const start = world();
     let state = start.state;
     const partner = start.partner;
-    state = send(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "gold" });
-    expect(state.partners[0]!.tierId).toBe("gold");
-    for (const tier of ["platinum", "diamond", "elite"]) expect(refused(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: tier })).toBe("tierLocked");
-    expect(refused(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "nope" })).toBe("invalid");
-    expect(refused(state, { ...base(KYN, "worker:nex"), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "silver" })).toBe("personRequired");
+    expect(refused(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "strategic", agreementRef: "deal-1" })).toBe("tierLocked");
+    const clients = Array.from({ length: 151 }, (_, index) => ({ id: `cl_${index}`, tenantId: KYN, partnerId: partner.id, clientRef: `ref-${index}`, name: `Client ${index}`, email: `client-${index}@test.test`, status: "active" as const, signals: [], signedUpAt: at() }));
+    state = { ...state, clients };
+    state = send(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "strategic", agreementRef: "signed-agreement-42" });
+    expect(state.partners[0]!.tierId).toBe("strategic");
+    expect(refused(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "strategic", agreementRef: "" })).toBe("tierLocked");
+    expect(refused(state, { ...base(KYN, "worker:nex"), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "strategic", agreementRef: "deal-1" })).toBe("personRequired");
   });
 });
 
@@ -114,7 +127,7 @@ describe("tracking and conversion of referrals", () => {
     state = refer(state, partner.code, "c1", "Hotel Mar");
     expect(partnerDashboard(state, KYN, partner.id)!.funnel).toMatchObject({ clicks: 1, signups: 1, converted: 0, conversionPercent: 0 });
     expect(state.clients[0]!.status).toBe("signedUp");
-    state = paid(state, "c1", "inv-1", 149 * USD, at(1), "professional");
+    state = paid(state, "c1", "inv-1", 599 * USD, at(1), "professional");
     expect(state.clients[0]).toMatchObject({ status: "active", planId: "professional", convertedAt: at(1) });
     expect(partnerDashboard(state, KYN, partner.id)!.funnel).toMatchObject({ converted: 1, conversionPercent: 100 });
   });
@@ -131,48 +144,80 @@ describe("tracking and conversion of referrals", () => {
 });
 
 describe("recurring monthly commissions on the membership paid", () => {
-  it("applies 7 %, 9 % and 12 % to what the customer paid, with the rate of that day", () => {
-    for (const [tier, expected] of [["registered", 7_000_000], ["silver", 9_000_000], ["gold", 12_000_000]] as const) {
-      const start = world();
+  it("automatically applies the rate for each active-paying referral threshold to new paid invoices", () => {
+    const start = world();
     let state = start.state;
     const partner = start.partner;
-      state = send(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: tier });
-      state = refer(state, partner.code, "c1");
-      state = paid(state, "c1", "inv-1", 100 * USD, at(1));
-      expect(state.commissions[0], tier).toMatchObject({ baseMicros: 100 * USD, amountMicros: expected, status: "validating", validUntil: at(16) });
-      state = send(state, { ...base(), at: at(2), type: "partner.setTier", partnerId: partner.id, tierId: "gold" });
-      expect(state.commissions[0]!.amountMicros, `${tier} unchanged by a later tier change`).toBe(expected);
+    const checkpoints = new Map([[1, 500], [10, 500], [11, 600], [21, 600], [22, 700], [35, 700], [36, 800], [75, 800], [76, 900]]);
+    for (let number = 1; number <= 76; number += 1) {
+      const ref = `client-${number}`;
+      state = refer(state, partner.code, ref, `Client ${number}`, `${ref}@client.test`);
+      state = paid(state, ref, `invoice-${number}`, 100 * USD, at(number * 2));
+      const expectedBps = checkpoints.get(number);
+      if (expectedBps) expect(state.commissions.at(-1)!.bps, `active clients ${number}`).toBe(expectedBps);
     }
+    expect(state.commissions[0]).toMatchObject({ baseMicros: 100 * USD, amountMicros: 5 * USD, status: "validating", validUntil: at(9) });
+    expect(partnerDashboard(state, KYN, partner.id)!.partner).toMatchObject({ tier: "diamond", ratePercent: 9 });
   });
   it("pays a commission every month while the customer stays active, never twice for the same invoice", () => {
     const start = world();
     let state = start.state;
     const partner = start.partner;
     state = refer(state, partner.code, "c1");
-    for (const month of [1, 2, 3]) state = paid(state, "c1", `inv-${month}`, 399 * USD, at(30 * month), "business");
-    expect(state.commissions.map((item) => item.amountMicros)).toEqual([27_930_000, 27_930_000, 27_930_000]);
-    expect(refused(state, { ...base(KYN, "system"), at: at(91), type: "membership.paid", clientRef: "c1", invoiceId: "inv-3", planId: "business", amountMicros: 399 * USD, periodStart: at(90) })).toBe("duplicate");
-    expect(partnerDashboard(state, KYN, partner.id)!.commissions.recurringMonthlyMicros).toBe(27_930_000);
+    for (const month of [1, 2, 3]) state = paid(state, "c1", `inv-${month}`, 1_500 * USD, at(30 * month), "business");
+    expect(state.commissions.map((item) => item.amountMicros)).toEqual([75_000_000, 75_000_000, 75_000_000]);
+    expect(refused(state, { ...base(KYN, "system"), at: at(91), type: "membership.paid", clientRef: "c1", invoiceId: "inv-3", planId: "business", amountMicros: 1_500 * USD, periodStart: at(90) })).toBe("duplicate");
+    expect(partnerDashboard(state, KYN, partner.id)!.commissions.recurringMonthlyMicros).toBe(75_000_000);
+  });
+  it("stops after the twelfth paid month and permanently disables a return after three calendar months", () => {
+    const start = world();
+    let state = start.state;
+    const partner = start.partner;
+    state = refer(state, partner.code, "cap");
+    const firstPeriod = "2026-11-01T10:00:00.000Z";
+    for (let month = 0; month < 12; month += 1) {
+      const date = new Date(Date.UTC(2026, 10 + month, 1, 10));
+      const period = date.toISOString();
+      state = paid(state, "cap", `cap-${month}`, 100 * USD, period);
+    }
+    expect(state.commissions).toHaveLength(12);
+    expect(state.clients[0]).toMatchObject({ commissionStartedAt: firstPeriod, commissionEndsAt: "2027-11-01T10:00:00.000Z" });
+    const outside = paid(state, "cap", "cap-12", 100 * USD, "2027-11-01T10:00:00.000Z");
+    expect(outside.commissions).toHaveLength(12);
+
+    let lapse = refer(start.state, partner.code, "late-return");
+    lapse = paid(lapse, "late-return", "late-1", 100 * USD, "2026-11-01T10:00:00.000Z");
+    lapse = send(lapse, { ...base(KYN, "system"), at: "2026-11-15T10:00:00.000Z", type: "membership.lapsed", clientRef: "late-return" });
+    lapse = paid(lapse, "late-return", "late-2", 100 * USD, "2027-02-15T10:00:00.000Z");
+    expect(lapse.commissions).toHaveLength(1);
+    expect(lapse.clients[0]!.commissionDisabledAt).toBe("2027-02-15T10:00:00.000Z");
+    expect(lapse.clients[0]!.status).toBe("active");
+
+    let unsynced = refer(start.state, partner.code, "unsynced-lapse");
+    unsynced = paid(unsynced, "unsynced-lapse", "unsynced-1", 100 * USD, "2026-11-01T10:00:00.000Z");
+    unsynced = paid(unsynced, "unsynced-lapse", "unsynced-2", 100 * USD, "2027-02-01T10:00:00.000Z");
+    expect(unsynced.commissions).toHaveLength(1);
+    expect(unsynced.clients[0]!.commissionDisabledAt).toBe("2027-02-01T10:00:00.000Z");
   });
   it("recalculates the commission when the customer changes plan: in place while validating, as a correction after", () => {
     const start = world();
     let state = start.state;
     const partner = start.partner;
     state = refer(state, partner.code, "c1");
-    state = paid(state, "c1", "inv-1", 49 * USD, at(1), "starter");
-    state = send(state, { ...base(KYN, "system"), at: at(3), type: "membership.planChanged", clientRef: "c1", toPlanId: "professional", monthlyMicros: 149 * USD, currentPeriodPaidMicros: 149 * USD });
-    expect(state.commissions[0]).toMatchObject({ baseMicros: 149 * USD, amountMicros: 10_430_000, status: "validating" });
+    state = paid(state, "c1", "inv-1", 249 * USD, at(1), "starter");
+    state = send(state, { ...base(KYN, "system"), at: at(3), type: "membership.planChanged", clientRef: "c1", toPlanId: "professional", monthlyMicros: 599 * USD, currentPeriodPaidMicros: 599 * USD });
+    expect(state.commissions[0]).toMatchObject({ baseMicros: 599 * USD, amountMicros: 29_950_000, status: "validating" });
     expect(state.commissions[0]!.history.map((item) => item.reason)).toEqual(["alta", "cambio de plan a professional"]);
-    expect(state.clients[0]).toMatchObject({ planId: "professional", monthlyMicros: 149 * USD });
+    expect(state.clients[0]).toMatchObject({ planId: "professional", monthlyMicros: 599 * USD });
     expect(state.adjustments).toEqual([]);
     state = send(state, { ...base(KYN, "system"), at: at(20), type: "validation.run" });
     expect(state.commissions[0]!.status).toBe("approved");
-    state = send(state, { ...base(KYN, "system"), at: at(21), type: "membership.planChanged", clientRef: "c1", toPlanId: "business", monthlyMicros: 399 * USD, currentPeriodPaidMicros: 399 * USD });
+    state = send(state, { ...base(KYN, "system"), at: at(21), type: "membership.planChanged", clientRef: "c1", toPlanId: "business", monthlyMicros: 1_500 * USD, currentPeriodPaidMicros: 1_500 * USD });
     expect(state.adjustments).toHaveLength(1);
-    expect(state.adjustments[0]!.amountMicros).toBe(27_930_000 - 10_430_000);
-    expect(availableMicros(state, KYN, partner.id)).toBe(27_930_000);
-    state = paid(state, "c1", "inv-2", 399 * USD, at(31), "business");
-    expect(state.commissions.at(-1)!.amountMicros).toBe(27_930_000);
+    expect(state.adjustments[0]!.amountMicros).toBe(75_000_000 - 29_950_000);
+    expect(availableMicros(state, KYN, partner.id)).toBe(75_000_000);
+    state = paid(state, "c1", "inv-2", 1_500 * USD, at(31), "business");
+    expect(state.commissions.at(-1)!.amountMicros).toBe(75_000_000);
   });
   it("pauses the commission when the subscription stops being paid and resumes it when it pays again; a cancellation ends it", () => {
     const start = world();
@@ -196,18 +241,18 @@ describe("recurring monthly commissions on the membership paid", () => {
 });
 
 describe("the validation window, reversals and the payout", () => {
-  it("keeps a commission in validation for 15 days and approves it only after", () => {
+  it("keeps a commission in validation for 7 days and approves it only after", () => {
     const start = world();
     let state = start.state;
     const partner = start.partner;
     state = refer(state, partner.code, "c1");
     state = paid(state, "c1", "inv-1", 1_000 * USD, at(1));
-    state = send(state, { ...base(KYN, "system"), at: at(15), type: "validation.run" });
+    state = send(state, { ...base(KYN, "system"), at: at(7), type: "validation.run" });
     expect(state.commissions[0]!.status).toBe("validating");
     expect(availableMicros(state, KYN, partner.id)).toBe(0);
-    state = send(state, { ...base(KYN, "system"), at: at(16), type: "validation.run" });
-    expect(state.commissions[0]).toMatchObject({ status: "approved", validatedAt: at(16) });
-    expect(availableMicros(state, KYN, partner.id)).toBe(70 * USD);
+    state = send(state, { ...base(KYN, "system"), at: at(8), type: "validation.run" });
+    expect(state.commissions[0]).toMatchObject({ status: "approved", validatedAt: at(8) });
+    expect(availableMicros(state, KYN, partner.id)).toBe(50 * USD);
   });
   it("voids a commission refunded inside the window, and recovers one already approved or paid", () => {
     const start = world();
@@ -233,16 +278,16 @@ describe("the validation window, reversals and the payout", () => {
     state = refer(state, partner.code, "c1");
     state = paid(state, "c1", "inv-1", 1_000 * USD, at(1));
     state = send(state, { ...base(KYN, "system"), at: at(20), type: "validation.run" });
-    expect(availableMicros(state, KYN, partner.id)).toBe(70 * USD);
+    expect(availableMicros(state, KYN, partner.id)).toBe(50 * USD);
     expect(refused(state, { ...base(KYN, "ana"), at: at(21), type: "payout.request", partnerId: partner.id })).toBe("belowMinimum");
-    expect(partnerDashboard(state, KYN, partner.id)!.balance).toMatchObject({ canRequest: false, missingMicros: 30 * USD });
-    state = paid(state, "c1", "inv-2", 500 * USD, at(22));
+    expect(partnerDashboard(state, KYN, partner.id)!.balance).toMatchObject({ canRequest: false, missingMicros: 50 * USD });
+    state = paid(state, "c1", "inv-2", 1_000 * USD, at(22));
     state = send(state, { ...base(KYN, "system"), at: at(40), type: "validation.run" });
-    expect(availableMicros(state, KYN, partner.id)).toBe(105 * USD);
+    expect(availableMicros(state, KYN, partner.id)).toBe(100 * USD);
     expect(refused(state, { ...base(KYN, "intruso"), at: at(41), type: "payout.request", partnerId: partner.id })).toBe("forbidden");
     expect(refused(state, { ...base(KYN, "worker:nex"), at: at(41), type: "payout.request", partnerId: partner.id })).toBe("personRequired");
     state = send(state, { ...base(KYN, "ana"), at: at(41), type: "payout.request", partnerId: partner.id });
-    expect(state.payouts[0]).toMatchObject({ status: "requested", amountMicros: 105 * USD, requestedBy: "ana" });
+    expect(state.payouts[0]).toMatchObject({ status: "requested", amountMicros: 100 * USD, requestedBy: "ana" });
     expect(availableMicros(state, KYN, partner.id)).toBe(0);
     expect(refused(state, { ...base(KYN, "ana"), at: at(42), type: "payout.request", partnerId: partner.id })).toBe("payoutOpen");
   });
@@ -265,7 +310,7 @@ describe("the validation window, reversals and the payout", () => {
     state = send(state, { ...base(KYN, "carlos"), at: at(24), type: "payout.markPaid", payoutId: state.payouts[0]!.id, rail: "manual", reference: "TRF-2026-0001" });
     expect(state.payouts[0]).toMatchObject({ status: "paid", rail: "manual", reference: "TRF-2026-0001", paidBy: "carlos" });
     expect(state.commissions[0]!.status).toBe("paid");
-    expect(programSummary(state, KYN).paidOutMicros).toBe(140 * USD);
+    expect(programSummary(state, KYN).paidOutMicros).toBe(100 * USD);
   });
   it("returns the commissions to the balance when a payout is rejected", () => {
     const start = world();
@@ -277,9 +322,9 @@ describe("the validation window, reversals and the payout", () => {
     state = send(state, { ...base(KYN, "ana"), at: at(21), type: "payout.request", partnerId: partner.id });
     state = send(state, { ...base(KYN, "jeffrey"), at: at(22), type: "payout.reject", payoutId: state.payouts[0]!.id, reason: "datos incompletos" });
     expect(state.payouts[0]!.status).toBe("rejected");
-    expect(availableMicros(state, KYN, partner.id)).toBe(140 * USD);
+    expect(availableMicros(state, KYN, partner.id)).toBe(100 * USD);
   });
-  it("recovers a late chargeback from the next payout", () => {
+  it("recovers a late reversal from a paid commission only once", () => {
     const start = world();
     let state = start.state;
     const partner = start.partner;
@@ -287,9 +332,16 @@ describe("the validation window, reversals and the payout", () => {
     state = paid(state, "c1", "inv-1", 2_000 * USD, at(1));
     state = send(state, { ...base(KYN, "system"), at: at(20), type: "validation.run" });
     state = send(state, { ...base(KYN, "ana"), at: at(21), type: "payout.request", partnerId: partner.id });
-    state = send(state, { ...base(KYN, "system"), at: at(22), type: "payment.reversed", invoiceId: "inv-1", kind: "fraud" });
-    expect(state.adjustments[0]).toMatchObject({ amountMicros: -140 * USD, commissionId: state.commissions[0]!.id });
-    expect(availableMicros(state, KYN, partner.id)).toBe(-140 * USD);
+    state = send(state, { ...base(KYN, "jeffrey"), at: at(22), type: "payout.approve", payoutId: state.payouts[0]!.id });
+    state = send(state, { ...base(KYN, "jeffrey"), at: at(23), type: "program.admin", userId: "carlos", enabled: true });
+    state = send(state, { ...base(KYN, "carlos"), at: at(24), type: "payout.markPaid", payoutId: state.payouts[0]!.id, rail: "manual", reference: "TRF-LATE-1" });
+    expect(state.commissions[0]!.status).toBe("paid");
+    state = send(state, { ...base(KYN, "system"), at: at(25), type: "payment.reversed", invoiceId: "inv-1", kind: "fraud" });
+    expect(state.adjustments[0]).toMatchObject({ amountMicros: -100 * USD, commissionId: state.commissions[0]!.id });
+    expect(availableMicros(state, KYN, partner.id)).toBe(-100 * USD);
+    state = send(state, { ...base(KYN, "system"), at: at(26), type: "payment.reversed", invoiceId: "inv-1", kind: "chargeback" });
+    expect(state.adjustments).toHaveLength(1);
+    expect(availableMicros(state, KYN, partner.id)).toBe(-100 * USD);
   });
 });
 
@@ -298,7 +350,6 @@ describe("histories and the partner dashboard", () => {
     const start = world();
     let state = start.state;
     const partner = start.partner;
-    state = send(state, { ...base(), at: at(), type: "partner.setTier", partnerId: partner.id, tierId: "silver" });
     state = send(state, { ...base(KYN, "system"), at: at(0, 1), type: "referral.click", code: partner.code });
     state = refer(state, partner.code, "c1", "Hotel Mar");
     state = refer(state, partner.code, "c2", "Café Aurora");
@@ -308,13 +359,13 @@ describe("histories and the partner dashboard", () => {
     state = send(state, { ...base(KYN, "system"), at: at(40), type: "membership.lapsed", clientRef: "c2" });
     state = send(state, { ...base(KYN, "system"), at: at(40), type: "validation.run" });
     const dashboard = partnerDashboard(state, KYN, partner.id)!;
-    expect(dashboard.partner).toMatchObject({ status: "active", tier: "silver", ratePercent: 9, nextTier: "gold", code: partner.code });
+    expect(dashboard.partner).toMatchObject({ status: "active", tier: "registered", ratePercent: 5, nextTier: "silver", code: partner.code });
     expect(dashboard.funnel).toMatchObject({ clicks: 1, signups: 3, converted: 2, conversionPercent: 67 });
     expect(dashboard.clients).toMatchObject({ active: 1, paused: 1, signedUp: 1, churned: 0 });
     expect(dashboard.clients.list.map((item) => `${item.name}:${item.status}`)).toEqual(["Hotel Mar:active", "Café Aurora:paused", "Boutique Luna:signedUp"]);
-    expect(dashboard.commissions).toMatchObject({ approvedMicros: 180 * USD, validatingMicros: 0, paidMicros: 0, recurringMonthlyMicros: 90 * USD });
+    expect(dashboard.commissions).toMatchObject({ approvedMicros: 100 * USD, validatingMicros: 0, paidMicros: 0, recurringMonthlyMicros: 50 * USD });
     expect(dashboard.commissions.list).toHaveLength(2);
-    expect(dashboard.balance).toMatchObject({ availableMicros: 180 * USD, canRequest: true, minimumMicros: 100 * USD, missingMicros: 0 });
+    expect(dashboard.balance).toMatchObject({ availableMicros: 100 * USD, canRequest: true, minimumMicros: 100 * USD, missingMicros: 0 });
     expect(dashboard.payouts).toEqual([]);
     expect(partnerDashboard(state, KYN, "pt_9999")).toBeNull();
   });
@@ -343,7 +394,7 @@ describe("Billing is the only source of what a customer paid", () => {
     expect(events.map((item) => item.type)).toEqual(["membership.paid"]);
     const applied = applyPartnerEvents(state, events);
     expect(applied.errors).toEqual([]);
-    expect(applied.state.commissions[0]).toMatchObject({ invoiceId: invoice.id, baseMicros: invoice.totalMicros, amountMicros: Math.floor((invoice.totalMicros * 700) / 10_000) });
+    expect(applied.state.commissions[0]).toMatchObject({ invoiceId: invoice.id, baseMicros: invoice.totalMicros, amountMicros: Math.floor((invoice.totalMicros * 500) / 10_000) });
     expect(JSON.stringify(billing)).toBe(before);
     const unpaid = { ...billing, payments: [] };
     const lapsed = membershipEventsFromBilling(unpaid, { programTenantId: KYN, clientTenantId: NOVA, clientRef: NOVA, asOf: billingAt(120) });
@@ -365,7 +416,7 @@ describe("every company's program stays its own, and every step is audited", () 
     expect(refused(state, { ...base(NOVA, "system"), at: at(1), type: "referral.signup", code: a.partner.code, clientRef: "z", name: "Zeta", email: "z@z.test" })).toBe("codeUnknown");
     expect(partnerDashboard(state, NOVA, a.partner.id)).toBeNull();
     expect(programSummary(state, NOVA)).toMatchObject({ clientsActive: 0, liabilityMicros: 0 });
-    expect(programSummary(state, KYN).liabilityMicros).toBe(70 * USD);
+    expect(programSummary(state, KYN).liabilityMicros).toBe(50 * USD);
     expect(refused(state, { tenantId: "", actor: "jeffrey", at: at(), type: "validation.run" })).toBe("tenantRequired");
     expect(refused(newPartnerState(), { ...base(), at: at(), type: "partner.register", name: "Ana", email: "a@a.test", kind: "person" })).toBe("noProgram");
     expect(state.audit.filter((item) => item.tenantId === NOVA).every((item) => item.actor !== "system")).toBe(true);
@@ -401,7 +452,7 @@ describe("it goes through the Event Bus and the central audit without touching t
     await run({ ...base(KYN), at: at(), type: "program.create" });
     await run({ ...base(KYN, "ana"), at: at(), type: "partner.register", name: "Ana Partner", email: "ana@p.test", kind: "person" });
     await run({ ...base(KYN), at: at(), type: "partner.approve", partnerId: state.partners[0]!.id });
-    const bad = await run({ ...base(KYN, "worker:nex"), at: at(), type: "partner.setTier", partnerId: state.partners[0]!.id, tierId: "gold" });
+    const bad = await run({ ...base(KYN, "worker:nex"), at: at(), type: "partner.setTier", partnerId: state.partners[0]!.id, tierId: "strategic", agreementRef: "test" });
     expect(bad.error).toBeDefined();
     await run({ ...base(NOVA), at: at(), type: "program.create" });
     const events = (await core.events()).store.read({ tenantId: KYN, after: 0, limit: 1_000 });

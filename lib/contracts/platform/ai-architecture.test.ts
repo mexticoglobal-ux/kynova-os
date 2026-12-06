@@ -107,8 +107,9 @@ describe("the model registry", () => {
     expect(providerGaps()).toEqual([]);
   });
 
-  it("has the eight simulated providers, and only the Gateway's catalog maps a model to one", () => {
-    expect(GATEWAY_PROVIDERS.map((item) => item.id).sort()).toEqual(["anthropic", "deepseek", "google", "grok", "local", "mistral", "openai", "openrouter"]);
+  it("has the nine simulated providers (Workers AI since ADR-0040), and only the Gateway's catalog maps a model to one", () => {
+    expect(GATEWAY_PROVIDERS.map((item) => item.id).sort()).toEqual(["anthropic", "deepseek", "google", "grok", "local", "mistral", "openai", "openrouter", "workers-ai"]);
+    expect(MODEL_PROVIDER["gw-fast-1"]).toBe("workers-ai");
     expect(GATEWAY_PROVIDERS.every((item) => item.simulated)).toBe(true);
     expect(Object.keys(MODEL_PROVIDER).sort()).toEqual(MODEL_REGISTRY.map((item) => item.id).sort());
     expect(validateModelProfile({ ...MODEL_REGISTRY[0]!, id: "BAD ID" })).toContain("nombre interno");
@@ -716,7 +717,8 @@ describe("the rules of the architecture", () => {
 
   it("the AI Gateway never knows a Worker, a specialty, a policy, a purpose or a budget, and imports nothing of KOE's AI or the Optimizer", () => {
     for (const name of GATEWAY) {
-      expect(code(name), name).not.toMatch(/worker|specialt|polic(y|ies)|purpose|budget/i);
+      // "Cloudflare Workers AI" is a vendor's product name, not one of KOE's Workers: only that name (and its provider id) is set aside
+      expect(code(name).replace(/Cloudflare Workers AI|"workers-ai"/g, ""), name).not.toMatch(/worker|specialt|polic(y|ies)|purpose|budget/i);
       for (const imported of importsOf(name)) expect(imported, name).not.toMatch(/^(koe-ai|ai-decision|ai-cost-optimizer|ai-observability)/);
     }
   });

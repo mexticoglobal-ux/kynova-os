@@ -1,5 +1,11 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { api, fail, invalid, ok, readBody } from "@/lib/api/handler";
-import { buildFirstWorkDraftDeps, createAiBudgetServerStore, firstWorkAiConfigFor } from "@/lib/ai/first-work";
+import {
+  buildFirstWorkDraftDeps,
+  createAiBudgetServerStore,
+  firstWorkAiConfigFor,
+} from "@/lib/ai/first-work";
+import type { WorkersAiBinding } from "@/lib/ai/types";
 import { can } from "@/lib/contracts/backend";
 import { parseDraftInput } from "@/lib/contracts/first-work-draft";
 import { FIRST_WORK_TEST_LIMITS, generateDraft } from "@/lib/first-work-draft";
@@ -24,6 +30,13 @@ export const POST = api(async ({ db, userId, request }) => {
   const phrases = { offer: input.offer, audience: input.audience };
   const config = firstWorkAiConfigFor(input.tenantId, process.env.NEX_AI_FIRST_TEST_TENANT);
   if (!config.enabled) return ok(await generateDraft(phrases, { companyName: membership.name }));
+  let workerEnv: { AI?: unknown; AI_GATEWAY_ID?: string };
+  try {
+    const context = await getCloudflareContext({ async: true });
+    workerEnv = context.env as typeof workerEnv;
+  } catch {
+    return ok(await generateDraft(phrases, { companyName: membership.name }, undefined, config));
+  }
   const { deps } = buildFirstWorkDraftDeps({
     // the budget is recorded with the SERVER client, never the user's: a signed-in user cannot run the functions that record or free consumption
     store: createAiBudgetServerStore(process.env),
@@ -33,6 +46,10 @@ export const POST = api(async ({ db, userId, request }) => {
     config,
     limits: FIRST_WORK_TEST_LIMITS,
     env: process.env,
+    executor: {
+      workersAi: workerEnv.AI as WorkersAiBinding | undefined,
+      gatewayId: workerEnv.AI_GATEWAY_ID ?? "default",
+    },
   });
   return ok(await generateDraft(phrases, { companyName: membership.name }, deps, config));
 });

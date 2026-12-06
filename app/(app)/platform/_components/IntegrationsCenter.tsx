@@ -9,6 +9,7 @@ import { Plug } from "lucide-react";
 import { newConnection, reduce, type Connection, type ConnectionEvent } from "@/lib/contracts/platform/connection";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { PROVIDER_IDS, PROVIDER_MANIFESTS, type ConnectionStatus, type ProviderId } from "@/lib/contracts/platform/integrations";
+import { WhatsappSetupForm } from "./WhatsappSetupForm";
 
 const STATUS_LABEL: Record<ConnectionStatus, string> = { notConnected: "No conectado", pending: "Pendiente", active: "Activo", degraded: "Degradado", paused: "Pausado", error: "Con error", revoked: "Revocado" };
 const STATUS_TONE: Record<ConnectionStatus, BadgeTone> = { notConnected: "neutral", pending: "warning", active: "success", degraded: "warning", paused: "neutral", error: "danger", revoked: "danger" };
@@ -30,7 +31,7 @@ export function IntegrationsCenter() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted" aria-live="polite">
-        {active} de {PROVIDER_IDS.length} activos · simulación local: no se contacta a ningún proveedor.
+        {active} de {PROVIDER_IDS.length} estados locales · WhatsApp ya permite alta verificada; las demás integraciones siguen en demostración.
       </p>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {PROVIDER_IDS.map((id) => {
@@ -49,7 +50,7 @@ export function IntegrationsCenter() {
           );
         })}
       </ul>
-      {selected ? (
+      {selected === "whatsapp" ? <WhatsappSetupForm /> : selected ? (
         <ConnectionPanel connection={connections[selected]} message={message} send={(event) => send(selected, event)} />
       ) : (
         <EmptyState icon={Plug} title="Elija una integración">Aquí verá su configuración, permisos, registros, errores y auditoría.</EmptyState>

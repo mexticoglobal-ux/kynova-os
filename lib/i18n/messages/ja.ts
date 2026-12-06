@@ -58,9 +58,9 @@ export const ja: Messages = {
   },
   landing: {
     badge: "新登場：AI 経営チーム NEX",
-    title: "ビジネスのための AI オペレーティングシステム",
+    title: "ビジネスのための 24 時間 365 日 AI エージェント",
     subtitle:
-      "営業、マーケティング、顧客、財務、自動化をひとつのプラットフォームに。AI があなたのビジネスを分析し、毎日やるべきことを提案します。",
+      "NEX があなたと対話し、営業、マーケティング、顧客、財務、自動化の優先事項を整理して、次の一歩を提案します。",
     trust: "カード不要 · 数分で設定 · いつでも解約可能",
     mockup: {
       title: "概要",
@@ -70,13 +70,13 @@ export const ja: Messages = {
       nexTip: "NEX：3 件のリードに 48 時間連絡がありません。フォローアップを準備しますか？",
     },
     video: {
-      title: "2 分でわかる KYNOVA OS",
+      title: "2 分でわかる KYNOVA",
       play: "動画を再生",
       soon: "動画はまもなく公開予定です。",
     },
     benefits: {
       title: "ビジネス全体を、ひとつのインテリジェンスで",
-      subtitle: "ツールを行き来する必要はもうありません。KYNOVA OS がすべての領域をつなぎ、NEX がそのすべてを理解します。",
+      subtitle: "ツールを行き来する必要はもうありません。KYNOVA がすべての領域をつなぎ、NEX がそのすべてを理解します。",
       items: [
         { title: "あなたのために働く AI", body: "NEX は、探す前に機会・リスク・未対応タスクを見つけ出します。" },
         { title: "オールインワン", body: "CRM、マーケティング、財務、自動化、分析が初日からつながります。" },
@@ -95,7 +95,7 @@ export const ja: Messages = {
     },
     testimonials: {
       title: "すべてのお客様と実現したいこと",
-      note: "イメージ例のお客様の声です：KYNOVA OS はローンチ段階にあります。",
+      note: "イメージ例のお客様の声です：KYNOVA はローンチ段階にあります。",
       items: [
         { quote: "どの顧客に、なぜ電話すべきかがわかった状態で一日を始められます。", role: "営業部長 · 不動産会社" },
         { quote: "5 つのツールが 1 つになり、チームは毎週何時間も節約しています。", role: "創業者 · マーケティングエージェンシー" },
@@ -103,7 +103,7 @@ export const ja: Messages = {
       ],
     },
     comparison: {
-      title: "KYNOVA OS と他の選択肢の比較",
+      title: "KYNOVA と他の選択肢の比較",
       subtitle: "複雑さなしに AI とオールインワンを求める中小企業のためのプラットフォーム。",
       feature: "機能",
       rows: [
@@ -119,10 +119,10 @@ export const ja: Messages = {
     },
     finalCta: {
       title: "AI でビジネスを動かそう",
-      subtitle: "KYNOVA OS を数分で設定し、成長のポイントを NEX に教えてもらいましょう。",
+      subtitle: "KYNOVA を数分で設定し、成長のポイントを NEX に教えてもらいましょう。",
     },
   },
-  footer: { tagline: "ビジネスのための AI オペレーティングシステム。", rights: "無断転載を禁じます。" },
+  footer: { tagline: "ビジネスのための 24 時間 365 日 AI エージェント。", rights: "無断転載を禁じます。" },
   pricing: {
     title: "料金",
     subtitle: "成長のあらゆる段階に対応するプレミアムプラン。すべて込み、追加料金の心配なし。",
@@ -130,6 +130,7 @@ export const ja: Messages = {
     yearly: "年払い",
     save: "20% お得",
     perMonth: "/月",
+    startingAt: "月額",
     billedYearly: "年額請求",
     custom: "個別見積もり",
     popular: "人気 No.1",
@@ -577,9 +578,9 @@ export const ja: Messages = {
   comingSoon: {
     body: "このセクションは現在準備中です。まもなく公開予定です。",
     pages: {
-      docs: { title: "ドキュメント", body: "KYNOVA OS を最大限に活用するためのガイド、リファレンス、チュートリアル。" },
+      docs: { title: "ドキュメント", body: "KYNOVA を最大限に活用するためのガイド、リファレンス、チュートリアル。" },
       academy: { title: "アカデミー", body: "プラットフォームと NEX を使いこなすためのコースと認定。" },
-      marketplace: { title: "マーケットプレイス", body: "KYNOVA OS を拡張する連携、テンプレート、拡張機能。" },
+      marketplace: { title: "マーケットプレイス", body: "KYNOVA を拡張する連携、テンプレート、拡張機能。" },
       contact: { title: "お問い合わせ", body: "まもなく、こちらから営業チームにご相談いただけるようになります。" },
     },
   },

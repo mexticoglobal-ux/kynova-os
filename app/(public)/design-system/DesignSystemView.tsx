@@ -89,7 +89,7 @@ export function DesignSystemView() {
         </Badge>
         <h1 className="text-4xl font-bold tracking-tight">KYNOVA Design System V3</h1>
         <p className="max-w-2xl text-ink-muted">
-          Dos temas, NOVA Dark (un azul muy oscuro iluminado por azul eléctrico y cian) y NOVA Light, con exactamente los mismos componentes. Cada pantalla se construye con estas piezas: los colores salen de variables por tema y nada se pinta a mano.
+          Dos temas, Obsidian Gold (carbón cálido con dorado) e Ivory Champagne (marfil con dorado profundo), con exactamente los mismos componentes. Cada pantalla se construye con estas piezas: los colores salen de variables por tema y nada se pinta a mano.
         </p>
         <div role="group" aria-label="Tema" className="inline-flex rounded-full border border-line bg-raised p-1 text-sm">
           {THEMES.map((option) => (

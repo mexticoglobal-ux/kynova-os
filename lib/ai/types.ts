@@ -22,6 +22,16 @@ export type AdapterCall = {
   fetchImpl: typeof fetch;
   /** Only for a provider that runs where we choose (a local one). */
   baseUrl?: string;
+  /** Workers AI binding; supplied only by the Cloudflare Worker runtime. */
+  workersAi?: WorkersAiBinding;
+  /** AI Gateway name for binding calls. */
+  gatewayId?: string;
+};
+
+export type WorkersAiBinding = {
+  run(model: string, inputs: Record<string, unknown>, options?: {
+    gateway?: { id: string; skipCache?: boolean; collectLog?: boolean };
+  }): Promise<unknown>;
 };
 
 export interface ProviderAdapter {

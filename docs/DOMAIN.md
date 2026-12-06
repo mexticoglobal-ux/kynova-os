@@ -1,4 +1,4 @@
-# DOMAIN — KYNOVA OS
+# DOMAIN — KYNOVA
 
 > Fuente única del lenguaje de negocio. Todo código, contrato, prompt y documento usa estos términos.
 > Cambiar una definición estructural (Tenant, Workspace, Rol) requiere ADR.
@@ -8,7 +8,7 @@
 
 | Concepto | Definición |
 |----------|------------|
-| **Usuario** | Persona con acceso autenticado a KYNOVA OS. Pertenece a uno o más tenants. |
+| **Usuario** | Persona con acceso autenticado a KYNOVA. Pertenece a uno o más tenants. |
 | **Rol** | Conjunto de permisos que un usuario tiene dentro de un tenant o workspace. Determina qué puede ver y hacer. |
 | **Plan** | Nivel de suscripción del tenant: Starter, Professional, Business o Enterprise. Define capacidades y límites de uso. |
 | **Módulo** | Área funcional de negocio con sus propias pantallas, lógica y contratos. Se comunica con otros módulos solo mediante contratos. |
@@ -27,12 +27,12 @@
 | Término | Definición |
 |---------|------------|
 | **KYNOVA** | Marca y empresa que desarrolla y opera la plataforma. |
-| **KYNOVA OS** | Sistema operativo de negocio con IA: plataforma SaaS multi-tenant que integra ventas, marketing, clientes, finanzas, automatización y analítica bajo una inteligencia común. |
-| **KAF** | KYNOVA AI Framework: framework de ingeniería con el que se construye KYNOVA OS. No forma parte del producto. |
+| **KYNOVA** | Agente de IA 24/7 para negocios y servicio que coordina la operación empresarial mediante NEX y capacidades conectadas. |
+| **KAF** | KYNOVA AI Framework: framework de ingeniería con el que se construye KYNOVA. No forma parte del producto. |
 
 ## 3. NEX
 
-Asistente de IA de KYNOVA OS y núcleo de inteligencia del producto.
+Agente conversacional y coordinador de IA de KYNOVA.
 - Analiza los datos del tenant, responde preguntas, genera recomendaciones y ejecuta acciones autorizadas.
 - Opera siempre dentro del tenant y con los permisos del usuario que lo invoca.
 - Toda acción con efectos requiere confirmación explícita del usuario.
@@ -40,7 +40,7 @@ Asistente de IA de KYNOVA OS y núcleo de inteligencia del producto.
 
 ## 4. Tenant
 
-Organización cliente que contrata KYNOVA OS.
+Organización cliente que contrata KYNOVA.
 - Es la unidad de aislamiento de datos, facturación, plan y límites de uso.
 - Todo dato de negocio pertenece a exactamente un tenant.
 - Ningún usuario, proceso ni capacidad de NEX accede a datos de un tenant distinto al suyo.
@@ -67,7 +67,7 @@ Catálogo de extensiones instalables por tenant.
 
 ## 8. Academy
 
-Área de formación de KYNOVA OS.
+Área de formación de KYNOVA.
 - Ofrece contenidos, guías y certificaciones para que los usuarios aprovechen la plataforma.
 - El progreso de aprendizaje pertenece al usuario dentro de su tenant.
 

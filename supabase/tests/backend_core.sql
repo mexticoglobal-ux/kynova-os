@@ -27,14 +27,14 @@ insert into auth.users (id, email) values
 do $$
 declare n int; missing text;
 begin
-  -- Every table in public has RLS on, tenant_id (except the three platform tables) and at least one policy.
+  -- Every public table has RLS and a policy; tenant_id is required unless the table is explicitly platform/server-owned below.
   select string_agg(c.relname, ', ') into missing from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relrowsecurity;
   if missing is not null then raise exception 'FAIL: RLS is off on: %', missing; end if;
 
   select string_agg(c.relname, ', ') into missing from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
-     and c.relname not in ('tenants', 'memberships', 'user_profiles', 'inbound_dedup', 'metrics_daily', 'plan_versions')
+     and c.relname not in ('tenants', 'memberships', 'user_profiles', 'inbound_dedup', 'metrics_daily', 'plan_versions', 'plan_task_limits')
      and not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped);
   if missing is not null then raise exception 'FAIL: tables without tenant_id: %', missing; end if;
   if (select count(*) from pg_attribute a where a.attrelid = 'public.metrics_daily'::regclass and a.attname = 'tenant_id') <> 1 then
@@ -61,13 +61,23 @@ begin
                         'handoffs', 'consent_records', 'approval_requests', 'outbox_messages', 'inbound_events', 'metrics_daily', 'invitations');
   if n <> 0 then raise exception 'FAIL: authenticated can write % system privilege(s)', n; end if;
 
-  -- anon runs nothing; the server key runs exactly nine public functions (two of the backend core, seven of the AI budget, ADR-0036: the server is the only role that records consumption) and no private ones.
+  -- anon runs nothing; service_role can run only the explicitly approved server functions and no private functions.
   select count(*) into n from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
     and has_function_privilege('anon', p.oid, 'execute') and p.prokind = 'f';
   if n <> 0 then raise exception 'FAIL: anon can execute % function(s)', n; end if;
-  select count(*) into n from pg_proc p where p.pronamespace = 'public'::regnamespace
-    and has_function_privilege('service_role', p.oid, 'execute') and p.proname not in ('ingest_inbound_event', 'maintain_partitions', 'assign_ai_budget', 'assign_ai_call_cap', 'expire_ai_reservations', 'reserve_ai_budget', 'settle_ai_budget', 'release_ai_budget', 'write_off_ai_reservation', 'create_plan_version', 'create_subscription', 'apply_payment_event', 'apply_pending_payment_events', 'subscription_access', 'begin_connector_oauth', 'peek_connector_oauth', 'complete_connector_oauth', 'get_connector_secret', 'mark_connector_state', 'disconnect_connector');
-  if n <> 0 then raise exception 'FAIL: service_role can execute % unexpected function(s)', n; end if;
+  select string_agg(p.proname, ', ' order by p.proname) into missing from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and has_function_privilege('service_role', p.oid, 'execute') and p.proname not in (
+      'ingest_inbound_event', 'maintain_partitions', 'assign_ai_budget', 'assign_ai_call_cap', 'assign_ai_task_cap', 'expire_ai_reservations',
+      'reserve_ai_budget', 'settle_ai_budget', 'release_ai_budget', 'write_off_ai_reservation', 'create_plan_version', 'create_plan_version_with_tasks',
+      'create_subscription', 'apply_payment_event', 'apply_pending_payment_events', 'subscription_access', 'prepare_membership_subscription',
+      'link_paypal_membership_order', 'membership_order_for_paypal_capture', 'begin_connector_oauth', 'peek_connector_oauth', 'complete_connector_oauth',
+      'get_connector_secret', 'mark_connector_state', 'disconnect_connector', 'create_membership_order', 'apply_membership_payment',
+      'record_membership_adjustment', 'claim_whatsapp_outbox', 'complete_whatsapp_outbox', 'record_whatsapp_delivery_status',
+      'save_whatsapp_sender_credential', 'get_whatsapp_sender_credential', 'revoke_whatsapp_sender_credential',
+      'provision_whatsapp_sender_account', 'verify_whatsapp_webhook_token',
+      'save_creator_script', 'claim_creator_execution', 'finish_creator_execution'
+    );
+  if missing is not null then raise exception 'FAIL: service_role can execute unexpected function(s): %', missing; end if;
   select count(*) into n from pg_proc p where p.pronamespace = 'private'::regnamespace and has_function_privilege('service_role', p.oid, 'execute');
   if n <> 0 then raise exception 'FAIL: service_role can execute % private function(s)', n; end if;
 

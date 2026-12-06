@@ -75,11 +75,20 @@ describe("empty states and loading", () => {
 });
 
 describe("marks", () => {
-  it("draws the KYNOVA mark with the electric gradient and keeps the name readable", () => {
+  it("draws the KYNOVA mark as the gold open-circle K, on theme tokens only, and keeps the name readable", () => {
     const { container } = render(<Brand name="KYNOVA" />);
     expect(screen.getByText("KYNOVA")).toBeInTheDocument();
-    expect(container.innerHTML).toContain("from-primary");
-    expect(container.innerHTML).toContain("to-accent");
+    const mark = container.querySelector("svg");
+    expect(mark).toHaveAttribute("aria-hidden", "true"); // the name is what is read out
+    expect(mark).toHaveClass("text-accent"); // the gold of both themes
+    // two strokes: the open circle (an arc, never closed) and the K inside it
+    const [circle, letter, ...rest] = Array.from(container.querySelectorAll("path"));
+    expect(rest).toEqual([]);
+    expect(circle?.getAttribute("d")).toMatch(/a9\.2 9\.2 /);
+    expect(circle?.getAttribute("d")).not.toMatch(/z/i);
+    expect(letter?.getAttribute("d")).toBe("M9 7.4v9.2m6-9-6 4.4 6 4.5");
+    for (const path of [circle, letter]) expect(path).toHaveAttribute("stroke", "currentColor");
+    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}|gradient/i);
   });
 
   it("frames an icon with a soft wash and an edge, in both tones", () => {

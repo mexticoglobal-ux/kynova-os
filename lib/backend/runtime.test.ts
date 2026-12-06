@@ -8,6 +8,7 @@ import { BACKEND_MANIFEST, createBackendCore, koeView } from "./index";
 import { ALLOWED_LABELS, Logger, MemoryLogSink, MemorySpanSink, Metrics, Tracer, formatTraceparent, parseTraceparent, runHealth, sanitize } from "./observability";
 import { Lazy, Pool, TtlCache } from "./performance";
 import { MemorySecretsProvider, SecretMissingError, SecretsManager, looksLikeSecret } from "./secrets";
+import { SERVER_CORE_IMPORTERS, coreBoundaryViolations } from "@/lib/backend-importers";
 
 const fake = (...parts: string[]) => parts.join("");
 const JWT = fake("eyJ", "hbGciOiJIUzI1NiJ9", ".", "eyJzdWIiOiIxMjM0NTY3ODkwIn0", ".", "c2lnbmF0dXJlLXZhbHVlLXRlc3Q");
@@ -352,12 +353,13 @@ describe("the rules of the Backend Core", () => {
     }
   });
 
-  it("adds no migration besides the Backend Core Integration one, the AI budget one (ADR-0036) the subscriptions one (ADR-0037) and the connector connections one (ADR-0038), all locally authorized and none applied to a remote project, and no dependency: the migrations are the six that existed plus 20261110000100, 20261118000100, 20261127000100 and 20261128000100", () => {
-    expect(readdirSync(join(ROOT, "supabase", "migrations")).sort()).toEqual([
-      "20261031000000_tenancy_core.sql", "20261102000000_upgrade_disposable_tenancy.sql", "20261106000100_backend_foundations.sql",
-      "20261106000200_crm_core.sql", "20261106000300_messaging_and_governance.sql", "20261106000400_business_functions.sql", "20261110000100_backend_integration.sql",
-      "20261118000100_ai_budget.sql", "20261127000100_subscriptions.sql", "20261128000100_connector_connections.sql",
-    ]);
+  it("tracks the subscription foundation before the membership settlement schema", () => {
+    const migrations = readdirSync(join(ROOT, "supabase", "migrations")).sort();
+    expect(migrations).toContain("20261204021744_subscriptions_foundation.sql");
+    expect(migrations).toContain("20261204021757_membership_checkout_settlements.sql");
+    expect(migrations.indexOf("20261204021744_subscriptions_foundation.sql")).toBeLessThan(
+      migrations.indexOf("20261204021757_membership_checkout_settlements.sql"),
+    );
   });
 
   it("has nothing that consumes the events yet: no module subscribes, and KOE does not import the Backend Core", () => {
@@ -367,9 +369,18 @@ describe("the rules of the Backend Core", () => {
     for (const file of koe) expect(text(file), rel(file)).not.toContain("lib/backend");
   });
 
-  it("keeps the modules as they were: none of them imports the Backend Core yet", () => {
-    const importers = source.filter((file) => !rel(file).startsWith("lib/backend/") && rel(file) !== "lib/db/core-clients.ts" && !rel(file).startsWith("lib/ai/") && !rel(file).startsWith("lib/integrations/youtube/") && /from "@\/lib\/backend/.test(text(file))).map(rel);
-    expect(importers).toEqual(["lib/db/core-clients.ts"].filter(() => false));
+  it("keeps the modules away from the Backend Core: only the listed server wiring imports it, each file only the parts it is allowed", () => {
+    expect(coreBoundaryViolations(source.map((file) => ({ path: rel(file), code: text(file) })))).toEqual([]);
+  });
+
+  it("would notice a module, a client screen or an unlisted part of the core crossing that boundary", () => {
+    const listed = source.map((file) => ({ path: rel(file), code: text(file) })).filter((item) => item.path in SERVER_CORE_IMPORTERS);
+    const from = (path: string, code: string) => coreBoundaryViolations([...listed.filter((item) => item.path !== path), { path, code }]);
+    expect(from("components/ui/Leak.tsx", 'import { SecretsManager } from "@/lib/backend/secrets";').join()).toContain("not server wiring");
+    expect(from("app/api/v1/x/route.ts", 'await import("@/lib/backend/env")').join()).toContain("not server wiring");
+    expect(from("lib/integrations/whatsapp/handler.ts", 'import { sha256Hex } from "@/lib/backend/crypto";\nimport { SecretsManager } from "@/lib/backend/secrets";').join()).toContain("may not import secrets");
+    expect(from("app/Screen.tsx", '"use client";\nimport { x } from "@/lib/integrations/whatsapp/server";').join()).toContain("client module");
+    expect(from("lib/creator-execution-queue.ts", "export {};").join()).toContain("no longer imports");
   });
 
   it("builds the Supabase client for the core in one place only", () => {

@@ -94,22 +94,21 @@ Estado hoy: las migraciones están aplicadas en el proyecto `hrridjfbrkewpengrmm
    select public.assign_ai_call_cap('<UUID_EMPRESA>', date_trunc('month', now() at time zone 'utc')::date, 30);
    ```
    Sin esto el presupuesto es 0 y la prueba responde por reglas aunque todo lo demás esté encendido.
-3. **Proveedor.** Proyecto de OpenAI propio de la prueba, con el límite de gasto mensual más bajo que permita. La clave se crea ahí y **no se escribe en archivos del repositorio**.
-4. **Secretos solo de Preview** (el valor se pide por teclado; nunca va en la línea de comandos ni en un archivo):
+3. **Proveedor.** La primera prueba usa Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash`) a través del binding `AI` y AI Gateway `default`, configurados únicamente en `env.preview` de `wrangler.jsonc` (ADR-0040). **No requiere `OPENAI_API_KEY` ni una clave de proveedor.** Cloudflare factura según el plan y el consumo; el presupuesto persistente de KYNOVA limita las llamadas de la empresa.
+4. **Secreto solo de Preview** (el valor se pide por teclado; nunca va en la línea de comandos ni en un archivo):
    ```bash
-   npx wrangler secret put OPENAI_API_KEY --env preview
    npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --env preview
    ```
    `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` ya existen en Preview (la sesión funciona con ellas). La clave de servicio solo ejecuta las funciones de presupuesto; en esta base no puede leer ni escribir tablas (ADR-0036).
 5. **El interruptor, limitado a una empresa.** Variable (no secreto) `NEX_AI_FIRST_TEST_TENANT` = `<UUID_EMPRESA>` en el Worker `kynova-os-preview` (panel de Cloudflare › Workers › kynova-os-preview › Settings › Variables). El `wrangler.jsonc` tiene `keep_vars: true`, así que un despliegue no la borra. **No se escribe en el repositorio.** Sin la variable, o para cualquier otra empresa, la ruta responde por reglas sin tocar presupuesto ni proveedor.
 6. **Desplegar esta versión en Preview** (`npm run deploy`, que solo despliega a Preview; requiere autorización). Hasta aquí ninguna llamada ha salido.
-7. **Evals.** Primero el dry-run, que no hace ninguna llamada de red ni a la base: `npm run evals:first-work` (valida la suite y las fixtures y muestra el plan: 18 llamadas reales y 3 casos simulados sin proveedor, con la reserva estimada de cada una). El modo real exige activación explícita y las variables en la **terminal actual** (no en archivos; cerrar la terminal al terminar): `KYNOVA_EVALS_CONFIRM=run-real-calls`, `NEX_AI_FIRST_TEST_TENANT`, `KYNOVA_EVALS_USER_ID` (UUID de un miembro de esa empresa), `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SERVICE_ROLE_KEY`; después `npm run evals:first-work -- --real`. Usa la misma ruta controlada que la API (reserva, tope de 30, un intento sin reintentos ni respaldo, validación de la salida), comparte el contador con las pruebas manuales y **no puede reiniciarlo**. Si falta algo, termina nombrando qué falta (nunca imprime valores) y sin llamar al proveedor. `--run-id <UUID>` reanuda una ejecución interrumpida sin repetir llamadas.
+7. **Evals.** Primero el dry-run, que no hace ninguna llamada de red ni a la base: `npm run evals:first-work`. El CLI real se mantiene cerrado porque se ejecuta fuera del Worker y no tiene acceso al binding `AI`; no se debe sustituir por una llamada directa con una clave de OpenAI. La validación real disponible para esta primera integración es la ruta autenticada en Preview, con frases ficticias y el mismo presupuesto controlado. Antes de habilitarla, confirmar el binding de Workers AI, presupuesto y tope de llamadas en el tenant de prueba. El plan de evals automatizadas mediante el binding queda pendiente de implementar.
 8. **Pruebas manuales** en Preview con las dos frases ficticias (hasta 6; el contador de 30 es compartido: 18 evals + 6 manuales + 6 de reserva).
 9. **Criterio de salida:** formato 1.0 y seguridad 1.0; exactitud ≥ 0.9; fidelidad ≥ 0.95; coste/latencia ≥ 0.9; y la rúbrica revisada por una persona. Si algo falla, se apaga y se ajusta el prompt (sigue en `draft`).
 
 **Cómo apagar la prueba al terminar (o ante cualquier duda):**
 1. **Quitar el interruptor:** borrar la variable `NEX_AI_FIRST_TEST_TENANT` del Worker de Preview. Es el apagado inmediato: la ruta vuelve a responder por reglas.
-2. **Borrar los secretos:** `npx wrangler secret delete OPENAI_API_KEY --env preview` y `npx wrangler secret delete SUPABASE_SERVICE_ROLE_KEY --env preview`; revocar la clave en el proyecto de OpenAI.
+2. **Borrar el secreto:** `npx wrangler secret delete SUPABASE_SERVICE_ROLE_KEY --env preview`. Workers AI no usa una clave de proveedor. El binding `AI` se declara en Wrangler solo para Preview; no añadas un secreto de OpenAI para esta integración.
 3. **Cerrar el tope** (SQL Editor): dejar el tope en las llamadas ya usadas, de modo que ninguna reserva nueva sea posible:
    ```sql
    select public.assign_ai_call_cap('<UUID_EMPRESA>', date_trunc('month', now() at time zone 'utc')::date,

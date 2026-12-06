@@ -19,10 +19,10 @@ export function aiSecrets(env: EnvSource, clock?: () => string): SecretsManager 
 export type ProviderReadiness = { providerId: string; connected: boolean; configured: boolean; usable: boolean; needs: string };
 
 /** Which providers can be called now, by name only: connected in the registry AND configured. A prepared provider is never usable. */
-export function providerReadiness(secrets: SecretsManager): ProviderReadiness[] {
+export function providerReadiness(secrets: SecretsManager, bindings: { workersAi?: boolean } = {}): ProviderReadiness[] {
   return Object.entries(PROVIDER_REGISTRY).map(([providerId, config]) => {
-    const needs = config.secret ?? config.addressName ?? "";
-    const configured = needs === "" ? true : secrets.has(needs);
+    const needs = config.secret ?? config.addressName ?? config.binding ?? "";
+    const configured = config.binding ? bindings[config.binding] === true : needs === "" || secrets.has(needs);
     return { providerId, connected: config.connected, configured, usable: config.connected && configured, needs };
   });
 }

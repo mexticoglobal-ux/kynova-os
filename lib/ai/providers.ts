@@ -2,7 +2,7 @@
 // serves each internal model of the registry, with its reference price. Nothing that consumes a model names one: they all go through the Gateway, which maps its
 // internal ids (gw-...) to a provider (gateway-catalog.ts) and, here, to that provider's own model name. Changing a model or a price is a change in this file only.
 
-import { anthropicAdapter, deepseekAdapter, googleAdapter, grokAdapter, mistralAdapter, ollamaAdapter, openaiAdapter, openrouterAdapter } from "./adapters";
+import { anthropicAdapter, deepseekAdapter, googleAdapter, grokAdapter, mistralAdapter, ollamaAdapter, openaiAdapter, openrouterAdapter, workersAiAdapter } from "./adapters";
 import type { ProviderAdapter } from "./types";
 
 export type ProviderConfig = {
@@ -14,6 +14,8 @@ export type ProviderConfig = {
   connected: boolean;
   /** The secret that holds the key. `null` for a provider that needs none. */
   secret: string | null;
+  /** A provider reached through a runtime binding instead of a key: without the binding it is not configured and is never attempted. */
+  binding?: "workersAi";
   /** The configuration value (not a secret) that holds the address of a provider that runs where we choose. */
   addressName?: string;
 };
@@ -23,6 +25,7 @@ export const PROVIDER_REGISTRY: Readonly<Record<string, ProviderConfig>> = {
   anthropic: { adapter: anthropicAdapter, connected: true, secret: "ANTHROPIC_API_KEY" },
   google: { adapter: googleAdapter, connected: true, secret: "GEMINI_API_KEY" },
   openrouter: { adapter: openrouterAdapter, connected: true, secret: "OPENROUTER_API_KEY" },
+  "workers-ai": { adapter: workersAiAdapter, connected: true, secret: null, binding: "workersAi" },
   // prepared, not connected
   grok: { adapter: grokAdapter, connected: false, secret: "XAI_API_KEY" },
   deepseek: { adapter: deepseekAdapter, connected: false, secret: "DEEPSEEK_API_KEY" },
@@ -37,8 +40,8 @@ export type NativeModel = { provider: string; model: string; /** false for a mod
 
 /** The provider-native model behind each internal model of the registry (ai-model-registry.ts). Names and prices are configuration to review, not facts. */
 export const NATIVE_MODELS: Readonly<Record<string, NativeModel>> = {
-  "gw-fast-1": { provider: "openai", model: "gpt-4o-mini", chat: true, inputMicrosPerM: 150_000, outputMicrosPerM: 600_000 },
-  "gw-reason-1": { provider: "anthropic", model: "claude-opus-5-5", chat: true, inputMicrosPerM: 15_000_000, outputMicrosPerM: 75_000_000 },
+  "gw-fast-1": { provider: "workers-ai", model: "@cf/zai-org/glm-4.7-flash", chat: true, inputMicrosPerM: 60_500, outputMicrosPerM: 400_000 },
+  "gw-reason-1": { provider: "anthropic", model: "claude-opus-5", chat: true, inputMicrosPerM: 5_000_000, outputMicrosPerM: 25_000_000 },
   "gw-balanced-1": { provider: "google", model: "gemini-2.5-flash", chat: true, inputMicrosPerM: 300_000, outputMicrosPerM: 2_500_000 },
   "gw-route-1": { provider: "openrouter", model: "openrouter/auto", chat: true, inputMicrosPerM: 1_000_000, outputMicrosPerM: 3_000_000 },
   "gw-eu-1": { provider: "mistral", model: "mistral-small-latest", chat: true, inputMicrosPerM: 200_000, outputMicrosPerM: 600_000 },

@@ -20,7 +20,8 @@ jobs:
   rls-isolation:
     name: Tenant isolation (ephemeral Postgres)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Three SQL concurrency suites use parallel sessions; allow normal CI runner variance.
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -89,3 +90,18 @@ jobs:
 
       - name: Run connector connection tests (YouTube connection - bound states, ciphertext only, wipe on disconnect, roles, isolation)
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/connectors.sql
+
+      - name: Run Creator Studio task tests (tenant isolation, idempotency, server-only results)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/creator_execution_tasks.sql
+
+      - name: Run membership collection tests (stored orders, verified settlements, reconciliation, isolation)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/membership_payments.sql
+
+      - name: Run WhatsApp reply tests (opt-out, approval, outbox retries, delivery states, isolation)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/whatsapp_replies.sql
+
+      - name: Run WhatsApp reply concurrency tests (one approval, one queue item, one claim; opt-out against approval)
+        run: bash supabase/tests/whatsapp_replies_concurrency.sh
+
+      - name: Run WhatsApp sender credential tests (server-only access, tenant binding, revocation)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/whatsapp_sender_credentials.sql

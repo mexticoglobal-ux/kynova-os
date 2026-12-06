@@ -39,7 +39,7 @@
 | `lib/ai/` | Capa de proveedores reales del AI Gateway: adaptadores OpenAI, Anthropic, Google y OpenRouter (Grok, DeepSeek, Mistral y Ollama preparados), ejecutor, secretos, streaming | Nadie más llama a un proveedor; KOE y el Gateway no cambian de arquitectura | `adapters.ts`, `executor.ts`, `service.ts`, `secrets.ts`, `providers.ts`, `http.ts` |
 | `kynova-operation.ts` | El guion de KYNOVA operando KYNOVA: la empresa, un día de trabajo y el panel operativo, aplicados por los reducers existentes | No añade reglas ni módulos; solo lee y aplica | `kynova-operation.test.ts` |
 | `business-templates.ts` | Doce plantillas de negocio (datos), su instalación por los reducers existentes, KPIs y el Revenue Engine (lectura) | No duplica lógica ni crea módulos; instala siempre en Nivel 1 | `business-templates.test.ts` |
-| `partners.ts` | Programa oficial de Partners: niveles, código y enlace, seguimiento y conversión, comisiones recurrentes, validación de 15 días, retiro, panel e historiales | Reutiliza Referidos y Billing; no conecta medios de pago | `partners.test.ts` |
+| `partners.ts` | Programa oficial de Partners: niveles, código y enlace, seguimiento y conversión, comisión recurrente por hasta 12 meses por cliente elegible, revisión de 7 días antes de liberar comisión, retiro, panel e historiales | Reutiliza Referidos y Billing; no conecta medios de pago | `partners.test.ts` |
 | `financial-router.ts` | KOE Financial Router: la única entrada del dinero; siete adaptadores desconectados con una interfaz; decisión, reintentos, respaldo, idempotencia, costos, monedas, estados, historial | Billing/Marketplace/Partners piden; el Router decide; ningún proveedor conectado | `financial-router.test.ts` |
 | `business-architect.ts` | AI Business Architect: asistente de bienvenida, cuestionario, detección del negocio, recomendación, vista previa e instalación con un clic | Solo elige y escala plantillas y límites de Billing; no usa IA real ni reglas nuevas | `business-architect.test.ts` |
 | `internal-beta.ts` | Beta interna: crea cuatro empresas con el AI Business Architect y configura sus casos de uso; portafolio de KYNOVA | Solo guion sobre módulos existentes; datos de ejemplo; nada conectado | `internal-beta.test.ts` |
@@ -739,17 +739,17 @@ Ver ADR-0018.
 
 ## 30. Partners & Referral Engine v1
 
-Ver ADR-0019. Programa oficial de Partners de KYNOVA, multiempresa y auditable.
+Ver ADR-0019. Programa oficial de Partners de KYNOVA, multiempresa y auditable. La matriz vigente sustituye cualquier tasa anterior o reparto general 80/20.
 
-- **Niveles:** Registered 7 %, Silver 9 %, Gold 12 %. Platinum, Diamond y Elite están definidos y **bloqueados**.
-- **Partner:** registro (pendiente) → aprobación de una persona → activo, suspendido o cerrado; código único y enlace de referido.
-- **Referidos:** clic, registro, conversión con el primer pago; autorreferido y mismo correo se rechazan.
-- **Comisión:** porcentaje sobre la membresía **pagada** (Billing), cada mes mientras el cliente esté activo; se recalcula al cambiar de plan y se **pausa** si deja de pagar.
-- **Validación:** 15 días para reembolsos, fraude y contracargos; después queda en el saldo.
-- **Retiro:** mínimo USD 100; una persona solicita, otra aprueba y una tercera registra el pago con referencia externa.
-- **Medios de pago:** MakaPay, Payoneer, PayPal, Stripe y Osmo solo como interfaces desconectadas.
+- **Niveles:** Registered 1–10 clientes referidos activos que pagan (5 %); Silver 11–21 (6 %); Gold 22–35 (7 %); Platinum 36–75 (8 %); Diamond 76–150 (9 %); Strategic 151 o más (10 % negociado).
+- **Partner:** registro → aprobación de una persona → activo, suspendido o cerrado; código único y enlace de referido.
+- **Base:** membresía efectivamente cobrada por Billing. No hay comisión sobre facturas pendientes.
+- **Duración y elegibilidad:** máximo 12 meses por cliente. Falta de pago pausa la comisión; tres meses sin pago deshabilitan permanentemente a ese cliente referido.
+- **Validación:** siete días para revisar reclamos, reembolsos, fraude y contracargos iniciales. Los contracargos tardíos aún requieren ajuste.
+- **Retiro:** mínimo US$100; personas distintas solicitan, aprueban y registran el pago con referencia externa.
+- **Medios de pago:** solo la transferencia manual fuera de la plataforma se puede registrar; MakaPay, Payoneer, PayPal, Stripe y Osmo siguen desconectados.
 - **Panel e historiales:** `partnerDashboard` y `programSummary` (clientes y su estado, comisiones, pagos).
-- **Auditoría, Event Bus y RLS:** cada evento deja su entrada de auditoría (probado con el conector del Backend Core); las 8 tablas futuras pasan la auditoría de políticas. Sin migración aplicada.
+- **Control financiero:** el reductor aplica reglas y auditoría; los cobros de Billing no están conectados a una pasarela y no hay payout automático.
 
 ## 31. KOE Financial Router v1
 

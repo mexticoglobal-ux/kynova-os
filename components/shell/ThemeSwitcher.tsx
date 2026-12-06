@@ -6,7 +6,7 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 import { shellText } from "@/lib/i18n/shell-messages";
 import { DEFAULT_THEME, applyTheme, isTheme, type Theme } from "@/lib/theme";
 
-// Switches between NOVA Dark and NOVA Light. The components are exactly the same: only the tokens change. The choice is remembered on this device.
+// Switches between Obsidian Gold and Ivory Champagne. The components are exactly the same: only the tokens change. The choice is remembered on this device.
 export function ThemeSwitcher() {
   const { locale } = useI18n();
   const t = shellText(locale);

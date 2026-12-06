@@ -31,12 +31,12 @@ const contrast = (a: [number, number, number], b: [number, number, number]) => {
 };
 
 describe("design tokens", () => {
-  it("declares the two NOVA themes and defaults to NOVA Dark", () => {
+  it("declares both KYNOVA themes and defaults to Obsidian Gold", () => {
     expect([...THEMES]).toEqual(["nova-dark", "nova-light"]);
     expect(DEFAULT_THEME).toBe("nova-dark");
   });
 
-  it.each(THEMES)("%s defines exactly the same tokens as NOVA Dark", (theme) => {
+  it.each(THEMES)("%s defines exactly the same tokens as Obsidian Gold", (theme) => {
     expect(Object.keys(tokensOf(theme)).sort()).toEqual(Object.keys(tokensOf("nova-dark")).sort());
   });
 

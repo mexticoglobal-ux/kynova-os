@@ -57,9 +57,9 @@ export const es = {
   },
   landing: {
     badge: "Nuevo: NEX, tu equipo directivo con IA",
-    title: "El sistema operativo con IA para tu negocio",
+    title: "Tu agente de IA 24/7 para hacer crecer tu negocio",
     subtitle:
-      "Ventas, marketing, clientes, finanzas y automatización en una sola plataforma, con una IA que analiza tu negocio y te dice qué hacer cada día.",
+      "NEX conversa contigo y te ayuda a coordinar ventas, marketing, clientes, finanzas y automatizaciones para que sepas qué mover cada día.",
     trust: "Sin tarjeta · Configuración en minutos · Cancela cuando quieras",
     mockup: {
       title: "Vista general",
@@ -69,13 +69,13 @@ export const es = {
       nexTip: "NEX: 3 leads llevan 48 h sin contacto. ¿Preparo los seguimientos?",
     },
     video: {
-      title: "Descubre KYNOVA OS en 2 minutos",
+      title: "Descubre KYNOVA en 2 minutos",
       play: "Reproducir vídeo",
       soon: "El vídeo estará disponible muy pronto.",
     },
     benefits: {
       title: "Todo tu negocio, una sola inteligencia",
-      subtitle: "Deja de saltar entre herramientas. KYNOVA OS conecta cada área y NEX las entiende todas.",
+      subtitle: "NEX conecta el contexto de tu empresa para ayudarte a decidir y coordinar el trabajo de cada día.",
       items: [
         {
           title: "IA que trabaja por ti",
@@ -115,7 +115,7 @@ export const es = {
     },
     testimonials: {
       title: "Lo que buscamos conseguir con cada cliente",
-      note: "Testimonios ilustrativos: KYNOVA OS está en fase de lanzamiento.",
+      note: "Testimonios ilustrativos: KYNOVA está en fase de lanzamiento.",
       items: [
         {
           quote: "Ahora empiezo el día sabiendo exactamente a qué clientes llamar y por qué.",
@@ -132,7 +132,7 @@ export const es = {
       ],
     },
     comparison: {
-      title: "KYNOVA OS frente a las alternativas",
+      title: "KYNOVA frente a las alternativas",
       subtitle: "Una plataforma pensada para pymes que quieren IA y todo en uno sin complejidad.",
       feature: "Capacidad",
       rows: [
@@ -152,11 +152,11 @@ export const es = {
     },
     finalCta: {
       title: "Empieza a dirigir tu negocio con IA",
-      subtitle: "Configura KYNOVA OS en minutos y deja que NEX te muestre dónde crecer.",
+      subtitle: "Configura tu empresa y conversa con NEX para encontrar el siguiente paso.",
     },
   },
   footer: {
-    tagline: "El sistema operativo con IA para negocios.",
+    tagline: "Tu agente de IA 24/7 para el negocio.",
     rights: "Todos los derechos reservados.",
   },
   pricing: {
@@ -166,6 +166,7 @@ export const es = {
     yearly: "Anual",
     save: "Ahorra un 20 %",
     perMonth: "al mes",
+    startingAt: "Desde",
     billedYearly: "facturado anualmente",
     custom: "A medida",
     popular: "Más popular",
@@ -652,9 +653,9 @@ export const es = {
   comingSoon: {
     body: "Estamos construyendo esta sección. Muy pronto estará disponible.",
     pages: {
-      docs: { title: "Documentación", body: "Guías, referencias y tutoriales para sacar el máximo partido a KYNOVA OS." },
+      docs: { title: "Documentación", body: "Guías, referencias y tutoriales para sacar el máximo partido a KYNOVA." },
       academy: { title: "Academy", body: "Cursos y certificaciones para dominar la plataforma y NEX." },
-      marketplace: { title: "Marketplace", body: "Integraciones, plantillas y extensiones para ampliar KYNOVA OS." },
+      marketplace: { title: "Marketplace", body: "Integraciones, plantillas y extensiones para ampliar KYNOVA." },
       contact: { title: "Contacto", body: "Muy pronto podrás hablar con nuestro equipo comercial desde aquí." },
     },
   },

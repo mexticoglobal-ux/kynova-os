@@ -358,7 +358,7 @@ end $$;
 -- Cap of calls (the first AI test: 30 billable calls in total): atomic with the money, idempotent, returned by a release, never freed by the expiry
 -- ---------------------------------------------------------------------------
 do $$
-declare res jsonb; k1 uuid; k3 uuid; used int;
+declare res jsonb; k1 uuid; k3 uuid; ktask uuid; used int;
   t4 constant uuid := '30000000-0000-4000-8000-0000000000b4';
   uo constant uuid := '30000000-0000-4000-8000-000000000001';
   p constant date := date_trunc('month', now() at time zone 'utc')::date;
@@ -437,6 +437,48 @@ begin
   res := public.reserve_ai_budget(t4, uo, 'message.draft', 100, 'c-7', 300);
   if res ->> 'ok' <> 'true' then raise exception 'FAIL: a raised cap did not allow a call (%)', res; end if;
   perform public.assign_ai_call_cap(t4, p, null);
+
+  -- Task quota is separate from provider attempts: one request with retries/fallback is still one task.
+  -- The previous requests used 4 tasks (c-1,c-2,c-5,c-7); c-3 was known pre-send and released.
+  perform public.assign_ai_task_cap(t4, p, 5);
+  res := public.reserve_ai_budget(t4, uo, 'message.draft', 100, 'task-1', 300);
+  if res ->> 'ok' <> 'true' then raise exception 'FAIL: the last included task was refused (%)', res; end if;
+  ktask := (res ->> 'reservationId')::uuid;
+  reset role;
+  perform pg_temp.as_user(uo, 'budget-o@example.test');
+  if (select tasks_used from public.ai_budget_periods where tenant_id = t4) <> 5 then raise exception 'FAIL: the task counter did not increment once'; end if;
+  reset role;
+  set local role service_role;
+  res := public.reserve_ai_budget(t4, uo, 'message.draft', 100, 'task-1', 300);
+  if res ->> 'ok' <> 'true' or res ->> 'repeated' <> 'true' then raise exception 'FAIL: an idempotent task was not recognized (%)', res; end if;
+  res := public.reserve_ai_budget(t4, uo, 'message.draft', 100, 'task-2', 300);
+  if res ->> 'reason' <> 'task_limit_reached' then raise exception 'FAIL: the task limit did not refuse the next request (%)', res; end if;
+  reset role;
+  perform pg_temp.as_user(uo, 'budget-o@example.test');
+  if (select count(*) from public.ai_reservations where tenant_id = t4 and idempotency_key = 'task-2') <> 0 then raise exception 'FAIL: a task refused by the cap left a reservation'; end if;
+  reset role;
+  set local role service_role;
+  if res ? 'reservationId' then raise exception 'FAIL: a task refusal returned an executable reservation'; end if;
+  perform public.release_ai_budget(ktask);
+  reset role;
+  perform pg_temp.as_user(uo, 'budget-o@example.test');
+  if (select tasks_used from public.ai_budget_periods where tenant_id = t4) <> 4 then raise exception 'FAIL: a known pre-send release did not return its task'; end if;
+  reset role;
+  set local role service_role;
+  res := public.reserve_ai_budget(t4, uo, 'message.draft', 100, 'task-3', 300);
+  reset role;
+  perform pg_temp.as_user(uo, 'budget-o@example.test');
+  if res ->> 'ok' <> 'true' or (select tasks_used from public.ai_budget_periods where tenant_id = t4) <> 5 then raise exception 'FAIL: a released task could not be used again (%)', res; end if;
+  reset role;
+  set local role service_role;
+  if pg_temp.state_of($q$select public.assign_ai_task_cap('30000000-0000-4000-8000-0000000000b4', date_trunc('month', now() at time zone 'utc')::date, 4)$q$) <> '23514' then raise exception 'FAIL: a task cap below tasks already used was accepted'; end if;
+  reset role;
+  update public.ai_reservations set expires_at = now() - interval '1 minute' where tenant_id = t4 and idempotency_key = 'task-3';
+  set local role service_role;
+  perform public.expire_ai_reservations();
+  reset role;
+  perform pg_temp.as_user(uo, 'budget-o@example.test');
+  if (select tasks_used from public.ai_budget_periods where tenant_id = t4) <> 5 then raise exception 'FAIL: an uncertain provider outcome freed its task'; end if;
   reset role;
 end $$;
 

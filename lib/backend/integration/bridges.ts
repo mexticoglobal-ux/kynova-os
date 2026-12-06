@@ -16,6 +16,7 @@ import { reduceAi, type AiEvent, type AiState } from "@/lib/contracts/platform/k
 import { reduceKoe, type KoeEvent, type KoeState } from "@/lib/contracts/platform/koe-engine";
 import { reduceMarket, type MarketEvent, type MarketState } from "@/lib/contracts/platform/marketplace-center";
 import { reduceOrg, type OrgEvent, type OrgState } from "@/lib/contracts/platform/org-center";
+import { reducePartners, type PartnerEvent, type PartnerState } from "@/lib/contracts/platform/partners";
 import { reduceStudio, type StudioEvent, type StudioState } from "@/lib/contracts/platform/studio-center";
 import type { Bridge, Observation, ReduceResult, SourceEntry, Stream } from "./connector";
 
@@ -111,6 +112,10 @@ export const BRIDGES = {
   }),
   billing: bridge<BillingState, BillingEvent, ReturnType<typeof reduceBilling>>({
     id: "billing", label: "Billing", modules: ["billing"], reduce: reduceBilling, ...read,
+    streams: (state) => [stream("audit", "billing", state.audit)],
+  }),
+  partners: bridge<PartnerState, PartnerEvent, ReturnType<typeof reducePartners>>({
+    id: "partners", label: "Partners y comisiones", modules: ["billing"], reduce: reducePartners, ...read,
     streams: (state) => [stream("audit", "billing", state.audit)],
   }),
   insights: bridge<InsightsState, InsightsEvent, ReturnType<typeof reduceInsights>>({

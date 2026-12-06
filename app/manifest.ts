@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
 import { es } from "@/lib/i18n/messages/es";
 
-// The installable app (PWA). The colors are the NOVA Dark canvas: the splash screen the system draws while the app opens uses
+// The installable app (PWA). The colors are the Obsidian Gold canvas: the splash screen the system draws while the app opens uses
 // the background color and the icon, so it already looks like KYNOVA before a single line of the app runs.
 export default function manifest(): MetadataRoute.Manifest {
   return {

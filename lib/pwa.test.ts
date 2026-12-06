@@ -44,7 +44,7 @@ describe("the installable app", () => {
     expect(seen.mock.calls.length).toBe(calls); // unsubscribed
   });
 
-  it("is installable: standalone, with icons (one maskable), shortcuts and the NOVA Dark colors for the splash screen", () => {
+  it("is installable: standalone, with icons (one maskable), shortcuts and the Obsidian Gold colors for the splash screen", () => {
     const data = manifest();
     expect(data).toMatchObject({ id: "/", display: "standalone", scope: "/", lang: "es", background_color: THEME_COLOR["nova-dark"], theme_color: THEME_COLOR["nova-dark"] });
     expect(data.start_url).toContain("/dashboard");

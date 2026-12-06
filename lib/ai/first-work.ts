@@ -15,11 +15,23 @@ import { aiSecrets } from "./secrets";
  * The configuration the route uses. It is the shipped one (everything off) unless the explicit test switch names THIS company: a deployment variable that holds the id of the one company
  * the first AI test may run for. Without the variable, or for any other company, nothing changes: the rules draft, no budget call, no provider call. With it, the requirements are met
  * by configuration (the registry's gw-fast-1 and the prices checked against the provider's page on 2026-11-20, the limits of FIRST_WORK_TEST_LIMITS, the persistent budget), but a call
- * still needs the budget assigned in the database, the call cap not used up and a provider key; without any of them the answer is the rules draft saying why.
+ * still needs the budget assigned in the database, the call cap not used up and the Cloudflare Workers AI binding; without any of them the answer is the rules draft saying why.
  */
-export function firstWorkAiConfigFor(tenantId: string, testTenant: string | undefined): FirstWorkAiConfig {
-  if (!testTenant || testTenant.trim().toLowerCase() !== tenantId.toLowerCase()) return FIRST_WORK_AI;
-  return { ...FIRST_WORK_AI, enabled: true, provider: "openai", model: "gw-fast-1", pricesVerified: true, limitsDefined: true, persistentBudget: true };
+export function firstWorkAiConfigFor(
+  tenantId: string,
+  testTenant: string | undefined,
+): FirstWorkAiConfig {
+  if (!testTenant || testTenant.trim().toLowerCase() !== tenantId.toLowerCase())
+    return FIRST_WORK_AI;
+  return {
+    ...FIRST_WORK_AI,
+    enabled: true,
+    provider: "workers-ai",
+    model: "gw-fast-1",
+    pricesVerified: true,
+    limitsDefined: true,
+    persistentBudget: true,
+  };
 }
 
 export type FirstWorkCallLimits = { maxInputTokens: number; maxOutputTokens: number };
@@ -31,12 +43,20 @@ export type FirstWorkDepsParams = {
   /** the id of THIS request: the same id never makes a second model call */ requestId: string;
   config: FirstWorkAiConfig;
   limits: FirstWorkCallLimits;
-  /** where the provider key is read from (the Secrets Manager reads it only for the moment of the call) */ env: EnvSource;
-  /** for tests: the registry of providers, the fetch and the clock of the executor */ executor?: Partial<Pick<ExecutorDeps, "registry" | "fetchImpl" | "now" | "clock" | "sleep">>;
+  /** Worker configuration; provider credentials are only read through the Secrets Manager when an adapter needs them */ env: EnvSource;
+  /** for tests and the Cloudflare Worker runtime: provider registry, Workers AI binding and executor controls */ executor?: Partial<
+    Pick<
+      ExecutorDeps,
+      "registry" | "fetchImpl" | "now" | "clock" | "sleep" | "workersAi" | "gatewayId"
+    >
+  >;
 };
 
 /** The deps for `generateDraft` and the controlled call behind them (whose `report()` says how the reservation ended). */
-export function buildFirstWorkDraftDeps(params: FirstWorkDepsParams): { deps: DraftDeps; controlled: ControlledCall } {
+export function buildFirstWorkDraftDeps(params: FirstWorkDepsParams): {
+  deps: DraftDeps;
+  controlled: ControlledCall;
+} {
   const { maxInputTokens, maxOutputTokens } = params.limits;
   const controlled = createControlledCall({
     store: params.store,
@@ -51,5 +71,13 @@ export function buildFirstWorkDraftDeps(params: FirstWorkDepsParams): { deps: Dr
   });
   // The prompt is still `draft` until its evals are green: it is delivered only here, for the one company the test switch names (the caller only builds these deps then).
   const instructions = instructionsOf(params.config.promptId, { allowDraft: true });
-  return { deps: { ...(instructions ? { instructions } : {}), ask: (prompt) => controlled.ask(prompt), budget: controlled.budget, inputFits: (prompt) => controlled.fits(prompt) }, controlled };
+  return {
+    deps: {
+      ...(instructions ? { instructions } : {}),
+      ask: (prompt) => controlled.ask(prompt),
+      budget: controlled.budget,
+      inputFits: (prompt) => controlled.fits(prompt),
+    },
+    controlled,
+  };
 }

@@ -58,9 +58,9 @@ export const en: Messages = {
   },
   landing: {
     badge: "New: NEX, your AI executive team",
-    title: "The AI operating system for your business",
+    title: "Your 24/7 AI agent for business",
     subtitle:
-      "Sales, marketing, clients, finance and automation in a single platform, with an AI that analyzes your business and tells you what to do every day.",
+      "NEX talks with you and helps coordinate sales, marketing, clients, finance and automation so you know what to move each day.",
     trust: "No card required · Set up in minutes · Cancel anytime",
     mockup: {
       title: "Overview",
@@ -70,13 +70,13 @@ export const en: Messages = {
       nexTip: "NEX: 3 leads haven't been contacted in 48 h. Shall I draft the follow-ups?",
     },
     video: {
-      title: "Discover KYNOVA OS in 2 minutes",
+      title: "Discover KYNOVA in 2 minutes",
       play: "Play video",
       soon: "The video will be available very soon.",
     },
     benefits: {
       title: "Your whole business, one intelligence",
-      subtitle: "Stop jumping between tools. KYNOVA OS connects every area and NEX understands them all.",
+      subtitle: "NEX brings your company context into one conversation and helps you coordinate the work ahead.",
       items: [
         { title: "AI that works for you", body: "NEX spots opportunities, risks and pending tasks before you have to look for them." },
         { title: "All in one", body: "CRM, marketing, finance, automation and analytics connected from day one." },
@@ -95,7 +95,7 @@ export const en: Messages = {
     },
     testimonials: {
       title: "What we aim to achieve with every client",
-      note: "Illustrative testimonials: KYNOVA OS is in its launch phase.",
+      note: "Illustrative testimonials: KYNOVA is in its launch phase.",
       items: [
         { quote: "Now I start the day knowing exactly which clients to call and why.", role: "Sales director · Real estate agency" },
         { quote: "We went from five tools to one. The team saves hours every week.", role: "Founder · Marketing agency" },
@@ -103,7 +103,7 @@ export const en: Messages = {
       ],
     },
     comparison: {
-      title: "KYNOVA OS versus the alternatives",
+      title: "KYNOVA versus the alternatives",
       subtitle: "A platform designed for SMBs that want AI and all-in-one without complexity.",
       feature: "Capability",
       rows: [
@@ -119,10 +119,10 @@ export const en: Messages = {
     },
     finalCta: {
       title: "Start running your business with AI",
-      subtitle: "Set up KYNOVA OS in minutes and let NEX show you where to grow.",
+      subtitle: "Set up your company and talk with NEX about the next step.",
     },
   },
-  footer: { tagline: "The AI operating system for business.", rights: "All rights reserved." },
+  footer: { tagline: "Your 24/7 AI agent for business.", rights: "All rights reserved." },
   pricing: {
     title: "Pricing",
     subtitle: "Premium plans for every stage of growth. Everything included, no surprises.",
@@ -130,6 +130,7 @@ export const en: Messages = {
     yearly: "Yearly",
     save: "Save 20%",
     perMonth: "per month",
+    startingAt: "From",
     billedYearly: "billed yearly",
     custom: "Custom",
     popular: "Most popular",
@@ -581,9 +582,9 @@ export const en: Messages = {
   comingSoon: {
     body: "We're building this section. It will be available very soon.",
     pages: {
-      docs: { title: "Documentation", body: "Guides, references and tutorials to get the most out of KYNOVA OS." },
+      docs: { title: "Documentation", body: "Guides, references and tutorials to get the most out of KYNOVA." },
       academy: { title: "Academy", body: "Courses and certifications to master the platform and NEX." },
-      marketplace: { title: "Marketplace", body: "Integrations, templates and extensions to extend KYNOVA OS." },
+      marketplace: { title: "Marketplace", body: "Integrations, templates and extensions to extend KYNOVA." },
       contact: { title: "Contact", body: "Soon you'll be able to talk to our sales team right here." },
     },
   },

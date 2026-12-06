@@ -15,7 +15,7 @@ const USE_CASE_ICONS = [Building2, Megaphone, Briefcase];
 
 const COMPETITORS = ["HubSpot", "Salesforce", "Zoho", "Monday"] as const;
 
-// Rows follow `landing.comparison.rows`. Columns: KYNOVA OS, then COMPETITORS. Indicative only (see disclaimer).
+// Rows follow `landing.comparison.rows`. Columns: KYNOVA, then COMPETITORS. Indicative only (see disclaimer).
 const COMPARISON: ReadonlyArray<readonly [ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue]> = [
   ["included", "plan", "plan", "plan", "plan"],
   ["included", "integrations", "integrations", "plan", "integrations"],
@@ -134,7 +134,7 @@ export function LandingSections() {
                   {comparison.feature}
                 </th>
                 <th scope="col" className="px-4 py-3 font-semibold text-ink">
-                  KYNOVA OS
+                  KYNOVA
                 </th>
                 {COMPETITORS.map((name) => (
                   <th key={name} scope="col" className="px-4 py-3 font-medium">
@@ -165,7 +165,7 @@ export function LandingSections() {
             <div key={row} className="card p-4">
               <h3 className="font-medium">{row}</h3>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-                {(["KYNOVA OS", ...COMPETITORS] as const).map((name, columnIndex) => {
+                {(["KYNOVA", ...COMPETITORS] as const).map((name, columnIndex) => {
                   const value = COMPARISON[rowIndex]?.[columnIndex] ?? "plan";
                   return (
                     <div key={name} className="min-w-0">

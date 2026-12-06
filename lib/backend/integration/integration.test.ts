@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures: a missing record must fail the test loudly */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import { coreBoundaryViolations } from "@/lib/backend-importers";
 import { describe, expect, it } from "vitest";
 import { demoAcademyOk } from "@/lib/contracts/platform/academy-demo";
 import { newAgentState, playbookById, reduceAgent, type AgentEvent, type AgentState } from "@/lib/contracts/platform/agent-center";
@@ -72,7 +73,9 @@ describe("the bridges", () => {
     expect(BRIDGES.gateway.reduce).toBe(reduceGateway);
     expect(BRIDGES.workers.reduce).toBe(reduceKoe);
     expect(BRIDGES.ai.reduce).toBe(reduceAi);
-    expect(BRIDGE_IDS).toHaveLength(14);
+    const { reducePartners } = await import("@/lib/contracts/platform/partners");
+    expect(BRIDGES.partners.reduce).toBe(reducePartners);
+    expect(BRIDGE_IDS).toHaveLength(15);
   });
 
   it("report on the modules of the platform: every module id with a reducer is bridged, and the ones left out are declared", () => {
@@ -465,8 +468,11 @@ describe("the rules of the integration in the code", () => {
 
   it("only reads the modules: it imports their reducers and types, and no module imports the Backend Core", () => {
     expect(files.length).toBeGreaterThanOrEqual(7);
-    const sources = ["app", "components", "lib", "config"].flatMap((dir) => walk(join(ROOT, dir))).filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file) && !file.replace(/\\/g, "/").includes("/lib/backend/") && !file.replace(/\\/g, "/").endsWith("lib/db/core-clients.ts") && !file.replace(/\\/g, "/").includes("/lib/ai/") && !file.replace(/\\/g, "/").includes("/lib/integrations/youtube/")); // the YouTube connection uses the core's encryption and Secrets Manager (ADR-0038)
-    expect(sources.filter((file) => /from "@\/lib\/backend/.test(readFileSync(file, "utf8")))).toEqual([]);
+    // whatever the integration takes from outside the core is a module's contract: never its screens, its data access or its internals
+    for (const file of files) for (const [, target] of strip(readFileSync(file, "utf8")).matchAll(/from "(@\/[^"]+)"/g)) expect(target, file).toMatch(/^@\/lib\/(contracts|backend)\//);
+    const sources = ["app", "components", "lib", "config"].flatMap((dir) => walk(join(ROOT, dir))).filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file));
+    // the one list of server wiring allowed to import the core (lib/backend-importers.ts); every other module stays out of it
+    expect(coreBoundaryViolations(sources.map((file) => ({ path: relative(ROOT, file).split("\\").join("/"), code: readFileSync(file, "utf8") })))).toEqual([]);
   });
 
   it("makes no network call, reads no environment, holds no key and calls no provider", () => {

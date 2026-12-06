@@ -41,7 +41,7 @@ export function OnboardingForm({ email }: { email: string | null }) {
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <Card className="w-full max-w-md space-y-6 p-6 sm:p-8">
         <div>
-          <Brand name="KYNOVA OS" />
+          <Brand name="KYNOVA" />
           <h1 className="mt-5 text-2xl font-semibold">Crea tu empresa</h1>
           <p className="mt-2 text-sm text-ink-muted">
             {email ? `Sesión iniciada como ${email}. ` : ""}Serás su propietario y podrás invitar a tu equipo después. Si ya te invitaron a una empresa, inicia sesión con el correo de la invitación.

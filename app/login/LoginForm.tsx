@@ -61,7 +61,7 @@ export function LoginForm({ configured, next }: { configured: boolean; next: str
     <main className="grid min-h-screen place-items-center px-4 py-10">
       <Card className="w-full max-w-md space-y-6 p-6 sm:p-8">
         <div>
-          <Brand name="KYNOVA OS" />
+          <Brand name="KYNOVA" />
           <h1 className="mt-5 text-2xl font-semibold">{step === "email" ? "Entra o crea tu cuenta" : "Revisa tu correo"}</h1>
           <p className="mt-2 text-sm text-ink-muted">
             {step === "email" ? "Te enviamos un código de un solo uso. No necesitas contraseña." : `Escribe el código que enviamos a ${email}.`}

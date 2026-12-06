@@ -58,8 +58,8 @@ export const zh: Messages = {
   },
   landing: {
     badge: "全新推出：NEX，你的 AI 管理团队",
-    title: "为你的企业打造的 AI 操作系统",
-    subtitle: "销售、营销、客户、财务和自动化集于一个平台，AI 分析你的业务，并每天告诉你该做什么。",
+    title: "为你的业务提供 24/7 AI 智能体",
+    subtitle: "NEX 与你对话，帮助协调销售、营销、客户、财务和自动化，让你每天都知道下一步该推进什么。",
     trust: "无需信用卡 · 几分钟完成设置 · 随时取消",
     mockup: {
       title: "概览",
@@ -69,13 +69,13 @@ export const zh: Messages = {
       nexTip: "NEX：有 3 条线索已 48 小时未联系。要我准备跟进邮件吗？",
     },
     video: {
-      title: "2 分钟了解 KYNOVA OS",
+      title: "2 分钟了解 KYNOVA",
       play: "播放视频",
       soon: "视频即将上线。",
     },
     benefits: {
       title: "整个企业，一个智能中枢",
-      subtitle: "不再在各种工具之间来回切换。KYNOVA OS 连接每个领域，NEX 理解它们全部。",
+      subtitle: "不再在各种工具之间来回切换。KYNOVA 连接每个领域，NEX 理解它们全部。",
       items: [
         { title: "为你工作的 AI", body: "NEX 会在你寻找之前发现机会、风险和待办事项。" },
         { title: "一体化", body: "CRM、营销、财务、自动化和分析从第一天起就互联互通。" },
@@ -94,7 +94,7 @@ export const zh: Messages = {
     },
     testimonials: {
       title: "我们希望为每位客户实现的价值",
-      note: "示例评价：KYNOVA OS 正处于发布阶段。",
+      note: "示例评价：KYNOVA 正处于发布阶段。",
       items: [
         { quote: "现在我每天开始工作时，都清楚该给哪些客户打电话以及原因。", role: "销售总监 · 房地产中介" },
         { quote: "我们从五个工具换成了一个，团队每周都能节省好几个小时。", role: "创始人 · 营销机构" },
@@ -102,7 +102,7 @@ export const zh: Messages = {
       ],
     },
     comparison: {
-      title: "KYNOVA OS 与其他方案对比",
+      title: "KYNOVA 与其他方案对比",
       subtitle: "专为希望以简单方式获得 AI 与一体化能力的中小企业设计。",
       feature: "能力",
       rows: ["每个模块都内置 AI 助手", "CRM、营销和财务集于一个平台", "内含房地产模块", "内置培训（学院）", "按方案全包定价"],
@@ -111,10 +111,10 @@ export const zh: Messages = {
     },
     finalCta: {
       title: "开始用 AI 管理你的企业",
-      subtitle: "几分钟即可设置 KYNOVA OS，让 NEX 告诉你在哪里增长。",
+      subtitle: "几分钟即可设置 KYNOVA，让 NEX 告诉你在哪里增长。",
     },
   },
-  footer: { tagline: "面向企业的 AI 操作系统。", rights: "保留所有权利。" },
+  footer: { tagline: "面向企业的 24/7 AI 智能体。", rights: "保留所有权利。" },
   pricing: {
     title: "价格",
     subtitle: "为每个增长阶段准备的高端方案。全部包含，没有意外费用。",
@@ -122,6 +122,7 @@ export const zh: Messages = {
     yearly: "年付",
     save: "节省 20%",
     perMonth: "每月",
+    startingAt: "起价",
     billedYearly: "按年计费",
     custom: "定制",
     popular: "最受欢迎",
@@ -560,9 +561,9 @@ export const zh: Messages = {
   comingSoon: {
     body: "我们正在建设此板块，很快就会上线。",
     pages: {
-      docs: { title: "文档", body: "帮助你充分利用 KYNOVA OS 的指南、参考和教程。" },
+      docs: { title: "文档", body: "帮助你充分利用 KYNOVA 的指南、参考和教程。" },
       academy: { title: "学院", body: "掌握平台和 NEX 的课程与认证。" },
-      marketplace: { title: "应用市场", body: "扩展 KYNOVA OS 的集成、模板和插件。" },
+      marketplace: { title: "应用市场", body: "扩展 KYNOVA 的集成、模板和插件。" },
       contact: { title: "联系我们", body: "很快你就可以在这里联系我们的销售团队。" },
     },
   },

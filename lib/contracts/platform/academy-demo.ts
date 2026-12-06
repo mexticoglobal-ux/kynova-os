@@ -66,7 +66,7 @@ export function demoAcademyState(): { state: AcademyState; errors: string[] } {
   send({ ...adminAna, at: day(1), type: "course.create", origin: "official", distribution: "internal", content: baseCourse({
     title: kynova101, summary: "Cómo trabaja KYNOVA y qué le pide NEX a una persona.", description: "El recorrido básico para su equipo: el panel, el asistente NEX y las aprobaciones.", tags: ["inicio", "nex", "aprobaciones"],
     lessons: [
-      lesson("l1", "Bienvenida a KYNOVA", "video", 10, true, { media: { source: "hosted", fileName: "bienvenida.mp4", sizeBytes: 120_000_000 }, body: "KYNOVA es un sistema operativo de negocio con inteligencia artificial. NEX es el asistente que prepara el trabajo y pide aprobación antes de enviar mensajes o mover dinero. Todo lo que sale de la plataforma pasa por una persona." }),
+      lesson("l1", "Bienvenida a KYNOVA", "video", 10, true, { media: { source: "hosted", fileName: "bienvenida.mp4", sizeBytes: 120_000_000 }, body: "KYNOVA es un agente de IA 24/7 para empresas, coordinado por NEX. NEX organiza el trabajo y pide aprobación antes de enviar mensajes o mover dinero. Todo lo que sale de la plataforma pasa por una persona." }),
       lesson("l2", "Guía de aprobaciones", "pdf", 8, true, { media: { source: "hosted", fileName: "guia-aprobaciones.pdf", sizeBytes: 2_000_000 }, body: "Una aprobación es la confirmación de una persona antes de una acción importante. Quien solicita un pago no puede aprobarlo. Las acciones de Nivel 3 siempre piden confirmación." }),
       lesson("l3", "Primeros pasos", "text", 5, false, { body: "Cree su empresa, invite a su equipo y revise el panel. Cada persona tiene un rol: propietario, administrador, miembro o lector." }),
     ],

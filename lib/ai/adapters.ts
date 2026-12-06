@@ -61,6 +61,39 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
 
 export const openaiAdapter = new ChatCompletionsAdapter({ id: "openai", label: "OpenAI", baseUrl: "https://api.openai.com/v1", tokenField: "max_completion_tokens" });
 export const openrouterAdapter = new ChatCompletionsAdapter({ id: "openrouter", label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", tokenField: "max_tokens", headers: { "x-title": "KYNOVA" } });
+
+/** Cloudflare Workers AI through the bound AI Gateway. No provider key leaves the Worker. */
+export const workersAiAdapter: ProviderAdapter = {
+  id: "workers-ai",
+  label: "Cloudflare Workers AI",
+  async complete(call) {
+    if (!call.workersAi) throw new ProviderError("notConfigured");
+    const result = await call.workersAi.run(call.model, {
+      messages: [
+        { role: "system", content: call.prompt.system },
+        { role: "user", content: call.prompt.user },
+      ],
+      max_tokens: call.maxOutputTokens,
+      stream: false,
+    }, {
+      gateway: { id: call.gatewayId ?? "default", skipCache: true, collectLog: false },
+    });
+    const answer = text(at(result, "response"));
+    if (answer === "") throw new ProviderError("parse");
+    const usage = at(result, "usage");
+    return {
+      text: answer,
+      usage: usageOf(at(usage, "prompt_tokens"), at(usage, "completion_tokens")),
+      finishReason: null,
+    };
+  },
+  async *stream(call) {
+    const result = await this.complete(call);
+    if (result.text) yield { type: "delta", text: result.text };
+    if (result.usage) yield { type: "usage", ...result.usage };
+    yield { type: "done" };
+  },
+};
 // prepared, not connected (providers.ts):
 export const grokAdapter = new ChatCompletionsAdapter({ id: "grok", label: "Grok", baseUrl: "https://api.x.ai/v1", tokenField: "max_tokens" });
 export const deepseekAdapter = new ChatCompletionsAdapter({ id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", tokenField: "max_tokens" });

@@ -13,9 +13,9 @@ describe("design system page", () => {
       </Providers>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "KYNOVA Design System V3" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "NOVA Light" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ivory Champagne" }));
     expect(document.documentElement.dataset.theme).toBe("nova-light");
-    fireEvent.click(screen.getByRole("button", { name: "NOVA Dark" }));
+    fireEvent.click(screen.getByRole("button", { name: "Obsidian Gold" }));
     expect(document.documentElement.dataset.theme).toBe("nova-dark");
     expect(window.localStorage.length).toBe(0);
   });
