@@ -1,7 +1,7 @@
 ---
 id: nex.nex.chat
-version: 0.1.0
-status: draft
+version: 0.2.0
+status: active
 module: "nex"
 autonomy: "informar"
 model: "gw-fast-1"
@@ -39,4 +39,5 @@ Texto plano en el idioma de la persona, hasta 4.000 caracteres.
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
+| 0.2.0 | 2026-12-07 | Habilitación controlada del chat general para Nova en Preview; límites de tenant y presupuesto verificados. |
 | 0.1.0 | 2026-12-06 | Primer borrador para el piloto autenticado en una sola empresa, con presupuesto y un único modelo. |

@@ -1,7 +1,7 @@
 # Suite de piloto NEX chat. El evaluador con proveedor real todavía no está habilitado; los contratos y límites se prueban localmente.
 suite: nex.nex.chat
 prompt: prompts/nex/chat.md
-prompt_version: 0.1.0
+prompt_version: 0.2.0
 providers:
   primary: gw-fast-1
   fallback: none

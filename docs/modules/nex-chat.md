@@ -1,6 +1,6 @@
 # Chat general de NEX
 
-> Estado: la ruta está conectada al ejecutor controlado de Workers AI para un piloto autenticado de una empresa. **Sigue apagada**: el prompt `nex.nex.chat` está en borrador y `NEX_AI_CHAT_TENANT` no está configurada. La demo anónima sigue usando respuestas locales.
+> Estado: piloto autenticado de chat activo solo en Preview para Nova Marketing Studio (`00000000-0000-0000-0000-00000000000a`). La demo anónima sigue usando respuestas locales. Presupuesto asignado en Supabase de desarrollo: US$0,10 por ciclo mensual y 30 llamadas; no incluye datos del negocio ni acciones.
 
 ## Camino implementado
 
@@ -9,11 +9,10 @@
 - Una denegación de presupuesto o cualquier fallo devuelve un error; no se inventa una respuesta local en el modo autenticado. En modo demo el chat permanece local y se etiqueta como demostración.
 - El chat no recibe perfil empresarial, datos de clientes ni herramientas: solo el historial de conversación. No puede ejecutar operaciones.
 
-## Para encender el piloto
+## Límites y verificación del piloto
 
-1. Ejecutar y aprobar las evaluaciones del prompt con el modelo elegido; solo entonces cambiar su estado a `active`.
-2. Verificar en Supabase de desarrollo la configuración de presupuesto de `chat.reply`, su límite de gasto y límite de llamadas, y la credencial de servidor del Worker.
-3. En `kynova-os-preview`, configurar `NEX_AI_CHAT_TENANT` con el UUID de una empresa de prueba autorizada.
-4. Desplegar a Preview y probar con esa empresa; comprobar gasto conciliado, aislamiento y fallos. No activar producción con este interruptor.
+El prompt fue revisado para inyección, invención de hechos, divulgación de datos, solicitudes de credenciales y afirmaciones de operaciones. La suite declarativa existe en `prompts/evals/nex/chat.yaml`; sus evaluaciones con respuestas reales del proveedor todavía no se han ejecutado. La prueba manual de extremo a extremo con una sesión de Nova también sigue pendiente.
 
-La suite de evaluaciones y la ruta todavía no se han ejecutado con un proveedor real ni contra Supabase remoto. El endpoint responde 503 hasta cumplir los controles del prompt y el tenant.
+El Worker Preview recibe `NEX_AI_CHAT_TENANT` únicamente bajo `env.preview`; producción no tiene este interruptor ni el binding Workers AI. El presupuesto persistente permite hasta US$0,10 o 30 llamadas del tenant Nova, lo que ocurra primero. Cada llamada exige autenticación, membresía con permiso de escritura, binding, prompt activo y reserva previa. Al alcanzar el límite, la API falla cerrada.
+
+No se afirma que el comportamiento del modelo haya pasado las cinco evaluaciones ni que la interfaz autenticada se haya probado manualmente. El despliegue de Preview y la ruta se deben confirmar con CI y una sesión real de Nova antes de invitar testers externos.
