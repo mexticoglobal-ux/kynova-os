@@ -70,7 +70,7 @@ export const ja: Messages = {
       nexTip: "NEX：3 件のリードに 48 時間連絡がありません。フォローアップを準備しますか？",
     },
     video: {
-      title: "2 分でわかる KYNOVA",
+      title: "KYNOVAを知る",
       play: "動画を再生",
       soon: "動画はまもなく公開予定です。",
     },

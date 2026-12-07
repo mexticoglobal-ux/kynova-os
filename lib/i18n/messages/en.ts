@@ -70,7 +70,7 @@ export const en: Messages = {
       nexTip: "NEX: 3 leads haven't been contacted in 48 h. Shall I draft the follow-ups?",
     },
     video: {
-      title: "Discover KYNOVA in 2 minutes",
+      title: "Discover KYNOVA",
       play: "Play video",
       soon: "The video will be available very soon.",
     },

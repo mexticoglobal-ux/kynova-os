@@ -69,7 +69,7 @@ function VideoPlaceholder() {
   return (
     <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <h2 className="text-center text-2xl font-semibold sm:text-3xl">{m.landing.video.title}</h2>
-      <div className="card relative mt-8 aspect-video overflow-hidden bg-surface">
+      <div className="card relative mt-8 aspect-video overflow-hidden bg-black">
         <video
           className="absolute inset-0 h-full w-full object-contain"
           controls
@@ -77,7 +77,7 @@ function VideoPlaceholder() {
           preload="metadata"
           aria-label={m.landing.video.title}
         >
-          <source src="/videos/WhatsApp%20Video%202026-12-02%20at%209.30.21%20PM.mp4" type="video/mp4" />
+          <source src="/videos/kynova-demo.mp4" type="video/mp4" />
           {m.landing.video.play}
         </video>
       </div>

@@ -69,7 +69,7 @@ export const es = {
       nexTip: "NEX: 3 leads llevan 48 h sin contacto. ¿Preparo los seguimientos?",
     },
     video: {
-      title: "Descubre KYNOVA en 2 minutos",
+      title: "Descubre KYNOVA",
       play: "Reproducir vídeo",
       soon: "El vídeo estará disponible muy pronto.",
     },

@@ -69,7 +69,7 @@ export const zh: Messages = {
       nexTip: "NEX：有 3 条线索已 48 小时未联系。要我准备跟进邮件吗？",
     },
     video: {
-      title: "2 分钟了解 KYNOVA",
+      title: "了解 KYNOVA",
       play: "播放视频",
       soon: "视频即将上线。",
     },
