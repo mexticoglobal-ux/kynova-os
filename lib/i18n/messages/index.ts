@@ -1,7 +1,9 @@
 import type { Locale } from "../config";
 import { es, type Messages } from "./es";
 
+
 export type { Messages };
+
 
 // Spanish ships with the page; every other locale is code-split and loaded on demand.
 const loaders: Record<Exclude<Locale, "es">, () => Promise<Messages>> = {
@@ -14,8 +16,20 @@ const loaders: Record<Exclude<Locale, "es">, () => Promise<Messages>> = {
   zh: () => import("./zh").then((mod) => mod.zh),
 };
 
+
 export const defaultMessages: Messages = es;
 
-export function loadMessages(locale: Locale): Promise<Messages> {
-  return locale === "es" ? Promise.resolve(es) : loaders[locale]();
+
+export async function loadMessages(locale: Locale): Promise<Messages> {
+  const messages: Messages = locale === "es" ? es : await loaders[locale]();
+  const normalized: Messages = { ...messages };
+
+  // Public pages replaced the legacy placeholder block. Keep older dictionaries compatible.
+  delete normalized.comingSoon;
+  if (!normalized.publicPages) {
+    const { en } = await import("./en");
+    normalized.publicPages = en.publicPages;
+  }
+
+  return normalized;
 }
