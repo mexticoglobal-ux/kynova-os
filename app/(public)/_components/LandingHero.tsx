@@ -69,7 +69,7 @@ function VideoPlaceholder() {
   return (
     <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <h2 className="text-center text-2xl font-semibold sm:text-3xl">{m.landing.video.title}</h2>
-      <div className="card relative mt-8 aspect-video overflow-hidden bg-black">
+      <div className="card relative mt-8 aspect-video overflow-hidden bg-surface">
         <video
           className="absolute inset-0 h-full w-full object-contain"
           controls

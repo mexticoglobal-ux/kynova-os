@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { chatActivatedFor, createNexChatCall, NEX_CHAT_AI } from "./nex-chat";
+import { loadPrompt } from "./prompts";
 
 const TENANT = "10000000-0000-4000-8000-000000000001";
 const USER = "20000000-0000-4000-8000-000000000002";
@@ -11,7 +12,7 @@ describe("NEX chat AI pilot", () => {
     expect(chatActivatedFor({}, TENANT)).toBe(false);
   });
 
-  it("keeps the provider configuration on the registered model and does not serve the unevaluated draft", () => {
+  it("uses only the active approved prompt with the registered model", () => {
     const reserve = vi.fn().mockResolvedValue(true);
     const settle = vi.fn().mockResolvedValue(null);
     const release = vi.fn().mockResolvedValue(true);
@@ -26,7 +27,10 @@ describe("NEX chat AI pilot", () => {
       executor: { workersAi: { run }, gatewayId: "default" },
     });
     expect(NEX_CHAT_AI).toMatchObject({ purposeId: "chat.reply", model: "gw-fast-1", outputCap: 700 });
-    expect(call).toBeNull();
+    const prompt = loadPrompt(NEX_CHAT_AI.promptId);
+    expect(prompt?.status).toBe("active");
+    expect(call?.prompt.system).toBe(prompt?.instructions);
+    expect(call?.prompt.user).toContain("Mi empresa está empezando");
     expect(run).not.toHaveBeenCalled();
   });
 });
