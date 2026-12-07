@@ -77,7 +77,7 @@ function VideoPlaceholder() {
           preload="metadata"
           aria-label={m.landing.video.title}
         >
-          <source src="/videos/kynova-demo.mp4" type="video/mp4" />
+          <source src="/videos/WhatsApp%20Video%202026-12-02%20at%209.30.21%20PM.mp4" type="video/mp4" />
           {m.landing.video.play}
         </video>
       </div>
