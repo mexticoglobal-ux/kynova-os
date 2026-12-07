@@ -7,7 +7,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import type { Messages } from "@/lib/i18n/messages";
-import { en } from "@/lib/i18n/messages/en";
+import { es } from "@/lib/i18n/messages/es";
 
 type PublicPageKey = keyof NonNullable<Messages["publicPages"]>;
 
@@ -20,7 +20,7 @@ const ICONS: Record<PublicPageKey, LucideIcon> = {
 
 export function PublicShowcasePage({ page }: { page: PublicPageKey }) {
   const { m } = useI18n();
-  const copy = (m.publicPages ?? en.publicPages!)[page];
+  const copy = (m.publicPages ?? es.publicPages)[page];
   const Icon = ICONS[page];
 
   return (

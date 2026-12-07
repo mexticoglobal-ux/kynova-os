@@ -723,4 +723,12 @@ export const es = {
   },
 };
 
-export type Messages = Omit<typeof es, "publicPages"> & { publicPages?: typeof es.publicPages };
+type LegacyComingSoonCopy = {
+  body: string;
+  pages: Record<"docs" | "academy" | "marketplace" | "contact", { title: string; body: string }>;
+};
+
+export type Messages = Omit<typeof es, "publicPages"> & {
+  publicPages?: typeof es.publicPages;
+  comingSoon?: LegacyComingSoonCopy;
+};
