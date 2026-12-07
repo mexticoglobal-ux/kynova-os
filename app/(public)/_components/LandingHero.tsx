@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { m as motion } from "framer-motion";
-import { ArrowRight, Bot, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Sparkles } from "lucide-react";
 import { site } from "@/config/site";
 import { formatDelta, formatValue } from "@/lib/i18n/format";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -67,25 +66,20 @@ function ProductMockup() {
 
 function VideoPlaceholder() {
   const { m } = useI18n();
-  const [requested, setRequested] = useState(false);
   return (
     <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <h2 className="text-center text-2xl font-semibold sm:text-3xl">{m.landing.video.title}</h2>
-      <div className="card relative mt-8 aspect-video overflow-hidden">
-        <div aria-hidden className="glow absolute inset-0" />
-        <button
-          type="button"
-          onClick={() => setRequested(true)}
-          className="group absolute inset-0 grid place-items-center focus-visible:outline-none"
+      <div className="card relative mt-8 aspect-video overflow-hidden bg-black">
+        <video
+          className="absolute inset-0 h-full w-full object-contain"
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={m.landing.video.title}
         >
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-raised-strong backdrop-blur transition group-hover:scale-105 group-hover:bg-raised-strong group-focus-visible:ring-2 group-focus-visible:ring-primary sm:h-20 sm:w-20">
-            <Play aria-hidden className="ml-1 h-7 w-7" />
-          </span>
-          <span className="sr-only">{m.landing.video.play}</span>
-        </button>
-        <p role="status" className="absolute inset-x-0 bottom-4 text-center text-sm text-ink-soft">
-          {requested ? m.landing.video.soon : ""}
-        </p>
+          <source src="/videos/kynova-demo.mp4" type="video/mp4" />
+          {m.landing.video.play}
+        </video>
       </div>
     </section>
   );
