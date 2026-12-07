@@ -650,13 +650,71 @@ export const es = {
       actions: ["Invitar usuario", "Gestionar plan", "Exportar"],
     },
   },
-  comingSoon: {
-    body: "Estamos construyendo esta sección. Muy pronto estará disponible.",
-    pages: {
-      docs: { title: "Documentación", body: "Guías, referencias y tutoriales para sacar el máximo partido a KYNOVA." },
-      academy: { title: "Academy", body: "Cursos y certificaciones para dominar la plataforma y NEX." },
-      marketplace: { title: "Marketplace", body: "Integraciones, plantillas y extensiones para ampliar KYNOVA." },
-      contact: { title: "Contacto", body: "Muy pronto podrás hablar con nuestro equipo comercial desde aquí." },
+  publicPages: {
+    docs: {
+      title: "Guías para poner NEX a trabajar",
+      eyebrow: "Centro de ayuda KYNOVA",
+      subtitle: "Empieza con lo esencial: configura tu empresa, organiza clientes y conversa con NEX con el contexto de tu negocio.",
+      sectionTitle: "Una ruta clara para empezar",
+      demoLabel: "Guías iniciales",
+      cards: [
+        { title: "1. Configura tu empresa", body: "Define el nombre, sector, moneda, idioma, objetivos y horarios para que NEX entienda cómo opera tu negocio." },
+        { title: "2. Organiza clientes y equipo", body: "Registra tus clientes, asigna responsables y conserva el contexto de cada relación en un solo lugar." },
+        { title: "3. Pide ayuda a NEX", body: "Pregunta por prioridades, ventas o tareas. Revisa cada recomendación y confirma las acciones antes de ejecutarlas." },
+        { title: "4. Conecta herramientas", body: "Revisa las integraciones disponibles y configura cada conexión cuando tu empresa esté lista." },
+        { title: "5. Revisa tu plan", body: "Compara capacidades y límites antes de activar funciones para tu operación." },
+        { title: "Privacidad y control", body: "Los datos de cada empresa deben mantenerse aislados. Las acciones sensibles requieren revisión y autorización." },
+      ],
+      noteTitle: "¿Necesitas una guía para tu caso?",
+      noteBody: "Escríbenos y cuéntanos qué quieres configurar. El equipo te ayudará a encontrar el siguiente paso.",
+    },
+    academy: {
+      title: "Aprende a dirigir tu negocio con NEX",
+      eyebrow: "KYNOVA Academy",
+      subtitle: "Rutas prácticas para configurar KYNOVA, organizar la operación y sacar provecho de un agente de IA que te acompaña 24/7.",
+      sectionTitle: "Rutas de aprendizaje",
+      demoLabel: "Contenido de muestra",
+      cards: [
+        { title: "Primeros pasos con KYNOVA", body: "Configura tu empresa, define objetivos y conoce el espacio de trabajo de NEX." },
+        { title: "Clientes y seguimiento", body: "Organiza prospectos, registra conversaciones y detecta los seguimientos pendientes." },
+        { title: "Marketing con dirección", body: "Prepara campañas con contexto, revisa propuestas y conecta cada actividad con tus objetivos." },
+        { title: "Finanzas para decidir", body: "Aprende a leer ingresos, gastos y métricas operativas en el panel de tu empresa." },
+        { title: "Automatización responsable", body: "Diseña flujos con reglas claras, registros y controles para acciones importantes." },
+        { title: "NEX como copiloto", body: "Formula consultas, revisa análisis y decide qué sugerencias aplicar a tu negocio." },
+      ],
+      noteTitle: "Así funciona esta vista previa",
+      noteBody: "Los títulos y rutas muestran la experiencia de Academy. Las lecciones, evaluaciones y certificados interactivos todavía no están habilitados en esta vista pública.",
+    },
+    marketplace: {
+      title: "Amplía KYNOVA con herramientas para tu empresa",
+      eyebrow: "Marketplace KYNOVA",
+      subtitle: "Explora ejemplos de plantillas y conexiones que ayudan a NEX a coordinar mejor la operación de cada negocio.",
+      sectionTitle: "Catálogo de ejemplo",
+      demoLabel: "Integraciones ilustrativas",
+      cards: [
+        { title: "Plantilla de seguimiento comercial", body: "Una estructura para registrar prospectos, próxima acción, responsable y fecha de seguimiento." },
+        { title: "Automatización de bienvenida", body: "Un flujo de ejemplo para recibir nuevos contactos y asignar la tarea al equipo correcto." },
+        { title: "Panel de rendimiento", body: "Indicadores de actividad, conversión y resultados para revisar con NEX." },
+        { title: "Conexión de pagos", body: "Prepara la configuración de un proveedor de pagos y consulta el estado antes de activarlo." },
+        { title: "Asistente de contenido", body: "Organiza ideas, borradores y aprobaciones para campañas de marketing." },
+        { title: "Integración de mensajería", body: "Centraliza conversaciones compatibles y define permisos y controles de respuesta." },
+      ],
+      noteTitle: "Transparencia del catálogo",
+      noteBody: "Esta página muestra ejemplos para la demostración. No instala aplicaciones ni activa integraciones reales; disponibilidad, permisos y costos se confirman antes de conectar un proveedor.",
+    },
+    contact: {
+      title: "Conversemos sobre lo que tu empresa necesita",
+      eyebrow: "Contacto KYNOVA",
+      subtitle: "Cuéntanos qué quieres mejorar. Podemos orientarte sobre configuración, planes y el siguiente paso para probar KYNOVA.",
+      sectionTitle: "¿En qué te podemos orientar?",
+      demoLabel: "Atención comercial",
+      cards: [
+        { title: "Conocer KYNOVA", body: "Solicita una demostración guiada de NEX y las áreas que más te interesan." },
+        { title: "Elegir un plan", body: "Revisamos el tamaño de tu equipo, tus objetivos y las capacidades adecuadas." },
+        { title: "Preparar una integración", body: "Cuéntanos qué herramientas usa tu negocio para revisar opciones y requisitos." },
+      ],
+      noteTitle: "Escríbenos directamente",
+      noteBody: "Incluye el nombre de tu empresa, el país y qué quieres resolver para que podamos orientarte mejor.",
     },
   },
   notFound: {
@@ -665,4 +723,4 @@ export const es = {
   },
 };
 
-export type Messages = typeof es;
+export type Messages = Omit<typeof es, "publicPages"> & { publicPages?: typeof es.publicPages };
