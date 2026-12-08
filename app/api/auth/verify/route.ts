@@ -2,7 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { parseSpikeOtp } from "@/lib/contracts/supabase-spike";
 import { logAuthFailure } from "@/lib/db/supabase-auth-diagnostics";
 import { createSupabaseSpikeRouteClient } from "@/lib/db/supabase-spike-route";
-import { getSupabaseSpikeConfig, SPIKE_EMAIL_COOKIE, spikeEmailCookieOptions } from "@/lib/db/supabase-spike";
+import {
+  AUTH_NEXT_COOKIE,
+  getSupabaseSpikeConfig,
+  SPIKE_EMAIL_COOKIE,
+  spikeEmailCookieOptions,
+} from "@/lib/db/supabase-spike";
 import { hasSameOrigin, isWithinBodyLimit, noStore } from "@/lib/db/supabase-spike-http";
 import { asText, fail, readBody } from "@/lib/api/handler";
 
@@ -33,5 +38,6 @@ export async function POST(request: NextRequest) {
     return fail("unavailable", 503);
   }
   response.cookies.set(SPIKE_EMAIL_COOKIE, "", spikeEmailCookieOptions(0));
+  response.cookies.set(AUTH_NEXT_COOKIE, "", spikeEmailCookieOptions(0));
   return response;
 }

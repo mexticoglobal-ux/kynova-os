@@ -5,6 +5,7 @@ import { getSupabaseSpikeConfig } from "./supabase-spike-config";
 
 export { getSupabaseSpikeConfig } from "./supabase-spike-config";
 export const SPIKE_EMAIL_COOKIE = "kynova_spike_email_v2";
+export const AUTH_NEXT_COOKIE = "kynova_auth_next_v1";
 export const SPIKE_EMAIL_COOKIE_PATH = "/";
 
 // One definition for setting and clearing the temporary email cookie: a cookie is only removed

@@ -16,22 +16,36 @@ const MESSAGES: Record<string, string> = {
   send_failed: "No pudimos enviar el código. Inténtalo de nuevo en un momento.",
   unavailable: "No pudimos conectar con el servidor. Inténtalo de nuevo.",
   code_required: "Pide primero el código a tu correo.",
+  auth_link:
+    "El enlace ya venció o se abrió en otro navegador. Solicita uno nuevo desde este mismo navegador.",
 };
 
 // Sign in or create the account with a one-time code sent to the email: no passwords to remember or leak.
-export function LoginForm({ configured, next }: { configured: boolean; next: string | null }) {
+export function LoginForm({
+  configured,
+  next,
+  authLinkError = false,
+}: {
+  configured: boolean;
+  next: string | null;
+  authLinkError?: boolean;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(authLinkError ? MESSAGES.auth_link : null);
 
   async function post(path: string, body: Record<string, string>) {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
       if (response.ok) return true;
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       setError(MESSAGES[data.error ?? ""] ?? MESSAGES.unavailable);
@@ -46,7 +60,8 @@ export function LoginForm({ configured, next }: { configured: boolean; next: str
 
   async function sendCode(event: React.FormEvent) {
     event.preventDefault();
-    if (await post("/api/auth/request", { email: email.trim() })) setStep("code");
+    if (await post("/api/auth/request", { email: email.trim(), next: safeNext(next) }))
+      setStep("code");
   }
 
   async function verify(event: React.FormEvent) {
@@ -62,16 +77,24 @@ export function LoginForm({ configured, next }: { configured: boolean; next: str
       <Card className="w-full max-w-md space-y-6 p-6 sm:p-8">
         <div>
           <Brand name="KYNOVA" />
-          <h1 className="mt-5 text-2xl font-semibold">{step === "email" ? "Entra o crea tu cuenta" : "Revisa tu correo"}</h1>
+          <h1 className="mt-5 text-2xl font-semibold">
+            {step === "email" ? "Entra o crea tu cuenta" : "Revisa tu correo"}
+          </h1>
           <p className="mt-2 text-sm text-ink-muted">
-            {step === "email" ? "Te enviamos un código de un solo uso. No necesitas contraseña." : `Escribe el código que enviamos a ${email}.`}
+            {step === "email"
+              ? "Te enviaremos un enlace de acceso o un código de un solo uso. No necesitas contraseña."
+              : "Abre el enlace en este mismo navegador o escribe aquí el código, si aparece en tu correo."}
           </p>
         </div>
 
         {!configured ? (
           <div className="space-y-4">
-            <p role="status" className="rounded-xl border border-line bg-shade p-3 text-sm text-ink-soft">
-              Este entorno no tiene base de datos conectada: la aplicación funciona en modo demostración, sin guardar nada.
+            <p
+              role="status"
+              className="rounded-xl border border-line bg-shade p-3 text-sm text-ink-soft"
+            >
+              Este entorno no tiene base de datos conectada: la aplicación funciona en modo
+              demostración, sin guardar nada.
             </p>
             <Link href="/dashboard" className={buttonClass("primary", "md", "w-full")}>
               Abrir la demostración
@@ -84,11 +107,20 @@ export function LoginForm({ configured, next }: { configured: boolean; next: str
               <label htmlFor="login-email" className={LABEL}>
                 Correo electrónico
               </label>
-              <input id="login-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="field min-h-12 text-base" />
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="field min-h-12 text-base"
+              />
             </div>
             <Button type="submit" variant="primary" disabled={busy} className="w-full">
               <Mail aria-hidden className="h-4 w-4" />
-              {busy ? "Enviando…" : "Enviarme el código"}
+              {busy ? "Enviando…" : "Enviarme acceso"}
             </Button>
           </form>
         ) : (
@@ -113,7 +145,15 @@ export function LoginForm({ configured, next }: { configured: boolean; next: str
               <KeyRound aria-hidden className="h-4 w-4" />
               {busy ? "Verificando…" : "Entrar"}
             </Button>
-            <button type="button" onClick={() => { setStep("email"); setCode(""); setError(null); }} className="w-full text-sm text-ink-muted underline-offset-2 hover:underline">
+            <button
+              type="button"
+              onClick={() => {
+                setStep("email");
+                setCode("");
+                setError(null);
+              }}
+              className="w-full text-sm text-ink-muted underline-offset-2 hover:underline"
+            >
               Usar otro correo
             </button>
           </form>
