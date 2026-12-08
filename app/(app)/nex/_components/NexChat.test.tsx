@@ -5,9 +5,9 @@ import { SessionProvider } from "@/components/session/SessionProvider";
 import { es } from "@/lib/i18n/messages/es";
 import { NexChat } from "./NexChat";
 
-const { askNex, apiFetch } = vi.hoisted(() => ({ askNex: vi.fn(), apiFetch: vi.fn() }));
+const { askNex, apiFetch, errorMessage } = vi.hoisted(() => ({ askNex: vi.fn(), apiFetch: vi.fn(), errorMessage: vi.fn((code: string) => `api-error:${code}`) }));
 vi.mock("@/lib/nex", () => ({ askNex }));
-vi.mock("@/lib/api/client", () => ({ apiFetch }));
+vi.mock("@/lib/api/client", () => ({ apiFetch, errorMessage }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() }) }));
 
 const scrollIntoView = vi.fn();
@@ -31,6 +31,7 @@ function sendPrompt(prompt: string) {
 beforeEach(() => {
   askNex.mockReset();
   apiFetch.mockReset();
+  errorMessage.mockClear();
   scrollIntoView.mockReset();
   window.localStorage.clear();
   // jsdom implements neither scrollIntoView nor matchMedia.
@@ -110,5 +111,29 @@ describe("NexChat", () => {
     expect(chatCalls()).toHaveLength(1);
     expect(firstBody.requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.queryByText(es.nex.simulatedReply)).not.toBeInTheDocument();
+  });
+
+  it("shows the real API failure reason for a signed-in tenant and keeps the prompt retryable", async () => {
+    let resolveConversations!: (result: { ok: true; data: { conversations: [] } }) => void;
+    const conversationsPending = new Promise<{ ok: true; data: { conversations: [] } }>((resolve) => { resolveConversations = resolve; });
+    apiFetch.mockImplementation((path: string) => {
+      if (path === "/api/v1/nex/chat") return Promise.resolve({ ok: false, error: "not_configured", status: 503 });
+      if (path.startsWith("/api/v1/conversations?")) return conversationsPending;
+      if (path === "/api/v1/conversations") return Promise.resolve({ ok: true, data: { id: "50000000-0000-4000-8000-000000000005" } });
+      return Promise.resolve({ ok: true, data: {} });
+    });
+    renderChat(true);
+
+    sendPrompt("Ayúdame a ordenar mi negocio");
+
+    await waitFor(() => expect(apiFetch.mock.calls.some(([path]) => path === "/api/v1/nex/chat")).toBe(true));
+    await waitFor(() => expect(errorMessage).toHaveBeenCalledWith("not_configured"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("api-error:not_configured");
+    expect(screen.getByLabelText(es.nex.placeholder)).toHaveValue("Ayúdame a ordenar mi negocio");
+    expect(askNex).not.toHaveBeenCalled();
+
+    resolveConversations({ ok: true, data: { conversations: [] } });
+    expect((await screen.findAllByText("Ayúdame a ordenar mi negocio")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("alert")).toHaveTextContent("api-error:not_configured");
   });
 });

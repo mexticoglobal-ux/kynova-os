@@ -26,6 +26,11 @@ const MESSAGES: Record<string, string> = {
   invalid: "Revisa los datos e inténtalo de nuevo.",
   invalid_request: "Revisa los datos e inténtalo de nuevo.",
   limit: "Llegaste a un límite. Inténtalo más tarde.",
+  not_configured: "El chat real de NEX todavía no está habilitado para esta empresa o entorno.",
+  input_too_large: "La conversación supera el tamaño permitido. Inicia una conversación nueva.",
+  budget_unavailable: "El límite de prueba de NEX no está disponible o ya se agotó.",
+  ai_unavailable: "El modelo de NEX no respondió. Inténtalo de nuevo en unos momentos.",
+  invalid_ai_response: "NEX recibió una respuesta que no pudo mostrar. Inténtalo de nuevo.",
   unavailable: "No pudimos conectar con el servidor. Inténtalo de nuevo.",
 };
 

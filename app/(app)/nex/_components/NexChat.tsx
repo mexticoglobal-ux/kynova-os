@@ -15,7 +15,7 @@ import { useConversations } from "./useConversations";
 import { buttonClass } from "@/components/ui/Button";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { useSession } from "@/components/session/SessionProvider";
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, errorMessage } from "@/lib/api/client";
 import { nexChatRequestId } from "@/lib/contracts/nex-chat";
 
 const QUICK_ACTION_ICONS = [Mail, Megaphone, Receipt, Building2];
@@ -33,6 +33,7 @@ export function NexChat() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [failureMessage, setFailureMessage] = useState<string | null>(null);
   const [assessing, setAssessing] = useState(false);
   const [firstWork, setFirstWork] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -58,7 +59,9 @@ export function NexChat() {
     if (!alreadyPending) appendMessage(conversationId, userMessage, trimmed.slice(0, 48));
     setText("");
     setFailed(false);
+    setFailureMessage(null);
     setBusy(true);
+    let backendFailureMessage: string | null = null;
     try {
       let reply: string;
       if (session.mode === "backend") {
@@ -70,7 +73,10 @@ export function NexChat() {
             messages: history.slice(-12),
           },
         });
-        if (!result.ok) throw new Error(result.error);
+        if (!result.ok) {
+          backendFailureMessage = errorMessage(result.error);
+          throw new Error(result.error);
+        }
         reply = result.data.reply;
       } else {
         // Anonymous/local demo remains deterministic and never calls an external model.
@@ -80,6 +86,7 @@ export function NexChat() {
     } catch {
       // No invented answer: show an error and give the prompt back so the user can retry.
       setFailed(true);
+      setFailureMessage(backendFailureMessage);
       setText(trimmed);
     } finally {
       setBusy(false);
@@ -268,7 +275,7 @@ export function NexChat() {
               </AnimatePresence>
               {failed && (
                 <p role="alert" className="max-w-[85%] rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger-soft">
-                  {m.nex.error}
+                  {failureMessage ?? m.nex.error}
                 </p>
               )}
             </div>

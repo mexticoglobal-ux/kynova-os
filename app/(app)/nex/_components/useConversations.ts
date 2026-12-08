@@ -61,7 +61,13 @@ export function useConversations() {
     void apiFetch<{ conversations: ConversationDto[] }>(`/api/v1/conversations?tenantId=${tenantId}&kind=assistant`).then((result) => {
       if (!result.ok) return setSyncError(true);
       result.data.conversations.forEach((dto) => remoteIds.current.add(dto.id));
-      setConversations(result.data.conversations.map((dto) => ({ id: dto.id, title: dto.title ?? "", messages: [], updatedAt: new Date(dto.lastMessageAt).getTime(), loaded: false })));
+      const remote = result.data.conversations.map((dto) => ({ id: dto.id, title: dto.title ?? "", messages: [], updatedAt: new Date(dto.lastMessageAt).getTime(), loaded: false }));
+      setConversations((current) => {
+        // A user may start chatting before this first history request finishes. Keep those local
+        // turns visible; the server list only contains conversations that already existed remotely.
+        const localOnly = current.filter((conversation) => !remoteIds.current.has(conversation.id));
+        return [...localOnly, ...remote];
+      });
       // Drafts saved before the two kinds had their own title: read them so the history can tell which is which.
       result.data.conversations
         .filter((dto) => LEGACY_DRAFT_TITLES.includes(dto.title ?? ""))
