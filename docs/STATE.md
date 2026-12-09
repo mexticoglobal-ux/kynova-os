@@ -261,4 +261,4 @@ Hallazgos aceptados de `/code-review` (`ed96ca0`), no son deuda:
 - **Publicado directamente en `kynova-os-preview`:** build del commit `b5d94b5` más la corrección de `NEX_WHATSAPP_SENDER_ENABLED=false`. Worker version `149aa71a-ee33-42c5-b8d0-333a2e42b7b3`.
 - **Correcciones NEX:** conservar conversaciones locales creadas mientras carga el historial remoto y explicar al usuario errores conocidos de API sin borrar el mensaje que puede reintentar.
 - **Verificación:** build de OpenNext terminó; `GET /` devolvió 200; `/nex/chat` pasó por la redirección de autenticación (307) y devolvió 200 al seguirla. WhatsApp queda apagado; no se envió ningún mensaje.
-- **Pendiente:** el cambio desplegado no se ha sincronizado a GitHub desde este entorno. El recorrido real de chat después de iniciar sesión todavía requiere validación con la cuenta de Jeffrey.
+- **Sincronizado con GitHub:** `f22bc6b` en `feat/creator-studio-guided` incluye la bandera apagada de WhatsApp y esta actualización del estado. El recorrido real de chat después de iniciar sesión todavía requiere validación con la cuenta de Jeffrey.
