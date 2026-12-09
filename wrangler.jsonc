@@ -28,7 +28,7 @@
         "PAYPAL_ENVIRONMENT": "sandbox",
         "KYNOVA_MEMBERSHIP_PROVIDERS": "paypal",
         "KYNOVA_PUBLIC_BASE_URL": "https://kynova-os-preview.novamarketingstudiocr.workers.dev",
-        "NEX_WHATSAPP_SENDER_ENABLED": "true",
+        "NEX_WHATSAPP_SENDER_ENABLED": "false",
       },
       "triggers": { "crons": ["* * * * *"] },
       "queues": {

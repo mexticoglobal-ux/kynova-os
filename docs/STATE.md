@@ -255,3 +255,10 @@ Hallazgos aceptados de `/code-review` (`ed96ca0`), no son deuda:
 - **Publicado:** el commit `b8a28b0` incluye el callback de autenticación que fija el retorno al mismo origen permitido de Preview y preserva `/nex`. GitHub terminó en verde los chequeos y Deploy Preview; la URL pública responde.
 - **Piloto NEX comprobado en desarrollo:** el tenant `Nova Marketing Studio` tiene `chat.reply` limitado a US$0,10 y 30 llamadas en el periodo actual; el contador consultado está en cero. El Worker de Preview configura el switch de tenant y el binding de Workers AI.
 - **Pendiente inmediato:** Jeffrey prueba el enlace nuevo de inicio de sesión; después enviar un primer mensaje a NEX y confirmar respuesta y consumo. Aún no afirmar inferencia real ni acceso completo hasta observar ese recorrido. Cada intento real consume el presupuesto del piloto.
+
+## Actualización 2026-12-08 — corrección de NEX publicada en Preview
+
+- **Publicado directamente en `kynova-os-preview`:** build del commit `b5d94b5` más la corrección de `NEX_WHATSAPP_SENDER_ENABLED=false`. Worker version `149aa71a-ee33-42c5-b8d0-333a2e42b7b3`.
+- **Correcciones NEX:** conservar conversaciones locales creadas mientras carga el historial remoto y explicar al usuario errores conocidos de API sin borrar el mensaje que puede reintentar.
+- **Verificación:** build de OpenNext terminó; `GET /` devolvió 200; `/nex/chat` pasó por la redirección de autenticación (307) y devolvió 200 al seguirla. WhatsApp queda apagado; no se envió ningún mensaje.
+- **Pendiente:** el cambio desplegado no se ha sincronizado a GitHub desde este entorno. El recorrido real de chat después de iniciar sesión todavía requiere validación con la cuenta de Jeffrey.
