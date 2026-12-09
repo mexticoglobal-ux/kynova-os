@@ -58,6 +58,8 @@ create function pg_temp.last_in(p_conv uuid)
 returns uuid language sql as $$
   select id from public.messages where conversation_id = p_conv and direction = 'in' order by created_at desc, id desc limit 1
 $$;
+-- A few isolation assertions call this helper after switching to `authenticated`.
+grant execute on function pg_temp.last_in(uuid) to authenticated, service_role;
 create function pg_temp.ask(p_conv uuid, p_text text, p_user text default '70000000-0000-4000-8000-000000000002')
 returns uuid language plpgsql as $$
 declare r uuid; m uuid := pg_temp.last_in(p_conv);
