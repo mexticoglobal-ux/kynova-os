@@ -1106,7 +1106,7 @@ describe("a request through KOE, the Optimizer and the Gateway to a real provide
     expect(messages[1]!.content).toContain("[context]\nPlan Pro.");
     expect(messages[1]!.content).toContain("[correo]");
     expect(JSON.stringify(w.calls[0]!.body)).not.toContain("ana@nova.com");
-    expect(w.calls[0]!.body["max_tokens"]).toBe(400);
+    expect(w.calls[0]!.body["max_completion_tokens"]).toBe(400);
     expect(
       providerPrompt({
         parts: [
