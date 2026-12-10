@@ -92,6 +92,7 @@ describe("NexChat", () => {
     );
 
     renderChat();
+    expect(screen.getByText(es.nex.disclaimer)).toBeInTheDocument();
     const first = await screen.findByRole("button", { name: "Conversación A" });
     expect(scrollIntoView).not.toHaveBeenCalled();
 
@@ -154,6 +155,7 @@ describe("NexChat", () => {
     expect(chatCalls()).toHaveLength(1);
     expect(firstBody.requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.queryByText(es.nex.simulatedReply)).not.toBeInTheDocument();
+    expect(screen.queryByText(es.nex.disclaimer)).not.toBeInTheDocument();
   });
 
   it("shows the real API failure reason for a signed-in tenant and keeps the prompt retryable", async () => {

@@ -408,7 +408,9 @@ export function NexChat() {
               <SendHorizontal aria-hidden className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-2 text-center text-xs text-ink-muted">{m.nex.disclaimer}</p>
+          {session.mode === "demo" && (
+            <p className="mt-2 text-center text-xs text-ink-muted">{m.nex.disclaimer}</p>
+          )}
         </form>
       </section>
     </div>
