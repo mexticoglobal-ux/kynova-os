@@ -41,13 +41,13 @@ describe("NEX chat AI pilot", () => {
 
   it("replaces ungrounded Instagram advice with useful reply and follow-up steps", () => {
     const user = "Tengo una tienda pequeña y casi no convierto las consultas que llegan por Instagram. ¿Qué debería priorizar esta semana?";
-    const badReply = "Prioriza videos verticales y responde a tu billetera de Instagram.";
+    const badReply = "Prioriza corregir la respuesta automática de Instagram, ofrece un descuento del 10% por WhatsApp y sigue las consultas de los últimos 3 días; escribe después de 48 horas.";
     const reply = groundNexChatReply([{ role: "user", text: user }], badReply);
 
     expect(reply).toContain("atender mejor las consultas");
     expect(reply).toContain("retómala después");
     expect(reply).toContain("¿Qué estás buscando?");
-    expect(reply).not.toMatch(/billetera|video/i);
+    expect(reply).not.toMatch(/billetera|video|WhatsApp|descuento|48 horas|10%/i);
   });
 
   it("keeps grounded advice for the same Instagram question", () => {

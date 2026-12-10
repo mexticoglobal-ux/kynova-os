@@ -81,11 +81,18 @@ export function groundNexChatReply(messages: readonly NexChatTurn[], generated: 
 
   const addressesQueries = /\b(respond\w*|contest\w*|atend\w*|respuesta)\b/i.test(generated);
   const includesFollowUp = /\b(seguimiento|retom\w*|volver a escribir)\b/i.test(generated);
-  const mentionsUnrequestedResource = /\b(billetera|wallet|reels?|videos?|edici[oó]n)\b/i.test(generated);
-  const userAskedForResource = /\b(billetera|wallet|reels?|videos?|edici[oó]n)\b/i.test(userText);
+  const unsupportedDetails = [
+    /\b(billetera|wallet|reels?|videos?|edici[oó]n)\b/i,
+    /\b(whatsapp|telegram|facebook|tiktok|youtube|correo|email)\b/i,
+    /\b(descuento|oferta|promoci[oó]n)\b/i,
+    /\b\d+\s*(?:%|minutos?|horas?|d[ií]as?|semanas?|meses?)\b/i,
+    /\b(respuesta autom[aá]tica|respuesta predeterminada|automatiz\w*)\b/i,
+  ];
+  const addsUnrequestedDetail = unsupportedDetails.some(
+    (pattern) => pattern.test(generated) && !pattern.test(userText),
+  );
 
-  if (addressesQueries && includesFollowUp && (!mentionsUnrequestedResource || userAskedForResource))
-    return generated;
+  if (addressesQueries && includesFollowUp && !addsUnrequestedDetail) return generated;
 
   return "Esta semana prioriza atender mejor las consultas que ya recibes. Responde cada una con una pregunta breve para entender qué necesita la persona y ofrecerle un siguiente paso claro. Si queda pendiente, retómala después con un mensaje amable y registra si avanzó a compra. Puedes empezar así: «¡Hola! Gracias por escribirnos. ¿Qué estás buscando? Con gusto te ayudo.»";
 }

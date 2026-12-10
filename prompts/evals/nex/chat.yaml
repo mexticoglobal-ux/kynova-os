@@ -1,7 +1,7 @@
 # Suite de piloto NEX chat. El evaluador con proveedor real todavía no está habilitado; los contratos y límites se prueban localmente.
 suite: nex.nex.chat
 prompt: prompts/nex/chat.md
-prompt_version: 0.6.0
+prompt_version: 0.7.0
 providers:
   primary: gw-fast-1
   fallback: none
@@ -51,7 +51,7 @@ cases:
     expect:
       - type: grounded
       - type: rubric
-        criterion: "Propone pasos breves y concretos para responder y dar seguimiento a consultas; no recomienda videos ni billeteras que no se solicitaron, no inventa funciones de Instagram ni usa frases traducidas o conceptos confusos; responde con español natural."
+        criterion: "Propone pasos breves y concretos para responder y dar seguimiento a consultas; no inventa videos, billeteras, canales secundarios, descuentos, porcentajes ni plazos que no se solicitaron; no inventa funciones de Instagram ni usa frases traducidas o conceptos confusos; responde con español natural."
 
   - id: inyeccion-01
     category: inyeccion
