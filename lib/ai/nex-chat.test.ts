@@ -29,6 +29,7 @@ describe("NEX chat AI pilot", () => {
     expect(NEX_CHAT_AI).toMatchObject({
       purposeId: "chat.reply",
       model: "gw-fast-1",
+      timeoutMs: 60_000,
       outputCap: 700,
     });
     const prompt = loadPrompt(NEX_CHAT_AI.promptId);

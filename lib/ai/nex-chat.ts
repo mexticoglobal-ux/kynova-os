@@ -13,6 +13,9 @@ export const NEX_CHAT_AI = {
   promptId: "nex.nex.chat",
   activation: "NEX_AI_CHAT_TENANT",
   model: "gw-fast-1",
+  // GLM-4.7-Flash can exceed the generic 20s gateway timeout on a cold request.
+  // Keep the pilot bounded, but give the real model enough time to finish.
+  timeoutMs: 60_000,
   inputCap: 3_000,
   outputCap: 700,
 } as const;
@@ -47,6 +50,7 @@ export function createNexChatCall(params: {
     modelId: NEX_CHAT_AI.model,
     maxInputTokens: NEX_CHAT_AI.inputCap,
     maxOutputTokens: NEX_CHAT_AI.outputCap,
+    maxTimeMs: NEX_CHAT_AI.timeoutMs,
     executor: { secrets: aiSecrets(params.env), ...params.executor },
   });
   // Conversation text is explicitly untrusted, serialized as data, never interpolated into system instructions.
