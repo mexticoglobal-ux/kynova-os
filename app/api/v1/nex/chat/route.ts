@@ -6,6 +6,7 @@ import {
   chatActivatedFor,
   createAiBudgetServerStore,
   createNexChatCall,
+  groundNexChatReply,
   NEX_CHAT_AI,
 } from "@/lib/ai/nex-chat";
 import type { WorkersAiBinding } from "@/lib/ai/types";
@@ -70,5 +71,5 @@ export const POST = api(async ({ db, userId, request }) => {
   }
   const reply = parseNexChatOutput(raw);
   if (!reply) return fail("invalid_ai_response", 502);
-  return ok({ reply, source: "workers-ai", model: NEX_CHAT_AI.model });
+  return ok({ reply: groundNexChatReply(input.messages, reply), source: "workers-ai", model: NEX_CHAT_AI.model });
 });

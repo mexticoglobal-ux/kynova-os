@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getCloudflareContext: vi.fn(),
   createBudgetStore: vi.fn(),
   createCall: vi.fn(),
+  groundReply: vi.fn((_messages: unknown, reply: string) => reply),
   controlled: { fits: vi.fn(), budget: { reserve: vi.fn() }, ask: vi.fn() },
 }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: mocks.getCloudflareContext }));
@@ -24,6 +25,7 @@ vi.mock("@/lib/ai/nex-chat", () => ({
     env.NEX_AI_CHAT_TENANT === tenantId,
   createAiBudgetServerStore: mocks.createBudgetStore,
   createNexChatCall: mocks.createCall,
+  groundNexChatReply: mocks.groundReply,
 }));
 
 import { POST } from "./route";
@@ -74,6 +76,7 @@ beforeEach(() => {
     controlled: mocks.controlled,
     prompt: { system: "instructions", user: "conversation" },
   });
+  mocks.groundReply.mockReset().mockImplementation((_messages, reply) => reply);
 });
 
 describe("POST /api/v1/nex/chat", () => {
@@ -112,6 +115,7 @@ describe("POST /api/v1/nex/chat", () => {
     );
     expect(mocks.controlled.budget.reserve).toHaveBeenCalledOnce();
     expect(mocks.controlled.ask).toHaveBeenCalledOnce();
+    expect(mocks.groundReply).toHaveBeenCalledWith(payload.messages, "Claro. Empecemos por el objetivo principal de su negocio.");
   });
 
   it("does not serve the prompt while it is still a draft", async () => {

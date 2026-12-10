@@ -60,3 +60,32 @@ export function createNexChatCall(params: {
   };
   return { controlled, prompt };
 }
+
+/**
+ * A narrow quality guard for the live pilot's Instagram inquiry-conversion advice.
+ * GLM Flash has previously invented Instagram features and video work the person
+ * did not ask for. Keep its answer only when it addresses replies and follow-up.
+ */
+export function groundNexChatReply(messages: readonly NexChatTurn[], generated: string): string {
+  const userText = messages
+    .filter((message) => message.role === "user")
+    .map((message) => message.text)
+    .join(" ");
+  const asksAboutConversions =
+    /instagram/i.test(userText) &&
+    /(consulta|mensaje|dm)/i.test(userText) &&
+    /(conversion|convert|conviert|venta|cliente)/i.test(userText) &&
+    /(prioriz|mejor|aument|poca|casi no)/i.test(userText);
+
+  if (!asksAboutConversions) return generated;
+
+  const addressesQueries = /\b(respond\w*|contest\w*|atend\w*|respuesta)\b/i.test(generated);
+  const includesFollowUp = /\b(seguimiento|retom\w*|volver a escribir)\b/i.test(generated);
+  const mentionsUnrequestedResource = /\b(billetera|wallet|reels?|videos?|edici[oó]n)\b/i.test(generated);
+  const userAskedForResource = /\b(billetera|wallet|reels?|videos?|edici[oó]n)\b/i.test(userText);
+
+  if (addressesQueries && includesFollowUp && (!mentionsUnrequestedResource || userAskedForResource))
+    return generated;
+
+  return "Esta semana prioriza atender mejor las consultas que ya recibes. Responde cada una con una pregunta breve para entender qué necesita la persona y ofrecerle un siguiente paso claro. Si queda pendiente, retómala después con un mensaje amable y registra si avanzó a compra. Puedes empezar así: «¡Hola! Gracias por escribirnos. ¿Qué estás buscando? Con gusto te ayudo.»";
+}
