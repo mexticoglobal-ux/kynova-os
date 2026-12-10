@@ -243,7 +243,7 @@ export const ja: Messages = {
     untitled: "新しい会話",
     deleteChat: "会話を削除",
     you: "あなた",
-    disclaimer: "このフリーチャットの回答はシミュレーションです。",
+    disclaimer: "NEX は AI で回答します。重要な情報はご確認ください。",
     simulatedReply: "サンプルデータによるシミュレーション回答",
     error: "NEX が応答できませんでした。接続を確認して、もう一度お試しください。",
     assessment: {

@@ -252,7 +252,7 @@ export const en: Messages = {
     untitled: "New conversation",
     deleteChat: "Delete conversation",
     you: "You",
-    disclaimer: "Answers in this free chat are simulated.",
+    disclaimer: "NEX responds with AI. Verify important information.",
     simulatedReply: "Simulated answer with sample data",
     error: "NEX couldn't respond. Check your connection and try again.",
     assessment: {

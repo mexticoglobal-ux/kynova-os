@@ -255,7 +255,7 @@ export const it: Messages = {
     untitled: "Nuova conversazione",
     deleteChat: "Elimina conversazione",
     you: "Tu",
-    disclaimer: "Le risposte di questa chat libera sono simulate.",
+    disclaimer: "NEX risponde con l’intelligenza artificiale. Verifica le informazioni importanti.",
     simulatedReply: "Risposta simulata con dati di esempio",
     error: "NEX non è riuscito a rispondere. Controlla la connessione e riprova.",
     assessment: {

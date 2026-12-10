@@ -105,6 +105,13 @@ export const openrouterAdapter = new ChatCompletionsAdapter({
   headers: { "x-title": "KYNOVA" },
 });
 
+function workersAiText(value: unknown, depth = 0): string {
+  if (typeof value === "string") return value;
+  if (depth >= 4) return "";
+  if (Array.isArray(value)) return value.map((part) => workersAiText(part, depth + 1)).join("");
+  return text(at(value, "text")) || workersAiText(at(value, "content"), depth + 1);
+}
+
 /** Cloudflare Workers AI through the bound AI Gateway. No provider key leaves the Worker. */
 export const workersAiAdapter: ProviderAdapter = {
   id: "workers-ai",
@@ -118,14 +125,22 @@ export const workersAiAdapter: ProviderAdapter = {
           { role: "system", content: call.prompt.system },
           { role: "user", content: call.prompt.user },
         ],
-        max_tokens: call.maxOutputTokens,
+        max_completion_tokens: call.maxOutputTokens,
+        reasoning_effort: null,
+        chat_template_kwargs: { enable_thinking: false },
         stream: false,
       },
       {
         gateway: { id: call.gatewayId ?? "default", skipCache: true, collectLog: false },
       },
     );
-    const answer = text(at(result, "response"));
+    const messageContent = at(result, "choices", 0, "message", "content");
+    const answer =
+      text(at(result, "response")) ||
+      workersAiText(messageContent) ||
+      text(at(result, "choices", 0, "text")) ||
+      workersAiText(at(result, "choices", 0, "delta", "content")) ||
+      text(at(result, "output_text"));
     if (answer === "") throw new ProviderError("parse");
     const usage = at(result, "usage");
     return {

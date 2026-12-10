@@ -263,7 +263,7 @@ export const pt: Messages = {
     untitled: "Nova conversa",
     deleteChat: "Excluir conversa",
     you: "Você",
-    disclaimer: "As respostas deste chat livre são simuladas.",
+    disclaimer: "O NEX responde com inteligência artificial. Verifique informações importantes.",
     simulatedReply: "Resposta simulada com dados de exemplo",
     error: "O NEX não conseguiu responder. Verifique sua conexão e tente novamente.",
     assessment: {

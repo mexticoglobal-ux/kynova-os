@@ -280,7 +280,7 @@ export const fr: Messages = {
     untitled: "Nouvelle conversation",
     deleteChat: "Supprimer la conversation",
     you: "Vous",
-    disclaimer: "Les réponses de ce chat libre sont simulées.",
+    disclaimer: "NEX répond avec l’intelligence artificielle. Vérifiez les informations importantes.",
     simulatedReply: "Réponse simulée avec des données d'exemple",
     error: "NEX n'a pas pu répondre. Vérifiez votre connexion et réessayez.",
     assessment: {

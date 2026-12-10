@@ -60,6 +60,8 @@ export type ControlledCall = {
     settledMicros: number | undefined;
     /** true when the provider reported more input tokens than the conservative bound (the bound was not a cover for that call); undefined when it reported none */ inputOverBound:
       boolean | undefined;
+    /** Provider error category only; safe for operational diagnostics without prompts or credentials. */
+    failureKind: ProviderErrorKind | undefined;
   };
 };
 
@@ -84,6 +86,7 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
   let reservedMicros: number | undefined;
   let settledMicros: number | undefined;
   let inputOverBound: boolean | undefined;
+  let failureKind: ProviderErrorKind | undefined;
   let gate: ReturnType<typeof createBudgetGate> | undefined;
 
   const request = (inputTokens: number): GatewayRequest => ({
@@ -177,6 +180,7 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
         throw new Error("more than one call: left for reconciliation");
       }
       const attempt = sent[0] as AttemptEvent;
+      failureKind = attempt.errorKind;
       const settle = async (row: BudgetAttemptRow): Promise<boolean> => {
         const settled = await gate?.settleRows([row]).catch(() => null);
         if (!settled) {
@@ -231,6 +235,7 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
       reservedMicros,
       settledMicros,
       inputOverBound,
+      failureKind,
     }),
   };
 }

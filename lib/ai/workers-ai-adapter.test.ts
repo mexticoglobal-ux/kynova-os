@@ -32,7 +32,9 @@ describe("Cloudflare Workers AI adapter", () => {
           { role: "system", content: "system instructions" },
           { role: "user", content: "test input" },
         ],
-        max_tokens: 900,
+        max_completion_tokens: 900,
+        reasoning_effort: null,
+        chat_template_kwargs: { enable_thinking: false },
         stream: false,
       },
       { gateway: { id: "preview-gateway", skipCache: true, collectLog: false } },
@@ -48,6 +50,44 @@ describe("Cloudflare Workers AI adapter", () => {
     await expect(workersAiAdapter.complete(callOf())).rejects.toMatchObject({
       kind: "notConfigured",
     });
+  });
+
+  it("reads the OpenAI-compatible response envelope returned through AI Gateway", async () => {
+    const run = vi.fn(async () => ({
+      choices: [{ message: { content: "Respuesta de NEX" } }],
+      usage: { prompt_tokens: 24, completion_tokens: 8 },
+    }));
+    await expect(
+      workersAiAdapter.complete(callOf({ workersAi: { run }, gatewayId: "default" })),
+    ).resolves.toMatchObject({
+      text: "Respuesta de NEX",
+      usage: { inputTokens: 24, outputTokens: 8 },
+    });
+  });
+
+  it("reads the completion-text envelope used by some Workers AI models", async () => {
+    const run = vi.fn(async () => ({ choices: [{ text: "Respuesta desde choices.text" }] }));
+    await expect(
+      workersAiAdapter.complete(callOf({ workersAi: { run }, gatewayId: "default" })),
+    ).resolves.toMatchObject({ text: "Respuesta desde choices.text" });
+  });
+
+  it("joins structured text parts in a chat message", async () => {
+    const run = vi.fn(async () => ({
+      choices: [{ message: { content: [{ type: "text", text: "Respuesta " }, { text: "por partes" }] } }],
+    }));
+    await expect(
+      workersAiAdapter.complete(callOf({ workersAi: { run }, gatewayId: "default" })),
+    ).resolves.toMatchObject({ text: "Respuesta por partes" });
+  });
+
+  it("reads nested content objects from a chat message", async () => {
+    const run = vi.fn(async () => ({
+      choices: [{ message: { content: { type: "text", text: "Respuesta estructurada" } } }],
+    }));
+    await expect(
+      workersAiAdapter.complete(callOf({ workersAi: { run }, gatewayId: "default" })),
+    ).resolves.toMatchObject({ text: "Respuesta estructurada" });
   });
 
   it("rejects a response without model text", async () => {

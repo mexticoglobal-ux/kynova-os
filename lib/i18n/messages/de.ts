@@ -274,7 +274,7 @@ export const de: Messages = {
     untitled: "Neue Unterhaltung",
     deleteChat: "Unterhaltung löschen",
     you: "Sie",
-    disclaimer: "Die Antworten in diesem freien Chat sind simuliert.",
+    disclaimer: "NEX antwortet mit künstlicher Intelligenz. Prüfen Sie wichtige Informationen.",
     simulatedReply: "Simulierte Antwort mit Beispieldaten",
     error: "NEX konnte nicht antworten. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     assessment: {

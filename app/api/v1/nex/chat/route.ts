@@ -59,6 +59,13 @@ export const POST = api(async ({ db, userId, request }) => {
   try {
     raw = await call.controlled.ask(call.prompt);
   } catch {
+    // Never log the prompt, answer, tenant identifier, or raw provider payload.
+    const report = call.controlled.report?.();
+    console.warn("NEX Workers AI call failed", {
+      failureKind: report?.failureKind ?? "unknown",
+      providerCalls: report?.providerCalls,
+      reservation: report?.reservation,
+    });
     return fail("ai_unavailable", 502);
   }
   const reply = parseNexChatOutput(raw);
