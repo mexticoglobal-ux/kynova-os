@@ -20,7 +20,8 @@ export type StatusKey =
   | "sold"
   | "invited";
 
-export type InsightIcon = "target" | "alert" | "trending" | "sparkles" | "star" | "shield" | "zap" | "plug";
+export type InsightIcon =
+  "target" | "alert" | "trending" | "sparkles" | "star" | "shield" | "zap" | "plug";
 
 export type ModuleKpi = {
   value: number;

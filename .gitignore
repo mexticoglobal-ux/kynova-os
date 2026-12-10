@@ -9,12 +9,14 @@ node_modules/
 
 # Next.js
 .next/
+.next-before-*/
 out/
 next-env.d.ts
 *.tsbuildinfo
 
 # Cloudflare / OpenNext
 .open-next/
+.open-next-before-*/
 .wrangler/
 .dev.vars
 .dev.vars.*
@@ -62,3 +64,9 @@ CLAUDE.local.md
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Temporary dependency-update experiments
+/lock-update/
+/lock-update-min/
+
+/.npm-cache/

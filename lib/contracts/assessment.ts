@@ -1,6 +1,13 @@
 // Business Assessment v0: closed questions answered in memory only (never persisted).
 
-export const ASSESSMENT_QUESTIONS = ["sector", "teamSize", "channel", "crm", "problem", "goal"] as const;
+export const ASSESSMENT_QUESTIONS = [
+  "sector",
+  "teamSize",
+  "channel",
+  "crm",
+  "problem",
+  "goal",
+] as const;
 
 export type AssessmentQuestion = (typeof ASSESSMENT_QUESTIONS)[number];
 

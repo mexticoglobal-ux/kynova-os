@@ -60,15 +60,25 @@ function put(payload: unknown, headers: Record<string, string> = {}) {
   const text = typeof payload === "string" ? payload : JSON.stringify(payload);
   return new NextRequest(`${ORIGIN}/api/profile`, {
     method: "PUT",
-    headers: { origin: ORIGIN, "content-type": "application/json", "content-length": String(text.length), ...headers },
+    headers: {
+      origin: ORIGIN,
+      "content-type": "application/json",
+      "content-length": String(text.length),
+      ...headers,
+    },
     body: text,
   });
 }
 
-const signedIn = () => mocks.getClaims.mockResolvedValue({ data: { claims: { sub: USER_ID } }, error: null });
+const signedIn = () =>
+  mocks.getClaims.mockResolvedValue({ data: { claims: { sub: USER_ID } }, error: null });
 
 beforeEach(() => {
-  mocks.getConfig.mockReturnValue({ url: "https://kynova-test.supabase.co", publishableKey: "sb_publishable_test", canaryConfigured: false });
+  mocks.getConfig.mockReturnValue({
+    url: "https://kynova-test.supabase.co",
+    publishableKey: "sb_publishable_test",
+    canaryConfigured: false,
+  });
   signedIn();
   mocks.getMyTenant.mockResolvedValue({ ok: true, data: membership });
   mocks.getBusinessProfile.mockResolvedValue({ ok: true, data: profile });
@@ -80,7 +90,10 @@ describe("GET /api/profile", () => {
     const response = await GET();
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
-    expect(await response.json()).toEqual({ tenant: { id: TENANT_ID, name: "Empresa A", role: "owner" }, profile });
+    expect(await response.json()).toEqual({
+      tenant: { id: TENANT_ID, name: "Empresa A", role: "owner" },
+      profile,
+    });
     expect(mocks.getBusinessProfile).toHaveBeenCalledWith(client, TENANT_ID);
   });
 
@@ -139,7 +152,10 @@ describe("PUT /api/profile", () => {
     const response = await PUT(put(body));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
-    expect(await response.json()).toMatchObject({ tenant: { id: TENANT_ID, role: "owner" }, profile: { tradeName: "Empresa A" } });
+    expect(await response.json()).toMatchObject({
+      tenant: { id: TENANT_ID, role: "owner" },
+      profile: { tradeName: "Empresa A" },
+    });
     expect(mocks.saveBusinessProfile).toHaveBeenCalledWith(client, USER_ID, TENANT_ID, body);
   });
 
@@ -178,7 +194,12 @@ describe("PUT /api/profile", () => {
   });
 
   it("never lets the client choose the tenant or the author", async () => {
-    for (const extra of [{ tenantId: "00000000-0000-4000-8000-0000000000b2" }, { tenant_id: "x" }, { createdBy: "x" }, { role: "owner" }]) {
+    for (const extra of [
+      { tenantId: "00000000-0000-4000-8000-0000000000b2" },
+      { tenant_id: "x" },
+      { createdBy: "x" },
+      { role: "owner" },
+    ]) {
       expect((await PUT(put({ ...body, ...extra }))).status).toBe(400);
     }
     expect(mocks.saveBusinessProfile).not.toHaveBeenCalled();

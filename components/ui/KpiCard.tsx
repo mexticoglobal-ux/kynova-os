@@ -13,20 +13,22 @@ export function KpiCard({ label, kpi }: { label: string; kpi: ModuleKpi }) {
   const Arrow = kpi.delta >= 0 ? ArrowUpRight : ArrowDownRight;
 
   return (
-    <div className="glass flex flex-col gap-3 p-5 transition hover:-translate-y-0.5 hover:border-white/15">
-      <p className="text-sm text-zinc-400">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums sm:text-3xl">{formatValue(kpi.value, kpi.format, tag)}</p>
+    <div className="card card-lift stat flex flex-col gap-3">
+      <p className="stat-label">{label}</p>
+      <p className="stat-value !mt-0 sm:text-3xl">{formatValue(kpi.value, kpi.format, tag)}</p>
       <div className="flex items-center gap-1.5 text-xs">
         <span
           className={clsx(
-            "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium",
-            improving ? "bg-success/15 text-success" : "bg-danger/15 text-danger-soft",
+            "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset",
+            improving
+              ? "bg-success/15 text-success ring-success/30"
+              : "bg-danger/15 text-danger-soft ring-danger/30",
           )}
         >
           <Arrow aria-hidden className="h-3 w-3" />
           {formatDelta(kpi.delta, tag)}
         </span>
-        <span className="text-zinc-400">{m.common.vsLastMonth}</span>
+        <span className="text-ink-muted">{m.common.vsLastMonth}</span>
       </div>
       <Sparkline data={kpi.trend} positive={improving} />
     </div>

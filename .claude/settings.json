@@ -137,11 +137,7 @@
     "BASH_MAX_OUTPUT_LENGTH": "20000"
   },
   "enableAllProjectMcpServers": false,
-  "enabledMcpjsonServers": [
-    "github",
-    "cloudflare",
-    "supabase"
-  ],
+  "enabledMcpjsonServers": ["github", "cloudflare", "supabase"],
   "hooks": {
     "SessionStart": [
       {

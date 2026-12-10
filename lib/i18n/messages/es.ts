@@ -27,6 +27,7 @@ export const es = {
     finance: "Finanzas",
     analytics: "Analytics",
     settings: "Configuración",
+    platform: "Plataforma",
   },
   publicNav: {
     product: "Producto",
@@ -56,9 +57,9 @@ export const es = {
   },
   landing: {
     badge: "Nuevo: NEX, tu equipo directivo con IA",
-    title: "El sistema operativo con IA para tu negocio",
+    title: "Tu agente de IA 24/7 para hacer crecer tu negocio",
     subtitle:
-      "Ventas, marketing, clientes, finanzas y automatización en una sola plataforma, con una IA que analiza tu negocio y te dice qué hacer cada día.",
+      "NEX conversa contigo y te ayuda a coordinar ventas, marketing, clientes, finanzas y automatizaciones para que sepas qué mover cada día.",
     trust: "Sin tarjeta · Configuración en minutos · Cancela cuando quieras",
     mockup: {
       title: "Vista general",
@@ -68,13 +69,14 @@ export const es = {
       nexTip: "NEX: 3 leads llevan 48 h sin contacto. ¿Preparo los seguimientos?",
     },
     video: {
-      title: "Descubre KYNOVA OS en 2 minutos",
+      title: "Descubre KYNOVA",
       play: "Reproducir vídeo",
       soon: "El vídeo estará disponible muy pronto.",
     },
     benefits: {
       title: "Todo tu negocio, una sola inteligencia",
-      subtitle: "Deja de saltar entre herramientas. KYNOVA OS conecta cada área y NEX las entiende todas.",
+      subtitle:
+        "NEX conecta el contexto de tu empresa para ayudarte a decidir y coordinar el trabajo de cada día.",
       items: [
         {
           title: "IA que trabaja por ti",
@@ -114,7 +116,7 @@ export const es = {
     },
     testimonials: {
       title: "Lo que buscamos conseguir con cada cliente",
-      note: "Testimonios ilustrativos: KYNOVA OS está en fase de lanzamiento.",
+      note: "Testimonios ilustrativos: KYNOVA está en fase de lanzamiento.",
       items: [
         {
           quote: "Ahora empiezo el día sabiendo exactamente a qué clientes llamar y por qué.",
@@ -131,7 +133,7 @@ export const es = {
       ],
     },
     comparison: {
-      title: "KYNOVA OS frente a las alternativas",
+      title: "KYNOVA frente a las alternativas",
       subtitle: "Una plataforma pensada para pymes que quieren IA y todo en uno sin complejidad.",
       feature: "Capacidad",
       rows: [
@@ -151,11 +153,11 @@ export const es = {
     },
     finalCta: {
       title: "Empieza a dirigir tu negocio con IA",
-      subtitle: "Configura KYNOVA OS en minutos y deja que NEX te muestre dónde crecer.",
+      subtitle: "Configura tu empresa y conversa con NEX para encontrar el siguiente paso.",
     },
   },
   footer: {
-    tagline: "El sistema operativo con IA para negocios.",
+    tagline: "Tu agente de IA 24/7 para el negocio.",
     rights: "Todos los derechos reservados.",
   },
   pricing: {
@@ -165,16 +167,29 @@ export const es = {
     yearly: "Anual",
     save: "Ahorra un 20 %",
     perMonth: "al mes",
+    startingAt: "Desde",
     billedYearly: "facturado anualmente",
     custom: "A medida",
     popular: "Más popular",
     start: "Empezar",
     contact: "Hablar con ventas",
     plans: {
-      starter: { name: "Starter", description: "Para profesionales y equipos pequeños que empiezan." },
-      professional: { name: "Professional", description: "Para negocios en crecimiento que quieren automatizar." },
-      business: { name: "Business", description: "Para empresas con varios equipos y más volumen." },
-      enterprise: { name: "Enterprise", description: "Para organizaciones con necesidades a medida." },
+      starter: {
+        name: "Starter",
+        description: "Para profesionales y equipos pequeños que empiezan.",
+      },
+      professional: {
+        name: "Professional",
+        description: "Para negocios en crecimiento que quieren automatizar.",
+      },
+      business: {
+        name: "Business",
+        description: "Para empresas con varios equipos y más volumen.",
+      },
+      enterprise: {
+        name: "Enterprise",
+        description: "Para organizaciones con necesidades a medida.",
+      },
     },
     compareTitle: "Compara los planes",
     feature: "Característica",
@@ -251,7 +266,7 @@ export const es = {
     untitled: "Conversación nueva",
     deleteChat: "Eliminar conversación",
     you: "Tú",
-    disclaimer: "Respuestas simuladas: NEX todavía no está conectado a tus datos.",
+    disclaimer: "NEX responde con inteligencia artificial. Verifica la información importante.",
     simulatedReply: "Respuesta simulada con datos de ejemplo",
     error: "NEX no pudo responder. Revisa tu conexión e inténtalo de nuevo.",
     assessment: {
@@ -292,7 +307,12 @@ export const es = {
           software: "Software / tecnología",
           other: "Otro",
         },
-        teamSize: { solo: "Solo yo", small: "De 2 a 10 personas", medium: "De 11 a 50 personas", large: "Más de 50 personas" },
+        teamSize: {
+          solo: "Solo yo",
+          small: "De 2 a 10 personas",
+          medium: "De 11 a 50 personas",
+          large: "Más de 50 personas",
+        },
         channel: {
           web: "Sitio web",
           social: "Redes sociales",
@@ -379,7 +399,8 @@ export const es = {
     sendCode: "Enviar código",
     code: "Código de verificación (6–10 dígitos)",
     verifyCode: "Verificar código",
-    checkEmail: "Si la cuenta existe, revisa el buzón autorizado: puedes usar el enlace o ingresar el código.",
+    checkEmail:
+      "Si la cuenta existe, revisa el buzón autorizado: puedes usar el enlace o ingresar el código.",
     signedOut: "Sesión cerrada.",
     authRequired: "Inicia sesión con una cuenta de prueba para continuar.",
     setup: "Falta configurar el proyecto de prueba. Añade las variables indicadas en .dev.vars.",
@@ -387,6 +408,8 @@ export const es = {
     user: "Cuenta de prueba",
     rows: "Filas visibles mediante RLS",
     noRows: "Esta cuenta no tiene membresía ni filas visibles.",
+    notProvisioned:
+      "Tu sesión es válida, pero la tabla de prueba (spike_items) no existe en este entorno. La prueba de filas visibles mediante RLS no se ha ejecutado.",
     sampleData: "Dato ficticio",
     tenantId: "ID del tenant",
     signOut: "Cerrar sesión",
@@ -397,7 +420,8 @@ export const es = {
     title: "Perfil de la empresa",
     description: "Datos básicos de tu empresa, visibles solo para su equipo.",
     realDataTag: "Datos guardados, no de demostración",
-    pilotNotice: "Entorno de pruebas: usa solo datos ficticios. No introduzcas todavía datos reales de clientes.",
+    pilotNotice:
+      "Entorno de pruebas: usa solo datos ficticios. No introduzcas todavía datos reales de clientes.",
     company: "Empresa",
     role: "Tu rol",
     roles: {
@@ -434,7 +458,9 @@ export const es = {
     title: "Estudio de creadores · YouTube sin mostrar la cara",
     subtitle: "Define el canal, reúne ideas, escribe guiones y sigue la producción.",
     tag: "Prueba con contenido de muestra",
-    notice: "Solo para probar el flujo: todo se guarda en este navegador, no se conecta a YouTube ni a redes sociales y no publica nada. No introduzcas datos reales de clientes.",
+    notice:
+      "Solo para probar el flujo: todo se guarda en este navegador, no se conecta a YouTube ni a redes sociales y no publica nada. No introduzcas datos reales de clientes.",
+    guidedLink: "Probar el plan guiado de canal (demostración)",
     loadSample: "Cargar contenido de muestra",
     reset: "Restablecer",
     resetConfirm: "Confirmar: borrar todo",
@@ -524,11 +550,19 @@ export const es = {
     sales: {
       title: "Ventas",
       subtitle: "Convierte leads en clientes con un pipeline ordenado y medible.",
-      kpis: ["Valor del pipeline", "Oportunidades abiertas", "Tasa de cierre", "Ciclo medio de venta (días)"],
+      kpis: [
+        "Valor del pipeline",
+        "Oportunidades abiertas",
+        "Tasa de cierre",
+        "Ciclo medio de venta (días)",
+      ],
       cards: [
         { title: "Pipeline saludable", body: "El 62 % del valor está en etapas avanzadas." },
         { title: "Leads desatendidos", body: "3 leads llevan más de 48 h sin contacto." },
-        { title: "Previsión del mes", body: "Se espera cerrar 48 000 USD si se mantienen las tasas actuales." },
+        {
+          title: "Previsión del mes",
+          body: "Se espera cerrar 48 000 USD si se mantienen las tasas actuales.",
+        },
       ],
       tableTitle: "Oportunidades recientes",
       columns: ["Oportunidad", "Responsable", "Importe", "Etapa"],
@@ -541,12 +575,21 @@ export const es = {
       kpis: ["Leads del mes", "Coste por lead", "Retorno de la inversión", "Campañas activas"],
       cards: [
         { title: "Mejor canal", body: "Google Ads genera leads un 23 % más baratos que la media." },
-        { title: "Contenido destacado", body: "La guía descargable convirtió un 9 % de las visitas." },
+        {
+          title: "Contenido destacado",
+          body: "La guía descargable convirtió un 9 % de las visitas.",
+        },
         { title: "Oportunidad", body: "El email tiene la mejor tasa de conversión a cliente." },
       ],
       tableTitle: "Campañas",
       columns: ["Campaña", "Canal", "Leads", "Estado"],
-      rows: ["Oferta de temporada", "Lanzamiento Pro", "Webinar mensual", "Remarketing", "Boletín de octubre"],
+      rows: [
+        "Oferta de temporada",
+        "Lanzamiento Pro",
+        "Webinar mensual",
+        "Remarketing",
+        "Boletín de octubre",
+      ],
       actions: ["Nueva campaña", "Crear audiencia", "Exportar"],
     },
     clients: {
@@ -555,7 +598,10 @@ export const es = {
       kpis: ["Clientes activos", "Valor de vida medio", "Retención", "Clientes en riesgo"],
       cards: [
         { title: "Clientes en riesgo", body: "4 clientes redujeron su actividad este mes." },
-        { title: "Segmento estrella", body: "Las empresas medianas generan el 54 % de los ingresos." },
+        {
+          title: "Segmento estrella",
+          body: "Las empresas medianas generan el 54 % de los ingresos.",
+        },
         { title: "Satisfacción", body: "La valoración media de atención es 4,7 de 5." },
       ],
       tableTitle: "Clientes principales",
@@ -566,15 +612,32 @@ export const es = {
     properties: {
       title: "Propiedades",
       subtitle: "Tu cartera inmobiliaria conectada con tu proceso comercial.",
-      kpis: ["Propiedades en cartera", "Valor de cartera", "Visitas del mes", "Días medios hasta el cierre"],
+      kpis: [
+        "Propiedades en cartera",
+        "Valor de cartera",
+        "Visitas del mes",
+        "Días medios hasta el cierre",
+      ],
       cards: [
         { title: "Sin actividad", body: "3 propiedades llevan más de 30 días sin visitas." },
-        { title: "Alta demanda", body: "Los apartamentos de 2 habitaciones reciben el doble de consultas." },
-        { title: "Cruce de demanda", body: "NEX encontró 6 clientes compatibles con nuevas propiedades." },
+        {
+          title: "Alta demanda",
+          body: "Los apartamentos de 2 habitaciones reciben el doble de consultas.",
+        },
+        {
+          title: "Cruce de demanda",
+          body: "NEX encontró 6 clientes compatibles con nuevas propiedades.",
+        },
       ],
       tableTitle: "Cartera",
       columns: ["Propiedad", "Agente", "Precio", "Estado"],
-      rows: ["Torre Escazú 12B", "Casa Santa Ana", "Loft Barrio Escalante", "Villa Guanacaste", "Oficina Sabana"],
+      rows: [
+        "Torre Escazú 12B",
+        "Casa Santa Ana",
+        "Loft Barrio Escalante",
+        "Villa Guanacaste",
+        "Oficina Sabana",
+      ],
       actions: ["Nueva propiedad", "Programar visita", "Exportar"],
     },
     automation: {
@@ -583,8 +646,14 @@ export const es = {
       kpis: ["Flujos activos", "Ejecuciones del mes", "Tasa de éxito", "Horas ahorradas"],
       cards: [
         { title: "Más usado", body: "La bienvenida a nuevos leads se ejecutó 412 veces este mes." },
-        { title: "Requiere atención", body: "Un flujo falló 3 veces por una integración desconectada." },
-        { title: "Sugerencia de NEX", body: "Automatizar los recordatorios de pago ahorraría 6 h al mes." },
+        {
+          title: "Requiere atención",
+          body: "Un flujo falló 3 veces por una integración desconectada.",
+        },
+        {
+          title: "Sugerencia de NEX",
+          body: "Automatizar los recordatorios de pago ahorraría 6 h al mes.",
+        },
       ],
       tableTitle: "Flujos",
       columns: ["Flujo", "Responsable", "Ejecuciones", "Estado"],
@@ -602,7 +671,10 @@ export const es = {
       subtitle: "Control de ingresos, gastos y caja, con previsión del futuro.",
       kpis: ["Ingresos del mes", "Gastos del mes", "Margen", "Importe pendiente de cobro"],
       cards: [
-        { title: "Previsión de caja", body: "Saldo previsto de 18 400 USD al cierre del próximo mes." },
+        {
+          title: "Previsión de caja",
+          body: "Saldo previsto de 18 400 USD al cierre del próximo mes.",
+        },
         { title: "Cobros", body: "2 facturas vencidas suman 3 250 USD." },
         { title: "Gasto principal", body: "La publicidad representa el 31 % de los gastos." },
       ],
@@ -618,7 +690,10 @@ export const es = {
       cards: [
         { title: "Tendencia", body: "Las visitas crecieron un 14 % durante tres meses seguidos." },
         { title: "Anomalía", body: "La conversión móvil bajó un 6 % la última semana." },
-        { title: "Informe sugerido", body: "NEX recomienda un informe mensual de rentabilidad por canal." },
+        {
+          title: "Informe sugerido",
+          body: "NEX recomienda un informe mensual de rentabilidad por canal.",
+        },
       ],
       tableTitle: "Informes",
       columns: ["Informe", "Responsable", "Consultas", "Estado"],
@@ -634,10 +709,18 @@ export const es = {
     settings: {
       title: "Configuración",
       subtitle: "Administra tu organización, tu equipo y tu plan.",
-      kpis: ["Usuarios", "Espacios de trabajo", "Integraciones activas", "Almacenamiento usado (%)"],
+      kpis: [
+        "Usuarios",
+        "Espacios de trabajo",
+        "Integraciones activas",
+        "Almacenamiento usado (%)",
+      ],
       cards: [
         { title: "Plan actual", body: "Professional, con renovación el 1 de noviembre." },
-        { title: "Seguridad", body: "La verificación en dos pasos está activa para el 80 % del equipo." },
+        {
+          title: "Seguridad",
+          body: "La verificación en dos pasos está activa para el 80 % del equipo.",
+        },
         { title: "Integraciones", body: "Google Workspace y Stripe están conectados." },
       ],
       tableTitle: "Equipo",
@@ -646,13 +729,142 @@ export const es = {
       actions: ["Invitar usuario", "Gestionar plan", "Exportar"],
     },
   },
-  comingSoon: {
-    body: "Estamos construyendo esta sección. Muy pronto estará disponible.",
-    pages: {
-      docs: { title: "Documentación", body: "Guías, referencias y tutoriales para sacar el máximo partido a KYNOVA OS." },
-      academy: { title: "Academy", body: "Cursos y certificaciones para dominar la plataforma y NEX." },
-      marketplace: { title: "Marketplace", body: "Integraciones, plantillas y extensiones para ampliar KYNOVA OS." },
-      contact: { title: "Contacto", body: "Muy pronto podrás hablar con nuestro equipo comercial desde aquí." },
+  publicPages: {
+    docs: {
+      title: "Guías para poner NEX a trabajar",
+      eyebrow: "Centro de ayuda KYNOVA",
+      subtitle:
+        "Empieza con lo esencial: configura tu empresa, organiza clientes y conversa con NEX con el contexto de tu negocio.",
+      sectionTitle: "Una ruta clara para empezar",
+      demoLabel: "Guías iniciales",
+      cards: [
+        {
+          title: "1. Configura tu empresa",
+          body: "Define el nombre, sector, moneda, idioma, objetivos y horarios para que NEX entienda cómo opera tu negocio.",
+        },
+        {
+          title: "2. Organiza clientes y equipo",
+          body: "Registra tus clientes, asigna responsables y conserva el contexto de cada relación en un solo lugar.",
+        },
+        {
+          title: "3. Pide ayuda a NEX",
+          body: "Pregunta por prioridades, ventas o tareas. Revisa cada recomendación y confirma las acciones antes de ejecutarlas.",
+        },
+        {
+          title: "4. Conecta herramientas",
+          body: "Revisa las integraciones disponibles y configura cada conexión cuando tu empresa esté lista.",
+        },
+        {
+          title: "5. Revisa tu plan",
+          body: "Compara capacidades y límites antes de activar funciones para tu operación.",
+        },
+        {
+          title: "Privacidad y control",
+          body: "Los datos de cada empresa deben mantenerse aislados. Las acciones sensibles requieren revisión y autorización.",
+        },
+      ],
+      noteTitle: "¿Necesitas una guía para tu caso?",
+      noteBody:
+        "Escríbenos y cuéntanos qué quieres configurar. El equipo te ayudará a encontrar el siguiente paso.",
+    },
+    academy: {
+      title: "Aprende a dirigir tu negocio con NEX",
+      eyebrow: "KYNOVA Academy",
+      subtitle:
+        "Rutas prácticas para configurar KYNOVA, organizar la operación y sacar provecho de un agente de IA que te acompaña 24/7.",
+      sectionTitle: "Rutas de aprendizaje",
+      demoLabel: "Contenido de muestra",
+      cards: [
+        {
+          title: "Primeros pasos con KYNOVA",
+          body: "Configura tu empresa, define objetivos y conoce el espacio de trabajo de NEX.",
+        },
+        {
+          title: "Clientes y seguimiento",
+          body: "Organiza prospectos, registra conversaciones y detecta los seguimientos pendientes.",
+        },
+        {
+          title: "Marketing con dirección",
+          body: "Prepara campañas con contexto, revisa propuestas y conecta cada actividad con tus objetivos.",
+        },
+        {
+          title: "Finanzas para decidir",
+          body: "Aprende a leer ingresos, gastos y métricas operativas en el panel de tu empresa.",
+        },
+        {
+          title: "Automatización responsable",
+          body: "Diseña flujos con reglas claras, registros y controles para acciones importantes.",
+        },
+        {
+          title: "NEX como copiloto",
+          body: "Formula consultas, revisa análisis y decide qué sugerencias aplicar a tu negocio.",
+        },
+      ],
+      noteTitle: "Así funciona esta vista previa",
+      noteBody:
+        "Los títulos y rutas muestran la experiencia de Academy. Las lecciones, evaluaciones y certificados interactivos todavía no están habilitados en esta vista pública.",
+    },
+    marketplace: {
+      title: "Amplía KYNOVA con herramientas para tu empresa",
+      eyebrow: "Marketplace KYNOVA",
+      subtitle:
+        "Explora ejemplos de plantillas y conexiones que ayudan a NEX a coordinar mejor la operación de cada negocio.",
+      sectionTitle: "Catálogo de ejemplo",
+      demoLabel: "Integraciones ilustrativas",
+      cards: [
+        {
+          title: "Plantilla de seguimiento comercial",
+          body: "Una estructura para registrar prospectos, próxima acción, responsable y fecha de seguimiento.",
+        },
+        {
+          title: "Automatización de bienvenida",
+          body: "Un flujo de ejemplo para recibir nuevos contactos y asignar la tarea al equipo correcto.",
+        },
+        {
+          title: "Panel de rendimiento",
+          body: "Indicadores de actividad, conversión y resultados para revisar con NEX.",
+        },
+        {
+          title: "Conexión de pagos",
+          body: "Prepara la configuración de un proveedor de pagos y consulta el estado antes de activarlo.",
+        },
+        {
+          title: "Asistente de contenido",
+          body: "Organiza ideas, borradores y aprobaciones para campañas de marketing.",
+        },
+        {
+          title: "Integración de mensajería",
+          body: "Centraliza conversaciones compatibles y define permisos y controles de respuesta.",
+        },
+      ],
+      noteTitle: "Transparencia del catálogo",
+      noteBody:
+        "Esta página muestra ejemplos para la demostración. No instala aplicaciones ni activa integraciones reales; disponibilidad, permisos y costos se confirman antes de conectar un proveedor.",
+    },
+    contact: {
+      title: "Conversemos sobre lo que tu empresa necesita",
+      eyebrow: "Contacto KYNOVA",
+      subtitle:
+        "Cuéntanos qué quieres mejorar. Podemos orientarte sobre configuración, planes y el siguiente paso para probar KYNOVA.",
+      sectionTitle: "¿En qué te podemos orientar?",
+      demoLabel: "Atención comercial",
+      cards: [
+        {
+          title: "Conocer KYNOVA",
+          body: "Solicita una demostración guiada de NEX y las áreas que más te interesan.",
+        },
+        {
+          title: "Elegir un plan",
+          body: "Revisamos el tamaño de tu equipo, tus objetivos y las capacidades adecuadas.",
+        },
+        {
+          title: "Preparar una integración",
+          body: "Cuéntanos qué herramientas usa tu negocio para revisar opciones y requisitos.",
+        },
+      ],
+      noteTitle: "Escríbenos directamente",
+      noteBody:
+        "Incluye el nombre de tu empresa, el país y qué quieres resolver para que podamos orientarte mejor.",
     },
   },
   notFound: {
@@ -661,4 +873,12 @@ export const es = {
   },
 };
 
-export type Messages = typeof es;
+type LegacyComingSoonCopy = {
+  body: string;
+  pages: Record<"docs" | "academy" | "marketplace" | "contact", { title: string; body: string }>;
+};
+
+export type Messages = Omit<typeof es, "publicPages"> & {
+  publicPages?: typeof es.publicPages;
+  comingSoon?: LegacyComingSoonCopy;
+};

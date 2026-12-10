@@ -6,20 +6,24 @@ description: Crea o extiende de punta a punta un módulo de negocio de KYNOVA OS
 # kyn-module
 
 ## Propósito
+
 Construir módulos de negocio completos, aislados entre sí, coherentes en estructura y listos para crecer.
 
 ## Cuándo usarlo
+
 - Crear un módulo nuevo.
 - Añadir una funcionalidad que cruce UI, API y lógica de un módulo existente.
 - Reestructurar un módulo para alinearlo con el patrón estándar.
 
 ## Cuándo NO usarlo
+
 - Ajustes visuales o de texto en una sola vista (workflow W1 con la regla UI).
 - Cambios solo de esquema: usar `kyn-data`.
 - Cambios solo de NEX o prompts: usar `kyn-ai`.
 - Componentes compartidos sin relación con un módulo concreto.
 
 ## Entradas
+
 - Nombre del módulo y objetivo de negocio.
 - Casos de uso principales y usuarios que los ejecutan.
 - Entidades de datos y operaciones necesarias.
@@ -27,6 +31,7 @@ Construir módulos de negocio completos, aislados entre sí, coherentes en estru
 - Estado actual: `docs/STATE.md`, `docs/modules/<módulo>.md`, `docs/DOMAIN.md`, ADRs vigentes y `config/site.ts`.
 
 ## Procedimiento
+
 1. Clasificar: módulo nuevo o funcionalidad multicapa es **L**; extensión dentro de un patrón existente es **M**.
 2. Leer `docs/STATE.md`, `docs/modules/<módulo>.md`, `docs/DOMAIN.md` y los ADRs relevantes.
 3. Verificar que existe el ADR del patrón de módulo; si no existe, redactarlo antes del primer módulo con esta estructura:
@@ -50,6 +55,7 @@ Construir módulos de negocio completos, aislados entre sí, coherentes en estru
 13. Entregar el cierre a `kyn-ship`.
 
 ## Checklist
+
 - [ ] Clasificación correcta y aprobación obtenida cuando aplica.
 - [ ] ADR del patrón de módulo existente y respetado.
 - [ ] Reutilización evaluada.
@@ -64,11 +70,13 @@ Construir módulos de negocio completos, aislados entre sí, coherentes en estru
 - [ ] `docs/modules/<módulo>.md` actualizado.
 
 ## Definición de terminado
+
 Todos los casos de uso del alcance funcionan de punta a punta, typecheck, lint, tests y build en verde,
 las reglas de UI, API, arquitectura y seguridad cumplidas, los Skills `kyn-data` y `kyn-ai` cerrados
 cuando se usaron, y la documentación del módulo refleja el estado real.
 
 ## Salida
+
 - Módulo en `app/<módulo>/`, `lib/modules/<módulo>/` y `lib/contracts/<módulo>/`.
 - Entrada de navegación en `config/site.ts`.
 - Tests del módulo.

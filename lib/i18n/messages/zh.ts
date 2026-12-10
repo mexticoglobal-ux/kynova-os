@@ -28,6 +28,7 @@ export const zh: Messages = {
     finance: "财务",
     analytics: "分析",
     settings: "设置",
+    platform: "平台",
   },
   publicNav: {
     product: "产品",
@@ -57,8 +58,9 @@ export const zh: Messages = {
   },
   landing: {
     badge: "全新推出：NEX，你的 AI 管理团队",
-    title: "为你的企业打造的 AI 操作系统",
-    subtitle: "销售、营销、客户、财务和自动化集于一个平台，AI 分析你的业务，并每天告诉你该做什么。",
+    title: "为你的业务提供 24/7 AI 智能体",
+    subtitle:
+      "NEX 与你对话，帮助协调销售、营销、客户、财务和自动化，让你每天都知道下一步该推进什么。",
     trust: "无需信用卡 · 几分钟完成设置 · 随时取消",
     mockup: {
       title: "概览",
@@ -68,13 +70,13 @@ export const zh: Messages = {
       nexTip: "NEX：有 3 条线索已 48 小时未联系。要我准备跟进邮件吗？",
     },
     video: {
-      title: "2 分钟了解 KYNOVA OS",
+      title: "了解 KYNOVA",
       play: "播放视频",
       soon: "视频即将上线。",
     },
     benefits: {
       title: "整个企业，一个智能中枢",
-      subtitle: "不再在各种工具之间来回切换。KYNOVA OS 连接每个领域，NEX 理解它们全部。",
+      subtitle: "不再在各种工具之间来回切换。KYNOVA 连接每个领域，NEX 理解它们全部。",
       items: [
         { title: "为你工作的 AI", body: "NEX 会在你寻找之前发现机会、风险和待办事项。" },
         { title: "一体化", body: "CRM、营销、财务、自动化和分析从第一天起就互联互通。" },
@@ -93,27 +95,40 @@ export const zh: Messages = {
     },
     testimonials: {
       title: "我们希望为每位客户实现的价值",
-      note: "示例评价：KYNOVA OS 正处于发布阶段。",
+      note: "示例评价：KYNOVA 正处于发布阶段。",
       items: [
-        { quote: "现在我每天开始工作时，都清楚该给哪些客户打电话以及原因。", role: "销售总监 · 房地产中介" },
-        { quote: "我们从五个工具换成了一个，团队每周都能节省好几个小时。", role: "创始人 · 营销机构" },
+        {
+          quote: "现在我每天开始工作时，都清楚该给哪些客户打电话以及原因。",
+          role: "销售总监 · 房地产中介",
+        },
+        {
+          quote: "我们从五个工具换成了一个，团队每周都能节省好几个小时。",
+          role: "创始人 · 营销机构",
+        },
         { quote: "NEX 的现金流预测帮助我们从容地规划了本季度。", role: "经理 · 专业服务" },
       ],
     },
     comparison: {
-      title: "KYNOVA OS 与其他方案对比",
+      title: "KYNOVA 与其他方案对比",
       subtitle: "专为希望以简单方式获得 AI 与一体化能力的中小企业设计。",
       feature: "能力",
-      rows: ["每个模块都内置 AI 助手", "CRM、营销和财务集于一个平台", "内含房地产模块", "内置培训（学院）", "按方案全包定价"],
+      rows: [
+        "每个模块都内置 AI 助手",
+        "CRM、营销和财务集于一个平台",
+        "内含房地产模块",
+        "内置培训（学院）",
+        "按方案全包定价",
+      ],
       values: { included: "已包含", plan: "视方案而定", integrations: "通过集成实现" },
-      disclaimer: "本对比基于标准方案的公开信息，仅供参考。各供应商的功能可能有所不同，请以其官方文档为准。",
+      disclaimer:
+        "本对比基于标准方案的公开信息，仅供参考。各供应商的功能可能有所不同，请以其官方文档为准。",
     },
     finalCta: {
       title: "开始用 AI 管理你的企业",
-      subtitle: "几分钟即可设置 KYNOVA OS，让 NEX 告诉你在哪里增长。",
+      subtitle: "几分钟即可设置 KYNOVA，让 NEX 告诉你在哪里增长。",
     },
   },
-  footer: { tagline: "面向企业的 AI 操作系统。", rights: "保留所有权利。" },
+  footer: { tagline: "面向企业的 24/7 AI 智能体。", rights: "保留所有权利。" },
   pricing: {
     title: "价格",
     subtitle: "为每个增长阶段准备的高端方案。全部包含，没有意外费用。",
@@ -121,6 +136,7 @@ export const zh: Messages = {
     yearly: "年付",
     save: "节省 20%",
     perMonth: "每月",
+    startingAt: "起价",
     billedYearly: "按年计费",
     custom: "定制",
     popular: "最受欢迎",
@@ -172,7 +188,12 @@ export const zh: Messages = {
       customerExperience: "客户体验",
       growth: "增长",
     },
-    kpis: { revenueToday: "今日收入", newLeads: "新线索", conversion: "转化率", activeClients: "活跃客户" },
+    kpis: {
+      revenueToday: "今日收入",
+      newLeads: "新线索",
+      conversion: "转化率",
+      activeClients: "活跃客户",
+    },
     vsYesterday: "较昨日",
     revenueTrend: "近 12 个月收入",
     channels: "各渠道线索",
@@ -193,7 +214,7 @@ export const zh: Messages = {
     untitled: "新对话",
     deleteChat: "删除对话",
     you: "你",
-    disclaimer: "模拟回答：NEX 尚未连接到你的数据。",
+    disclaimer: "NEX 使用人工智能回答。请核实重要信息。",
     simulatedReply: "基于示例数据的模拟回答",
     error: "NEX 无法回复。请检查网络连接后重试。",
     assessment: {
@@ -234,7 +255,12 @@ export const zh: Messages = {
           software: "软件 / 科技",
           other: "其他",
         },
-        teamSize: { solo: "只有我", small: "2 至 10 人", medium: "11 至 50 人", large: "50 人以上" },
+        teamSize: {
+          solo: "只有我",
+          small: "2 至 10 人",
+          medium: "11 至 50 人",
+          large: "50 人以上",
+        },
         channel: {
           web: "网站",
           social: "社交媒体",
@@ -268,17 +294,27 @@ export const zh: Messages = {
     quickActions: "快捷操作",
     examples: "示例",
     suggestionItems: ["总结我这一周", "哪些线索需要跟进？", "预测下个月的现金流"],
-    quickActionItems: ["写一封跟进邮件", "为本月创建一个营销活动", "显示逾期发票", "哪些房源没有看房？"],
+    quickActionItems: [
+      "写一封跟进邮件",
+      "为本月创建一个营销活动",
+      "显示逾期发票",
+      "哪些房源没有看房？",
+    ],
     exampleItems: ["哪个营销渠道回报最好？", "哪些客户有流失风险？", "与上个月相比销售情况如何？"],
     responses: {
-      leads: "我检查了你的销售管道：有 3 条线索超过 48 小时未联系，其中 2 条打开了你最近的方案。建议今天就给他们打电话。要我准备跟进邮件吗？",
+      leads:
+        "我检查了你的销售管道：有 3 条线索超过 48 小时未联系，其中 2 条打开了你最近的方案。建议今天就给他们打电话。要我准备跟进邮件吗？",
       revenue: "本月收入比上月高出 8.2%，增长主要来自回头客。要查看按产品的明细吗？",
-      marketing: "你表现最好的渠道是 Google 广告，单个线索成本比平均低 23%。建议将社交媒体预算的 15% 转移到该渠道。",
+      marketing:
+        "你表现最好的渠道是 Google 广告，单个线索成本比平均低 23%。建议将社交媒体预算的 15% 转移到该渠道。",
       cashflow: "结合待收发票和固定成本，预计下月末余额为正 18,400 USD。有 2 张逾期发票值得催收。",
-      clients: "有 4 位客户出现风险信号：活跃度下降、付款变慢。建议本周进行一次跟进电话。要我准备名单吗？",
+      clients:
+        "有 4 位客户出现风险信号：活跃度下降、付款变慢。建议本周进行一次跟进电话。要我准备名单吗？",
       properties: "有 3 套房源超过 30 天无人看房。建议更新照片并调整描述。要我撰写新的房源描述吗？",
-      email: "这是一份草稿：“您好，想继续和您聊聊您的项目。本周方便安排一个简短的电话吗？”要我为每条线索做个性化调整吗？",
-      campaign: "活动方案：“季节特惠”，为期 3 周，Google 广告加邮件，预算 1,200 USD，目标 60 条线索。要我创建为草稿吗？",
+      email:
+        "这是一份草稿：“您好，想继续和您聊聊您的项目。本周方便安排一个简短的电话吗？”要我为每条线索做个性化调整吗？",
+      campaign:
+        "活动方案：“季节特惠”，为期 3 周，Google 广告加邮件，预算 1,200 USD，目标 60 条线索。要我创建为草稿吗？",
       fallback: "明白了。等 NEX 连接到你的数据后，我会给出准确的回答。在此之前，可以试试这些建议。",
     },
     keywords: {
@@ -307,6 +343,8 @@ export const zh: Messages = {
     user: "测试账户",
     rows: "通过 RLS 可见的数据行",
     noRows: "此账户没有所属公司，也没有可见数据行。",
+    notProvisioned:
+      "您的会话有效，但此环境中不存在测试表（spike_items）。尚未执行 RLS 可见数据行测试。",
     sampleData: "虚构数据",
     tenantId: "租户 ID",
     signOut: "退出登录",
@@ -354,7 +392,9 @@ export const zh: Messages = {
     title: "创作者工作室 · 不露脸的 YouTube",
     subtitle: "确定频道方向，收集创意，撰写脚本并跟踪制作进度。",
     tag: "使用示例内容试用",
-    notice: "仅用于试用流程：所有内容都保存在此浏览器中，不会连接 YouTube 或社交网络，也不会发布任何内容。请勿输入真实的客户数据。",
+    notice:
+      "仅用于试用流程：所有内容都保存在此浏览器中，不会连接 YouTube 或社交网络，也不会发布任何内容。请勿输入真实的客户数据。",
+    guidedLink: "试用引导式频道规划（演示）",
     loadSample: "加载示例内容",
     reset: "重置",
     resetConfirm: "确认：全部删除",
@@ -494,7 +534,13 @@ export const zh: Messages = {
       ],
       tableTitle: "房源组合",
       columns: ["房源", "经纪人", "价格", "状态"],
-      rows: ["Torre Escazú 12B", "Casa Santa Ana", "Loft Barrio Escalante", "Villa Guanacaste", "Oficina Sabana"],
+      rows: [
+        "Torre Escazú 12B",
+        "Casa Santa Ana",
+        "Loft Barrio Escalante",
+        "Villa Guanacaste",
+        "Oficina Sabana",
+      ],
       actions: ["新增房源", "预约看房", "导出"],
     },
     automation: {
@@ -557,9 +603,9 @@ export const zh: Messages = {
   comingSoon: {
     body: "我们正在建设此板块，很快就会上线。",
     pages: {
-      docs: { title: "文档", body: "帮助你充分利用 KYNOVA OS 的指南、参考和教程。" },
+      docs: { title: "文档", body: "帮助你充分利用 KYNOVA 的指南、参考和教程。" },
       academy: { title: "学院", body: "掌握平台和 NEX 的课程与认证。" },
-      marketplace: { title: "应用市场", body: "扩展 KYNOVA OS 的集成、模板和插件。" },
+      marketplace: { title: "应用市场", body: "扩展 KYNOVA 的集成、模板和插件。" },
       contact: { title: "联系我们", body: "很快你就可以在这里联系我们的销售团队。" },
     },
   },

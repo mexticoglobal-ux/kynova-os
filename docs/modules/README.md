@@ -6,52 +6,52 @@
 
 ## Catálogo
 
-| Módulo | Documento | Área | Estado |
-|--------|-----------|------|--------|
-| Dashboard | `dashboard.md` | Núcleo | Prototipo |
-| NEX | `nex.md` | Núcleo | Prototipo |
-| Sales | `sales.md` | CRM | Planificado |
-| Clients | `clients.md` | CRM | Planificado |
-| Marketing | `marketing.md` | Crecimiento | Planificado |
-| Properties | `properties.md` | Vertical inmobiliaria | Planificado |
-| Finance | `finance.md` | Operaciones | Planificado |
-| Automation | `automation.md` | Operaciones | Planificado |
-| Analytics | `analytics.md` | Inteligencia | Planificado |
-| Settings | `settings.md` | Plataforma | Planificado |
-| AI Studio | `ai-studio.md` | Inteligencia | Planificado |
-| Marketplace | `marketplace.md` | Plataforma | Planificado |
-| Academy | `academy.md` | Plataforma | Planificado |
+| Módulo      | Documento        | Área                  | Estado      |
+| ----------- | ---------------- | --------------------- | ----------- |
+| Dashboard   | `dashboard.md`   | Núcleo                | Prototipo   |
+| NEX         | `nex.md`         | Núcleo                | Prototipo   |
+| Sales       | `sales.md`       | CRM                   | Planificado |
+| Clients     | `clients.md`     | CRM                   | Planificado |
+| Marketing   | `marketing.md`   | Crecimiento           | Planificado |
+| Properties  | `properties.md`  | Vertical inmobiliaria | Planificado |
+| Finance     | `finance.md`     | Operaciones           | Planificado |
+| Automation  | `automation.md`  | Operaciones           | Planificado |
+| Analytics   | `analytics.md`   | Inteligencia          | Planificado |
+| Settings    | `settings.md`    | Plataforma            | Planificado |
+| AI Studio   | `ai-studio.md`   | Inteligencia          | Planificado |
+| Marketplace | `marketplace.md` | Plataforma            | Planificado |
+| Academy     | `academy.md`     | Plataforma            | Planificado |
 
 ## Mapa de relaciones
 
-| Módulo | Provee a |
-|--------|----------|
-| Marketing | Sales (leads), Analytics |
-| Sales | Clients (conversiones), Finance (ventas cerradas), Analytics |
-| Clients | Sales, Marketing (audiencias), Properties, Finance |
-| Properties | Sales (oportunidades), Finance (operaciones), Analytics |
-| Finance | Dashboard (salud financiera), Analytics |
-| Automation | Todos los módulos (ejecución de flujos) |
-| Analytics | Dashboard, NEX |
-| NEX | Todos los módulos (análisis y recomendaciones) |
-| AI Studio | NEX (configuración) |
-| Marketplace | Automation, NEX, Settings (extensiones) |
-| Settings | Todos los módulos (configuración del tenant) |
+| Módulo      | Provee a                                                     |
+| ----------- | ------------------------------------------------------------ |
+| Marketing   | Sales (leads), Analytics                                     |
+| Sales       | Clients (conversiones), Finance (ventas cerradas), Analytics |
+| Clients     | Sales, Marketing (audiencias), Properties, Finance           |
+| Properties  | Sales (oportunidades), Finance (operaciones), Analytics      |
+| Finance     | Dashboard (salud financiera), Analytics                      |
+| Automation  | Todos los módulos (ejecución de flujos)                      |
+| Analytics   | Dashboard, NEX                                               |
+| NEX         | Todos los módulos (análisis y recomendaciones)               |
+| AI Studio   | NEX (configuración)                                          |
+| Marketplace | Automation, NEX, Settings (extensiones)                      |
+| Settings    | Todos los módulos (configuración del tenant)                 |
 
 ## Estructura de cada documento
 
-| Sección | Contenido |
-|---------|-----------|
-| Objetivo | Valor de negocio para el tenant |
-| Actores | Personas que usan el módulo |
-| Casos de uso | Qué pueden hacer, con prioridad Núcleo o Ampliación |
-| Fuera de alcance | Lo que el módulo no hace |
-| Entidades | Entidades propias, su clasificación de datos y su alcance |
-| Reglas de negocio | Invariantes del dominio |
-| Capacidades de NEX | Qué aporta NEX y con qué nivel de autonomía |
-| Dependencias | Módulos de los que consume y a los que provee |
-| Métricas | Cómo se mide el éxito del módulo |
-| Preguntas abiertas | Decisiones de negocio pendientes de validar |
+| Sección            | Contenido                                                 |
+| ------------------ | --------------------------------------------------------- |
+| Objetivo           | Valor de negocio para el tenant                           |
+| Actores            | Personas que usan el módulo                               |
+| Casos de uso       | Qué pueden hacer, con prioridad Núcleo o Ampliación       |
+| Fuera de alcance   | Lo que el módulo no hace                                  |
+| Entidades          | Entidades propias, su clasificación de datos y su alcance |
+| Reglas de negocio  | Invariantes del dominio                                   |
+| Capacidades de NEX | Qué aporta NEX y con qué nivel de autonomía               |
+| Dependencias       | Módulos de los que consume y a los que provee             |
+| Métricas           | Cómo se mide el éxito del módulo                          |
+| Preguntas abiertas | Decisiones de negocio pendientes de validar               |
 
 ## Reglas
 

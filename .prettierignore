@@ -9,3 +9,5 @@ test-results
 package-lock.json
 next-env.d.ts
 *.zip
+prompts/**/*.md
+lib/ai/prompts.generated.ts

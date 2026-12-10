@@ -1,9 +1,11 @@
+import { DEFAULT_THEME, THEME_COLOR } from "@/lib/theme";
+
 export const site = {
   name: "KYNOVA",
-  product: "KYNOVA OS",
+  product: "KYNOVA",
   ai: "NEX",
   url: "https://kynova.ai",
-  themeColor: "#09090B",
+  themeColor: THEME_COLOR[DEFAULT_THEME],
 };
 
 export const MODULE_KEYS = [
@@ -19,13 +21,14 @@ export const MODULE_KEYS = [
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 
-export type AppNavKey = "dashboard" | "nex" | ModuleKey;
+export type AppNavKey = "dashboard" | "nex" | ModuleKey | "platform";
 
 // Single source of navigation (rule ui.md). Labels come from the i18n `nav` dictionary.
 export const appNav: ReadonlyArray<{ key: AppNavKey; href: string }> = [
   { key: "dashboard", href: "/dashboard" },
   { key: "nex", href: "/nex" },
   ...MODULE_KEYS.map((key) => ({ key, href: `/${key}` })),
+  { key: "platform", href: "/platform" },
 ];
 
 export type PublicNavKey = "pricing" | "academy" | "marketplace" | "docs";

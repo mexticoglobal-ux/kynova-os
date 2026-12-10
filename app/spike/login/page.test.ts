@@ -17,7 +17,11 @@ import SupabaseSpikeLoginPage from "./page";
 const props = { searchParams: Promise.resolve({}) };
 
 beforeEach(() => {
-  mocks.getConfig.mockReturnValue({ url: "https://kynova-test.supabase.co", publishableKey: "sb_publishable_test", canaryConfigured: false });
+  mocks.getConfig.mockReturnValue({
+    url: "https://kynova-test.supabase.co",
+    publishableKey: "sb_publishable_test",
+    canaryConfigured: false,
+  });
   // Like Next's redirect(): it interrupts rendering by throwing.
   mocks.redirect.mockImplementation((path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);

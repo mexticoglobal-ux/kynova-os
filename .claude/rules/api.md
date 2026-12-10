@@ -7,12 +7,15 @@ paths:
 # Regla API
 
 ## Propósito
+
 Garantizar endpoints seguros, predecibles, validados y compatibles con el runtime de Cloudflare Workers.
 
 ## Cuándo se activa
+
 Al crear o modificar rutas en `app/api/` o el middleware de la aplicación.
 
 ## Reglas obligatorias
+
 1. Toda entrada (body, query, params, headers relevantes) se valida contra su contrato antes de usarse.
 2. Toda salida cumple su contrato.
 3. Autenticación y resolución de tenant ocurren antes de cualquier lógica; los endpoints públicos se declaran explícitamente.
@@ -32,6 +35,7 @@ Al crear o modificar rutas en `app/api/` o el middleware de la aplicación.
 17. Un cambio incompatible de contrato requiere una nueva versión del endpoint.
 
 ## Checklist
+
 - [ ] Entrada y salida validadas contra contratos.
 - [ ] Autenticación, tenant y autorización por recurso verificados.
 - [ ] Métodos, códigos de estado y formato de error correctos.
@@ -41,9 +45,11 @@ Al crear o modificar rutas en `app/api/` o el middleware de la aplicación.
 - [ ] Sin cambios incompatibles de contrato no versionados.
 
 ## Definición de terminado
+
 Verificación de `AGENTS.md` §7.9 en verde, tests de validación, autorización y aislamiento entre tenants
 en verde, checklist completo y `/security-review` ejecutado si el endpoint es público o maneja datos sensibles.
 
 ## Referencias
+
 - Acceso a datos, IA, contratos y secretos: `AGENTS.md` §7.2–7.4 y §7.6.
 - Presupuestos de latencia: `framework/standards/performance.md`.

@@ -6,9 +6,11 @@ description: Diseña y ejecuta cambios en la capa de datos de KYNOVA OS en Supab
 # kyn-data
 
 ## Propósito
+
 Evolucionar el modelo de datos de forma segura, aislada por tenant, reversible y trazable.
 
 ## Cuándo usarlo
+
 - Crear, modificar o eliminar tablas, columnas, relaciones, índices o restricciones.
 - Crear o cambiar políticas RLS o roles de acceso.
 - Añadir o cambiar funciones de acceso en `lib/db/`.
@@ -16,11 +18,13 @@ Evolucionar el modelo de datos de forma segura, aislada por tenant, reversible y
 - Como primer paso de `kyn-module` cuando el módulo necesita persistencia.
 
 ## Cuándo NO usarlo
+
 - Leer o consultar datos existentes sin cambiar el esquema ni el acceso.
 - Cambios solo de UI, de API sin persistencia nueva o de prompts.
 - Aplicar migraciones a producción: corresponde a `kyn-ship` con aprobación explícita.
 
 ## Entradas
+
 - Necesidad de negocio y entidades implicadas.
 - Patrones de acceso: quién lee, crea, actualiza y borra cada entidad, y con qué filtros.
 - Alcance de tenant de cada entidad.
@@ -28,6 +32,7 @@ Evolucionar el modelo de datos de forma segura, aislada por tenant, reversible y
 - Estado actual: `docs/STATE.md`, ADRs de datos vigentes y esquema existente.
 
 ## Procedimiento
+
 1. Confirmar clasificación mínima **L** y workflow **W3**; trabajar en modo plan hasta la aprobación.
 2. Leer `docs/STATE.md`, los ADRs relevantes de datos y `docs/DOMAIN.md` para las entidades implicadas.
 3. Inspeccionar el esquema actual en modo solo lectura; buscar tablas, columnas o funciones existentes reutilizables.
@@ -49,6 +54,7 @@ Evolucionar el modelo de datos de forma segura, aislada por tenant, reversible y
 19. Entregar el cierre a `kyn-ship`.
 
 ## Checklist
+
 - [ ] Clasificación L, modo plan y aprobación obtenida.
 - [ ] Reutilización evaluada antes de crear estructuras nuevas.
 - [ ] Toda tabla nueva tiene `tenant_id`, RLS y políticas por operación.
@@ -63,11 +69,13 @@ Evolucionar el modelo de datos de forma segura, aislada por tenant, reversible y
 - [ ] `/security-review` sin hallazgos altos o críticos abiertos.
 
 ## Definición de terminado
+
 Migraciones aplicadas limpias en local, tipos regenerados, tests de aislamiento en verde, typecheck,
 lint, tests y build en verde, `/security-review` sin hallazgos altos o críticos, ADR y `docs/DOMAIN.md`
 actualizados cuando aplica, y nada aplicado a producción.
 
 ## Salida
+
 - Migraciones nuevas en `supabase/migrations/`.
 - Tipos regenerados y funciones de acceso en `lib/db/`.
 - Esquemas actualizados en `lib/contracts/` si aplica.

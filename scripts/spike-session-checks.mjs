@@ -26,9 +26,22 @@ import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 
 const DEFAULT_BASE = "https://kynova-os-preview.novamarketingstudiocr.workers.dev";
-const SEED_TENANTS = ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"];
+const SEED_TENANTS = [
+  "00000000-0000-0000-0000-00000000000a",
+  "00000000-0000-0000-0000-00000000000b",
+];
 const FIXTURE_PREFIX = "FIXTURE";
-const PROFILE_KEYS = ["tradeName", "country", "locale", "sector", "teamSize", "channel", "crm", "problem", "goal"];
+const PROFILE_KEYS = [
+  "tradeName",
+  "country",
+  "locale",
+  "sector",
+  "teamSize",
+  "channel",
+  "crm",
+  "problem",
+  "goal",
+];
 const LABELS = ["A", "B", "C", "MEMBER"];
 
 function parseCookieHeader(header) {
@@ -48,7 +61,9 @@ function parseSetCookie(line) {
   const attrs = new Map(
     rest.map((attr) => {
       const at = attr.indexOf("=");
-      return at < 0 ? [attr.toLowerCase(), true] : [attr.slice(0, at).toLowerCase(), attr.slice(at + 1)];
+      return at < 0
+        ? [attr.toLowerCase(), true]
+        : [attr.slice(0, at).toLowerCase(), attr.slice(at + 1)];
     }),
   );
   return { name: pair.slice(0, index), value: pair.slice(index + 1), attrs };
@@ -63,14 +78,22 @@ function applySetCookies(jar, cookies) {
 
 // sb-<ref>-auth-token may be split in .0/.1 chunks and prefixed with "base64-". Returns null when absent.
 function sessionOf(jar) {
-  const base = [...jar.keys()].map((key) => /^(sb-.+-auth-token)(?:\.\d+)?$/.exec(key)?.[1]).find(Boolean);
+  const base = [...jar.keys()]
+    .map((key) => /^(sb-.+-auth-token)(?:\.\d+)?$/.exec(key)?.[1])
+    .find(Boolean);
   if (!base) return null;
-  let raw = jar.get(base) ?? Array.from({ length: 8 }, (_, index) => jar.get(`${base}.${index}`)).filter(Boolean).join("");
+  let raw =
+    jar.get(base) ??
+    Array.from({ length: 8 }, (_, index) => jar.get(`${base}.${index}`))
+      .filter(Boolean)
+      .join("");
   if (raw.startsWith("base64-")) raw = Buffer.from(raw.slice(7), "base64url").toString("utf8");
   try {
     const parsed = JSON.parse(decodeURIComponent(raw));
     const accessToken = parsed.access_token;
-    const userId = JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString("utf8")).sub;
+    const userId = JSON.parse(
+      Buffer.from(accessToken.split(".")[1], "base64url").toString("utf8"),
+    ).sub;
     return { accessToken, refreshToken: parsed.refresh_token, userId, raw };
   } catch {
     return null;
@@ -78,14 +101,27 @@ function sessionOf(jar) {
 }
 
 const isNoStore = (res) =>
-  /no-store/i.test(res.headers.get("cache-control") ?? "") && res.headers.get("pragma") === "no-cache" && res.headers.get("expires") === "0";
+  /no-store/i.test(res.headers.get("cache-control") ?? "") &&
+  res.headers.get("pragma") === "no-cache" &&
+  res.headers.get("expires") === "0";
 
-const cacheSummary = (res) => ["cache-control", "pragma", "expires"].map((name) => `${name}=${res.headers.get(name) ?? "(none)"}`).join("; ");
+const cacheSummary = (res) =>
+  ["cache-control", "pragma", "expires"]
+    .map((name) => `${name}=${res.headers.get(name) ?? "(none)"}`)
+    .join("; ");
 
-const pickProfile = (profile) => (profile ? Object.fromEntries(PROFILE_KEYS.map((key) => [key, profile[key]])) : null);
+const pickProfile = (profile) =>
+  profile ? Object.fromEntries(PROFILE_KEYS.map((key) => [key, profile[key]])) : null;
 
-export async function runChecks({ env = process.env, args = [], fetchImpl = fetch, out = (text) => process.stdout.write(`${text}
-`), ask } = {}) {
+export async function runChecks({
+  env = process.env,
+  args = [],
+  fetchImpl = fetch,
+  out = (text) =>
+    process.stdout.write(`${text}
+`),
+  ask,
+} = {}) {
   const base = (env.SPIKE_BASE_URL ?? DEFAULT_BASE).replace(/\/$/, "");
   const results = [];
   const sent = [];
@@ -104,7 +140,10 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
   const remember = (jar) => {
     for (const value of jar.values()) if (value.length >= 8) secrets.add(value);
     const session = sessionOf(jar);
-    if (session) [session.accessToken, session.refreshToken, session.raw].forEach((value) => value && secrets.add(value));
+    if (session)
+      [session.accessToken, session.refreshToken, session.raw].forEach(
+        (value) => value && secrets.add(value),
+      );
   };
 
   const accountFor = (label, header) => {
@@ -126,13 +165,22 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
     remember(account.jar);
     setCookies.forEach((cookie) => cookie.value && secrets.add(cookie.value));
     let data = null;
-    try { data = await res.json(); } catch { /* no JSON body */ }
+    try {
+      data = await res.json();
+    } catch {
+      /* no JSON body */
+    }
     return { res, status: res.status, setCookies, data };
   }
 
   async function identify(account) {
     const { status, data } = await call(account, "GET", "/api/profile");
-    return { status, tenantId: data?.tenant?.id ?? null, role: data?.tenant?.role ?? null, profile: pickProfile(data?.profile) };
+    return {
+      status,
+      tenantId: data?.tenant?.id ?? null,
+      role: data?.tenant?.role ?? null,
+      profile: pickProfile(data?.profile),
+    };
   }
 
   const authenticated = (status) => status === 200 || status === 404;
@@ -145,19 +193,44 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
     for (const path of ["/api/profile", "/api/spike/items"]) {
       const { res, status, data, setCookies } = await call(account, "GET", path);
       if (!authenticated(status)) {
-        add(`${label} GET ${path} con datos y no-store`, "NOT RUN", `HTTP ${status}: no hay una sesión adecuada`);
+        add(
+          `${label} GET ${path} con datos y no-store`,
+          "NOT RUN",
+          `HTTP ${status}: no hay una sesión adecuada`,
+        );
         continue;
       }
       observed.push(...setCookies);
-      const hasData = path === "/api/profile" ? status === 200 && Boolean(data?.profile) : Array.isArray(data?.items) && data.items.length > 0;
-      if (!hasData) add(`${label} GET ${path} con datos y no-store`, "NOT RUN", `HTTP ${status} sin datos que proteger; ${cacheSummary(res)}`);
-      else add(`${label} GET ${path} con datos y no-store`, isNoStore(res) ? "PASS" : "FAIL", `HTTP ${status}; ${cacheSummary(res)}`);
+      const hasData =
+        path === "/api/profile"
+          ? status === 200 && Boolean(data?.profile)
+          : Array.isArray(data?.items) && data.items.length > 0;
+      if (!hasData)
+        add(
+          `${label} GET ${path} con datos y no-store`,
+          "NOT RUN",
+          `HTTP ${status} sin datos que proteger; ${cacheSummary(res)}`,
+        );
+      else
+        add(
+          `${label} GET ${path} con datos y no-store`,
+          isNoStore(res) ? "PASS" : "FAIL",
+          `HTTP ${status}; ${cacheSummary(res)}`,
+        );
     }
 
     const sbCookies = observed.filter((cookie) => cookie.name.startsWith("sb-"));
     if (sbCookies.length === 0) {
-      add(`${label} atributos de las cookies sb-*`, "NOT RUN", "ninguna respuesta estableció cookies sb-*; revisa HttpOnly/Secure/SameSite/Path en DevTools");
-      add(`${label} renovación de la sesión (B3)`, "NOT RUN", "no se observó renovación; repite con el access token cerca de caducar");
+      add(
+        `${label} atributos de las cookies sb-*`,
+        "NOT RUN",
+        "ninguna respuesta estableció cookies sb-*; revisa HttpOnly/Secure/SameSite/Path en DevTools",
+      );
+      add(
+        `${label} renovación de la sesión (B3)`,
+        "NOT RUN",
+        "no se observó renovación; repite con el access token cerca de caducar",
+      );
       return;
     }
     const flags = (cookie) => ({
@@ -167,57 +240,133 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
       path: cookie.attrs.get("path") === "/",
     });
     const good = sbCookies.every((cookie) => Object.values(flags(cookie)).every(Boolean));
-    add(`${label} atributos de las cookies sb-*`, good ? "PASS" : "FAIL", sbCookies.map((cookie) => `${cookie.name} ${JSON.stringify(flags(cookie))}`).join(" | "));
+    add(
+      `${label} atributos de las cookies sb-*`,
+      good ? "PASS" : "FAIL",
+      sbCookies.map((cookie) => `${cookie.name} ${JSON.stringify(flags(cookie))}`).join(" | "),
+    );
 
-    const renewed = sbCookies.filter((cookie) => cookie.value !== "" && cookie.attrs.get("max-age") !== "0");
-    if (renewed.length === 0) return add(`${label} renovación de la sesión (B3)`, "NOT RUN", "solo se observaron cookies de limpieza, no una renovación");
+    const renewed = sbCookies.filter(
+      (cookie) => cookie.value !== "" && cookie.attrs.get("max-age") !== "0",
+    );
+    if (renewed.length === 0)
+      return add(
+        `${label} renovación de la sesión (B3)`,
+        "NOT RUN",
+        "solo se observaron cookies de limpieza, no una renovación",
+      );
     const { status } = await call(account, "GET", "/api/profile");
-    add(`${label} renovación de la sesión (B3)`, authenticated(status) ? "PASS" : "FAIL", `renovada (${renewed.length} cookies); la sesión renovada respondió HTTP ${status}`);
+    add(
+      `${label} renovación de la sesión (B3)`,
+      authenticated(status) ? "PASS" : "FAIL",
+      `renovada (${renewed.length} cookies); la sesión renovada respondió HTTP ${status}`,
+    );
   }
 
   // A1/B4: the same cookies must stop working after the sign-out done in the browser.
   async function checkRevocation(account) {
     const before = await call(account, "GET", "/api/profile");
-    if (!authenticated(before.status)) return add(`${account.label} reutilización tras cerrar sesión (B4)`, "NOT RUN", `la sesión no era válida antes de cerrar sesión (HTTP ${before.status})`);
-    if (!ask) return add(`${account.label} reutilización tras cerrar sesión (B4)`, "NOT RUN", "modo no interactivo");
+    if (!authenticated(before.status))
+      return add(
+        `${account.label} reutilización tras cerrar sesión (B4)`,
+        "NOT RUN",
+        `la sesión no era válida antes de cerrar sesión (HTTP ${before.status})`,
+      );
+    if (!ask)
+      return add(
+        `${account.label} reutilización tras cerrar sesión (B4)`,
+        "NOT RUN",
+        "modo no interactivo",
+      );
     // Snapshot of the pre-sign-out cookies: the browser sign-out revokes them, a refresh in between must not mask it.
     const saved = new Map(parseCookieHeader(toCookieHeader(account.jar)));
-    await ask("La sesión es válida. Cierra sesión en el navegador y pulsa Enter para reenviar la sesión anterior…");
+    await ask(
+      "La sesión es válida. Cierra sesión en el navegador y pulsa Enter para reenviar la sesión anterior…",
+    );
     const after = await call({ label: account.label, jar: saved }, "GET", "/api/profile");
-    if (after.status === 401) return add(`${account.label} reutilización tras cerrar sesión (B4)`, "PASS", `HTTP 401; ${cacheSummary(after.res)}`);
-    if (authenticated(after.status)) return add(`${account.label} reutilización tras cerrar sesión (B4)`, "FAIL", `HTTP ${after.status}: la sesión anterior sigue aceptada (A1 confirmado hasta que caduque el JWT)`);
-    add(`${account.label} reutilización tras cerrar sesión (B4)`, "NOT RUN", `respuesta inesperada HTTP ${after.status}`);
+    if (after.status === 401)
+      return add(
+        `${account.label} reutilización tras cerrar sesión (B4)`,
+        "PASS",
+        `HTTP 401; ${cacheSummary(after.res)}`,
+      );
+    if (authenticated(after.status))
+      return add(
+        `${account.label} reutilización tras cerrar sesión (B4)`,
+        "FAIL",
+        `HTTP ${after.status}: la sesión anterior sigue aceptada (A1 confirmado hasta que caduque el JWT)`,
+      );
+    add(
+      `${account.label} reutilización tras cerrar sesión (B4)`,
+      "NOT RUN",
+      `respuesta inesperada HTTP ${after.status}`,
+    );
   }
 
   // Write tests: only against the fixture tenant and only after it has been verified as one.
   async function runFixtures() {
     const fixtureId = (env.SPIKE_FIXTURE_TENANT_ID ?? "").toLowerCase();
-    const protectedIds = new Set([...SEED_TENANTS, env.SPIKE_TENANT_A_ID, env.SPIKE_TENANT_B_ID].filter(Boolean).map((id) => id.toLowerCase()));
+    const protectedIds = new Set(
+      [...SEED_TENANTS, env.SPIKE_TENANT_A_ID, env.SPIKE_TENANT_B_ID]
+        .filter(Boolean)
+        .map((id) => id.toLowerCase()),
+    );
     const skip = (reason) => add("pruebas de escritura en el tenant fixture", "NOT RUN", reason);
     if (!fixtureId) return skip("falta SPIKE_FIXTURE_TENANT_ID");
-    if (protectedIds.has(fixtureId)) return skip("el fixture coincide con el tenant A o B: no se escribe en datos existentes");
+    if (protectedIds.has(fixtureId))
+      return skip("el fixture coincide con el tenant A o B: no se escribe en datos existentes");
     const owner = accountFor("FIXTURE_OWNER", env.SPIKE_COOKIE_FIXTURE_OWNER);
     if (!owner) return skip("falta SPIKE_COOKIE_FIXTURE_OWNER");
 
     const before = await identify(owner);
-    if (before.tenantId?.toLowerCase() !== fixtureId || before.role !== "owner" || !before.profile?.tradeName?.startsWith(FIXTURE_PREFIX)) {
-      return skip(`el tenant no es un fixture reconocible (HTTP ${before.status}; el perfil debe empezar por "${FIXTURE_PREFIX}")`);
+    if (
+      before.tenantId?.toLowerCase() !== fixtureId ||
+      before.role !== "owner" ||
+      !before.profile?.tradeName?.startsWith(FIXTURE_PREFIX)
+    ) {
+      return skip(
+        `el tenant no es un fixture reconocible (HTTP ${before.status}; el perfil debe empezar por "${FIXTURE_PREFIX}")`,
+      );
     }
     const snapshot = before.profile;
-    const unchanged = async () => JSON.stringify((await identify(owner)).profile) === JSON.stringify(snapshot);
+    const unchanged = async () =>
+      JSON.stringify((await identify(owner)).profile) === JSON.stringify(snapshot);
     const attempt = { ...snapshot, tradeName: `${FIXTURE_PREFIX} intento de escritura` };
 
     try {
       const member = accountFor("FIXTURE_MEMBER", env.SPIKE_COOKIE_FIXTURE_MEMBER);
       const memberId = member && (await identify(member));
-      if (!memberId || memberId.tenantId?.toLowerCase() !== fixtureId || memberId.role !== "member") {
-        add("miembro no propietario no puede escribir (PUT /api/profile)", "NOT RUN", "falta una sesión de miembro no propietario del fixture");
+      if (
+        !memberId ||
+        memberId.tenantId?.toLowerCase() !== fixtureId ||
+        memberId.role !== "member"
+      ) {
+        add(
+          "miembro no propietario no puede escribir (PUT /api/profile)",
+          "NOT RUN",
+          "falta una sesión de miembro no propietario del fixture",
+        );
       } else {
         const { status } = await call(member, "PUT", "/api/profile", attempt);
         const intact = await unchanged();
-        if (status === 403 && intact) add("miembro no propietario no puede escribir (PUT /api/profile)", "PASS", "HTTP 403 y el perfil fixture sigue igual");
-        else if (status === 401) add("miembro no propietario no puede escribir (PUT /api/profile)", "NOT RUN", "HTTP 401: sesión caducada");
-        else add("miembro no propietario no puede escribir (PUT /api/profile)", "FAIL", `HTTP ${status}; perfil fixture ${intact ? "sin cambios" : "modificado"}`);
+        if (status === 403 && intact)
+          add(
+            "miembro no propietario no puede escribir (PUT /api/profile)",
+            "PASS",
+            "HTTP 403 y el perfil fixture sigue igual",
+          );
+        else if (status === 401)
+          add(
+            "miembro no propietario no puede escribir (PUT /api/profile)",
+            "NOT RUN",
+            "HTTP 401: sesión caducada",
+          );
+        else
+          add(
+            "miembro no propietario no puede escribir (PUT /api/profile)",
+            "FAIL",
+            `HTTP ${status}; perfil fixture ${intact ? "sin cambios" : "modificado"}`,
+          );
       }
 
       const outsider = accountFor("OUTSIDER", env.SPIKE_COOKIE_A);
@@ -225,41 +374,93 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
       const key = env.SPIKE_SUPABASE_PUBLISHABLE_KEY;
       const outsiderId = outsider && (await identify(outsider));
       const session = outsider && sessionOf(outsider.jar);
-      if (!url || !key || !session || !outsiderId?.tenantId || outsiderId.tenantId.toLowerCase() === fixtureId) {
-        return skip("escrituras directas omitidas: falta URL/clave de Supabase o una sesión de A que no sea del fixture");
+      if (
+        !url ||
+        !key ||
+        !session ||
+        !outsiderId?.tenantId ||
+        outsiderId.tenantId.toLowerCase() === fixtureId
+      ) {
+        return skip(
+          "escrituras directas omitidas: falta URL/clave de Supabase o una sesión de A que no sea del fixture",
+        );
       }
       const rest = async (method, path, json) => {
-        sent.push({ method, url: `${url}/rest/v1/${path}`, body: json === undefined ? undefined : JSON.stringify(json), as: "OUTSIDER" });
+        sent.push({
+          method,
+          url: `${url}/rest/v1/${path}`,
+          body: json === undefined ? undefined : JSON.stringify(json),
+          as: "OUTSIDER",
+        });
         const res = await fetchImpl(`${url}/rest/v1/${path}`, {
           method,
-          headers: { apikey: key, authorization: `Bearer ${session.accessToken}`, "content-type": "application/json", prefer: "return=representation" },
+          headers: {
+            apikey: key,
+            authorization: `Bearer ${session.accessToken}`,
+            "content-type": "application/json",
+            prefer: "return=representation",
+          },
           body: json === undefined ? undefined : JSON.stringify(json),
         });
         let data = null;
-        try { data = await res.json(); } catch { /* no JSON body */ }
-        return { status: res.status, rows: Array.isArray(data) ? data.length : null, code: typeof data?.code === "string" ? data.code : null };
+        try {
+          data = await res.json();
+        } catch {
+          /* no JSON body */
+        }
+        return {
+          status: res.status,
+          rows: Array.isArray(data) ? data.length : null,
+          code: typeof data?.code === "string" ? data.code : null,
+        };
       };
-      const visible = await rest("GET", `business_profiles?select=tenant_id&tenant_id=eq.${fixtureId}`);
+      const visible = await rest(
+        "GET",
+        `business_profiles?select=tenant_id&tenant_id=eq.${fixtureId}`,
+      );
       if (visible.rows !== 0) {
-        add("A no puede leer ni modificar el perfil fixture (PATCH directo)", visible.rows > 0 ? "FAIL" : "NOT RUN", `lectura previa de A: ${visible.rows ?? `HTTP ${visible.status}`} filas`);
+        add(
+          "A no puede leer ni modificar el perfil fixture (PATCH directo)",
+          visible.rows > 0 ? "FAIL" : "NOT RUN",
+          `lectura previa de A: ${visible.rows ?? `HTTP ${visible.status}`} filas`,
+        );
       } else {
-        const patch = await rest("PATCH", `business_profiles?tenant_id=eq.${fixtureId}`, { trade_name: attempt.tradeName });
+        const patch = await rest("PATCH", `business_profiles?tenant_id=eq.${fixtureId}`, {
+          trade_name: attempt.tradeName,
+        });
         const intact = await unchanged();
         const rejected = patch.status >= 400 || patch.rows === 0;
-        add("A no puede leer ni modificar el perfil fixture (PATCH directo)", rejected && intact ? "PASS" : "FAIL", `fila verificada como existente; A la ve en 0 filas; PATCH HTTP ${patch.status}, filas ${patch.rows ?? "n/d"}; fixture ${intact ? "sin cambios" : "modificado"}`);
+        add(
+          "A no puede leer ni modificar el perfil fixture (PATCH directo)",
+          rejected && intact ? "PASS" : "FAIL",
+          `fila verificada como existente; A la ve en 0 filas; PATCH HTTP ${patch.status}, filas ${patch.rows ?? "n/d"}; fixture ${intact ? "sin cambios" : "modificado"}`,
+        );
       }
 
       // No INSERT is attempted: users have no DELETE grant and service keys are never used, so a successful insert
       // (a profile row or a self-promoting membership) could not be cleaned up safely.
-      for (const name of ["A no puede insertar un perfil en el fixture", "A no puede autopromoverse a propietario del fixture"]) {
-        add(name, "NOT RUN", "sin limpieza segura: no hay DELETE para usuarios ni se usan claves de servicio");
+      for (const name of [
+        "A no puede insertar un perfil en el fixture",
+        "A no puede autopromoverse a propietario del fixture",
+      ]) {
+        add(
+          name,
+          "NOT RUN",
+          "sin limpieza segura: no hay DELETE para usuarios ni se usan claves de servicio",
+        );
       }
     } finally {
       if (await unchanged()) print("fixture: perfil intacto");
       else {
         const restored = await call(owner, "PUT", "/api/profile", snapshot);
         const ok = restored.status === 200 && (await unchanged());
-        add("restauración del perfil fixture", ok ? "PASS" : "FAIL", ok ? "el perfil fixture se restauró y se verificó" : `no se pudo restaurar ni verificar (HTTP ${restored.status}); revisa el tenant fixture a mano`);
+        add(
+          "restauración del perfil fixture",
+          ok ? "PASS" : "FAIL",
+          ok
+            ? "el perfil fixture se restauró y se verificó"
+            : `no se pudo restaurar ni verificar (HTTP ${restored.status}); revisa el tenant fixture a mano`,
+        );
       }
     }
   }
@@ -269,12 +470,23 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
     const label = (second ?? "A").toUpperCase();
     const account = accountFor(label, env[`SPIKE_COOKIE_${label}`]);
     if (account) await checkRevocation(account);
-    else add(`${label} reutilización tras cerrar sesión (B4)`, "NOT RUN", `falta SPIKE_COOKIE_${label}`);
+    else
+      add(
+        `${label} reutilización tras cerrar sesión (B4)`,
+        "NOT RUN",
+        `falta SPIKE_COOKIE_${label}`,
+      );
   } else {
-    const accounts = LABELS.map((label) => accountFor(label, env[`SPIKE_COOKIE_${label}`])).filter(Boolean);
+    const accounts = LABELS.map((label) => accountFor(label, env[`SPIKE_COOKIE_${label}`])).filter(
+      Boolean,
+    );
     if (accounts.length === 0) {
       const res = await fetchImpl(`${base}/api/profile`);
-      add("sin sesión GET /api/profile", res.status === 401 && isNoStore(res) ? "PASS" : "FAIL", `HTTP ${res.status}; ${cacheSummary(res)}`);
+      add(
+        "sin sesión GET /api/profile",
+        res.status === 401 && isNoStore(res) ? "PASS" : "FAIL",
+        `HTTP ${res.status}; ${cacheSummary(res)}`,
+      );
     }
     for (const account of accounts) await checkAccount(account);
     if (args.includes("--fixtures")) await runFixtures();
@@ -286,9 +498,14 @@ export async function runChecks({ env = process.env, args = [], fetchImpl = fetc
 }
 
 async function main() {
-  const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+  const rl = process.stdin.isTTY
+    ? createInterface({ input: process.stdin, output: process.stdout })
+    : null;
   try {
-    const { results } = await runChecks({ args: process.argv.slice(2), ask: rl ? (question) => rl.question(question) : undefined });
+    const { results } = await runChecks({
+      args: process.argv.slice(2),
+      ask: rl ? (question) => rl.question(question) : undefined,
+    });
     process.exitCode = results.some((result) => result.status === "FAIL") ? 1 : 0;
   } finally {
     rl?.close();

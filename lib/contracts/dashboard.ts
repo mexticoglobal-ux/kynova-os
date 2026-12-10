@@ -1,6 +1,7 @@
 import type { ModuleKpi } from "./module";
 
-export type HealthArea = "sales" | "marketing" | "finance" | "automation" | "customerExperience" | "growth";
+export type HealthArea =
+  "sales" | "marketing" | "finance" | "automation" | "customerExperience" | "growth";
 
 export type Channel = "web" | "social" | "referral" | "ads";
 

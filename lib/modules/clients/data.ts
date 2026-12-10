@@ -4,9 +4,20 @@ import type { ModuleData } from "@/lib/contracts/module";
 export const clientsData: ModuleData = {
   kpis: [
     { value: 248, format: "number", delta: 5.6, trend: [210, 215, 220, 226, 231, 237, 242, 248] },
-    { value: 7450, format: "currency", delta: 4.1, trend: [6800, 6900, 6950, 7050, 7150, 7250, 7350, 7450] },
+    {
+      value: 7450,
+      format: "currency",
+      delta: 4.1,
+      trend: [6800, 6900, 6950, 7050, 7150, 7250, 7350, 7450],
+    },
     { value: 92.3, format: "percent", delta: 1.2, trend: [89, 90, 90.5, 91, 91.2, 91.8, 92, 92.3] },
-    { value: 4, format: "number", delta: -20.0, lowerIsBetter: true, trend: [7, 6, 6, 5, 5, 5, 4, 4] },
+    {
+      value: 4,
+      format: "number",
+      delta: -20.0,
+      lowerIsBetter: true,
+      trend: [7, 6, 6, 5, 5, 5, 4, 4],
+    },
   ],
   insightIcons: ["alert", "star", "sparkles"],
   rowValueFormat: "currency",

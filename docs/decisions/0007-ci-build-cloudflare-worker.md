@@ -1,13 +1,13 @@
 # ADR-0007: Validar el build del Worker de Cloudflare en GitHub Actions
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Aceptado para el spike |
-| **Fecha** | 2026-10-29 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | CI · plataforma · seguridad |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                       |
+| ------------------ | --------------------------- |
+| **Estado**         | Aceptado para el spike      |
+| **Fecha**          | 2026-10-29                  |
+| **Decisores**      | Jeffrey Hernandez           |
+| **Etiquetas**      | CI · plataforma · seguridad |
+| **Sustituye a**    | —                           |
+| **Sustituido por** | —                           |
 
 ## Contexto
 

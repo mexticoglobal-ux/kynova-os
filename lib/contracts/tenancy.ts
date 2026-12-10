@@ -3,7 +3,7 @@
 
 import { ASSESSMENT_OPTIONS, ASSESSMENT_QUESTIONS, type AssessmentAnswers } from "./assessment";
 
-export const TENANT_ROLES = ["owner", "member"] as const;
+export const TENANT_ROLES = ["owner", "admin", "member", "viewer"] as const;
 export type TenantRole = (typeof TENANT_ROLES)[number];
 
 /** Version of the closed questionnaire the profile answers belong to. */
@@ -59,11 +59,18 @@ function isTimestamp(value: unknown): value is string {
   return typeof value === "string" && value.length <= 40 && !Number.isNaN(Date.parse(value));
 }
 
-function parseAnswers(source: UnknownRecord, keyOf: (question: keyof AssessmentAnswers) => string): AssessmentAnswers | null {
+function parseAnswers(
+  source: UnknownRecord,
+  keyOf: (question: keyof AssessmentAnswers) => string,
+): AssessmentAnswers | null {
   const answers: Partial<Record<keyof AssessmentAnswers, string>> = {};
   for (const question of ASSESSMENT_QUESTIONS) {
     const value = source[keyOf(question)];
-    if (typeof value !== "string" || !(ASSESSMENT_OPTIONS[question] as readonly string[]).includes(value)) return null;
+    if (
+      typeof value !== "string" ||
+      !(ASSESSMENT_OPTIONS[question] as readonly string[]).includes(value)
+    )
+      return null;
     answers[question] = value;
   }
   return answers as AssessmentAnswers;
@@ -91,7 +98,8 @@ export function parseBusinessProfileInput(value: unknown): BusinessProfileInput 
   const country = asciiPair(value.country)?.toUpperCase() ?? "";
   const locale = asciiPair(value.locale)?.toLowerCase() ?? "";
   const answers = parseAnswers(value, (question) => question);
-  if (!tradeName || !answers || !COUNTRY_PATTERN.test(country) || !LOCALE_PATTERN.test(locale)) return null;
+  if (!tradeName || !answers || !COUNTRY_PATTERN.test(country) || !LOCALE_PATTERN.test(locale))
+    return null;
 
   return { tradeName, country, locale, ...answers };
 }
@@ -133,11 +141,14 @@ export function parseBusinessProfileRow(row: unknown): BusinessProfile | null {
 /** Maps a `memberships` row embedding its tenant name (`tenants(name)`) to the contract. */
 export function parseMembershipRow(row: unknown): TenantMembership | null {
   if (!isRecord(row) || !isUuid(row.tenant_id)) return null;
-  if (typeof row.role !== "string" || !(TENANT_ROLES as readonly string[]).includes(row.role)) return null;
+  if (typeof row.role !== "string" || !(TENANT_ROLES as readonly string[]).includes(row.role))
+    return null;
 
   // PostgREST embeds a to-one relation as an object; tolerate a one-element array.
-  const embedded = Array.isArray(row.tenants) && row.tenants.length === 1 ? row.tenants[0] : row.tenants;
-  if (!isRecord(embedded) || typeof embedded.name !== "string" || embedded.name.length === 0) return null;
+  const embedded =
+    Array.isArray(row.tenants) && row.tenants.length === 1 ? row.tenants[0] : row.tenants;
+  if (!isRecord(embedded) || typeof embedded.name !== "string" || embedded.name.length === 0)
+    return null;
 
   return { tenantId: row.tenant_id, name: embedded.name, role: row.role as TenantRole };
 }

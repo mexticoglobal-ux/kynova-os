@@ -14,12 +14,15 @@ paths:
 # Regla Seguridad
 
 ## Propósito
+
 Proteger los datos de los clientes, las credenciales y la plataforma con controles por defecto y mínimo privilegio.
 
 ## Cuándo se activa
+
 Al tocar API, middleware, lógica de servidor, datos, configuración de plataforma, CI, MCP o dependencias.
 
 ## Reglas obligatorias
+
 1. Secretos solo en Wrangler secrets, GitHub secrets o variables de entorno locales no versionadas.
 2. Ningún secreto en código, logs, prompts, mensajes de error, commits ni configuración versionada.
 3. Todo endpoint no público exige autenticación; la autorización se valida por recurso y por tenant.
@@ -38,6 +41,7 @@ Al tocar API, middleware, lógica de servidor, datos, configuración de platafor
 16. Toda tarea con bandera de seguridad o datos ejecuta `/security-review` antes de cerrarse.
 
 ## Checklist
+
 - [ ] Sin secretos expuestos en ningún artefacto.
 - [ ] Autenticación y autorización por recurso y tenant verificadas.
 - [ ] Entrada validada y salida codificada.
@@ -48,5 +52,6 @@ Al tocar API, middleware, lógica de servidor, datos, configuración de platafor
 - [ ] Acciones sensibles auditadas.
 
 ## Definición de terminado
+
 Checklist completo; `/security-review` sin hallazgos altos o críticos abiertos; typecheck, lint, tests y
 build en verde; cualquier riesgo aceptado queda registrado como deuda en `docs/STATE.md`.
