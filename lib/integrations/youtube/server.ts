@@ -21,15 +21,33 @@ export function youtubeSetup(vars: EnvSource): { configured: boolean; missing: s
 }
 
 /** The parts of the connection for this environment. `fetcher` is for tests. */
-export async function youtubeDepsFromEnv(vars: EnvSource, fetcher: Fetcher = (input, init) => fetch(input, init)): Promise<YoutubeDeps> {
+export async function youtubeDepsFromEnv(
+  vars: EnvSource,
+  fetcher: Fetcher = (input, init) => fetch(input, init),
+): Promise<YoutubeDeps> {
   const setup = youtubeSetup(vars);
   const secrets = new SecretsManager(new EnvSecretsProvider(vars));
   const clients = new SupabaseClients(loadConfig(vars), secrets);
   let config: YoutubeConfig | null = null;
   if (setup.configured) {
     const clientId = (vars.GOOGLE_CLIENT_ID as string).trim();
-    config = await secrets.use("GOOGLE_CLIENT_SECRET", "conexión de YouTube: intercambio de la autorización", (clientSecret) =>
-      secrets.use("KYNOVA_ENCRYPTION_KEY", "conexión de YouTube: cifrado del permiso renovable", (encryptionKey) => ({ clientId, clientSecret, encryptionKey })));
+    config = await secrets.use(
+      "GOOGLE_CLIENT_SECRET",
+      "conexión de YouTube: intercambio de la autorización",
+      (clientSecret) =>
+        secrets.use(
+          "KYNOVA_ENCRYPTION_KEY",
+          "conexión de YouTube: cifrado del permiso renovable",
+          (encryptionKey) => ({ clientId, clientSecret, encryptionKey }),
+        ),
+    );
   }
-  return { config, missing: setup.missing, store: createLazyConnectorStore(() => clients.serviceClient()), fetcher, newState: () => randomToken(32), sha256Hex };
+  return {
+    config,
+    missing: setup.missing,
+    store: createLazyConnectorStore(() => clients.serviceClient()),
+    fetcher,
+    newState: () => randomToken(32),
+    sha256Hex,
+  };
 }

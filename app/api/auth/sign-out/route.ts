@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseSpikeRouteClient } from "@/lib/db/supabase-spike-route";
-import { getSupabaseSpikeConfig, SPIKE_EMAIL_COOKIE, spikeEmailCookieOptions } from "@/lib/db/supabase-spike";
+import {
+  getSupabaseSpikeConfig,
+  SPIKE_EMAIL_COOKIE,
+  spikeEmailCookieOptions,
+} from "@/lib/db/supabase-spike";
 import { hasSameOrigin, noStore } from "@/lib/db/supabase-spike-http";
 import { fail } from "@/lib/api/handler";
 

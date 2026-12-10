@@ -15,11 +15,11 @@ El proyecto configurado localmente tiene el **Reference ID `hrridjfbrkewpengrmmh
 
 ## 2. Cómo leer el resultado
 
-| Columna | Valores | Significado |
-|---|---|---|
-| `objetos` | `objetos completos` / `objetos ausentes` / `PARCIAL: revisar` | Lo que **existe ahora** en la base (tablas, funciones y columnas que esa migración crea) |
-| `registro_cli` | `registrada` / `no registrada` / `no hay registro de la CLI` | Lo que **dice haber aplicado** el registro de la CLI de Supabase. Es otra cosa: una migración pegada a mano tiene objetos pero no registro |
-| `faltan` | lista de objetos | Qué objetos no existen (vacía si están todos) |
+| Columna        | Valores                                                       | Significado                                                                                                                                |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `objetos`      | `objetos completos` / `objetos ausentes` / `PARCIAL: revisar` | Lo que **existe ahora** en la base (tablas, funciones y columnas que esa migración crea)                                                   |
+| `registro_cli` | `registrada` / `no registrada` / `no hay registro de la CLI`  | Lo que **dice haber aplicado** el registro de la CLI de Supabase. Es otra cosa: una migración pegada a mano tiene objetos pero no registro |
+| `faltan`       | lista de objetos                                              | Qué objetos no existen (vacía si están todos)                                                                                              |
 
 - `objetos completos` + `no registrada` o `no hay registro de la CLI`: el esquema está, pero nadie lo registró (típico de migraciones pegadas a mano). Se da por **presente**, no por «registrada».
 - `PARCIAL`: no se aplica nada; avíseme (puede ser una migración a medias).

@@ -19,29 +19,52 @@ export type SearchQuery = {
   limit?: number;
   includeArchived?: boolean;
 };
-export type SearchHit = { memory: Memory; relevance: number; rank: number; score: number; why: readonly string[] };
-export type SearchResult = { hits: readonly SearchHit[]; total: number; miss: boolean; terms: number; issues: readonly string[] };
+export type SearchHit = {
+  memory: Memory;
+  relevance: number;
+  rank: number;
+  score: number;
+  why: readonly string[];
+};
+export type SearchResult = {
+  hits: readonly SearchHit[];
+  total: number;
+  miss: boolean;
+  terms: number;
+  issues: readonly string[];
+};
 export const DEFAULT_LIMIT = 10;
 export const MAX_LIMIT = 50;
 /** With a text, relevance counts more than rank; without one, rank decides. */
 const RELEVANCE_SHARE = 0.65;
 
-export function searchMemories(state: MemoryState, principal: Principal, query: SearchQuery, nowMs: number): SearchResult {
+export function searchMemories(
+  state: MemoryState,
+  principal: Principal,
+  query: SearchQuery,
+  nowMs: number,
+): SearchResult {
   const issues: string[] = [];
   const from = query.from === undefined ? undefined : Date.parse(query.from);
   const to = query.to === undefined ? undefined : Date.parse(query.to);
   if (from !== undefined && Number.isNaN(from)) issues.push("from");
   if (to !== undefined && Number.isNaN(to)) issues.push("to");
-  if (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 1)) issues.push("limit");
+  if (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 1))
+    issues.push("limit");
   if (issues.length > 0) return { hits: [], total: 0, miss: true, terms: 0, issues };
 
   // 1. the company, then what this asker may read
   const mine = state.memories.filter((memory) => memory.tenantId === principal.tenantId);
-  const readable = new Set(mine.filter((memory) => canRead(principal, memory)).map((memory) => memory.id));
+  const readable = new Set(
+    mine.filter((memory) => canRead(principal, memory)).map((memory) => memory.id),
+  );
   const index = indexFor(state.memories, principal.tenantId);
 
   // 2. structured filters
-  const types = query.type === undefined ? undefined : new Set(Array.isArray(query.type) ? query.type : [query.type]);
+  const types =
+    query.type === undefined
+      ? undefined
+      : new Set(Array.isArray(query.type) ? query.type : [query.type]);
   const tags = (query.tags ?? []).map((tag) => slug(tag));
   const category = query.category === undefined ? undefined : slug(query.category, 40);
   const terms = tokenize(query.text ?? "");
@@ -68,12 +91,29 @@ export function searchMemories(state: MemoryState, principal: Principal, query: 
 
   const scored: SearchHit[] = candidates.map((memory) => {
     const rank = rankMemory(memory, nowMs).score;
-    const fit = relevance && top > 0 ? Math.round(((relevance.get(memory.id) ?? 0) / top) * 1000) / 10 : 0;
-    const score = relevance ? Math.round((RELEVANCE_SHARE * fit + (1 - RELEVANCE_SHARE) * rank) * 10) / 10 : rank;
-    const why = [...(relevance ? [`texto ${fit}`] : []), `ranking ${rank}`, ...(tags.length ? ["etiquetas"] : []), ...(category ? ["categoría"] : []), ...(types ? ["tipo"] : [])];
+    const fit =
+      relevance && top > 0 ? Math.round(((relevance.get(memory.id) ?? 0) / top) * 1000) / 10 : 0;
+    const score = relevance
+      ? Math.round((RELEVANCE_SHARE * fit + (1 - RELEVANCE_SHARE) * rank) * 10) / 10
+      : rank;
+    const why = [
+      ...(relevance ? [`texto ${fit}`] : []),
+      `ranking ${rank}`,
+      ...(tags.length ? ["etiquetas"] : []),
+      ...(category ? ["categoría"] : []),
+      ...(types ? ["tipo"] : []),
+    ];
     return { memory, relevance: fit, rank, score, why };
   });
-  scored.sort((a, b) => b.score - a.score || b.rank - a.rank || a.memory.id.localeCompare(b.memory.id));
+  scored.sort(
+    (a, b) => b.score - a.score || b.rank - a.rank || a.memory.id.localeCompare(b.memory.id),
+  );
   const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
-  return { hits: scored.slice(0, limit), total: scored.length, miss: scored.length === 0, terms: terms.length, issues };
+  return {
+    hits: scored.slice(0, limit),
+    total: scored.length,
+    miss: scored.length === 0,
+    terms: terms.length,
+    issues,
+  };
 }

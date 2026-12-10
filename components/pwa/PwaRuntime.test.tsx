@@ -12,7 +12,16 @@ const runtime = () => (
     <PwaRuntime />
   </Providers>
 );
-const standalone = (matches: boolean) => vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList);
+const standalone = (matches: boolean) =>
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query: string) =>
+      ({
+        matches,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -59,7 +68,10 @@ describe("PwaRuntime", () => {
     render(runtime());
     expect(screen.queryByRole("button", { name: "Instalar la app" })).toBeNull();
     const prompt = vi.fn().mockResolvedValue(undefined);
-    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt, userChoice: Promise.resolve({ outcome: "accepted" as const }) });
+    const event = Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+      prompt,
+      userChoice: Promise.resolve({ outcome: "accepted" as const }),
+    });
     act(() => void window.dispatchEvent(event));
     const button = screen.getByRole("button", { name: "Instalar la app" });
     await act(async () => void fireEvent.click(button));

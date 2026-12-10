@@ -5,8 +5,12 @@ import { WorkersCenter } from "./WorkersCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const loadSample = () => fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
-const actAs = (id: string) => fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: id } });
+const loadSample = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
+const actAs = (id: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+    target: { value: id },
+  });
 const alertText = () => screen.getByRole("alert").textContent ?? "";
 const worker = (name: string) => screen.getByLabelText(`Worker ${name}`);
 // closed <details> hide their content in a browser: open the one whose summary starts with this text
@@ -24,17 +28,27 @@ describe("WorkersCenter", () => {
     const collections = within(worker("Cobranza"));
     expect(collections.getByText("Nivel 3 · siempre confirma")).toBeTruthy();
     expect(collections.getByText(/Crear enlace de cobro · N3 · externo · dinero/)).toBeTruthy();
-    expect(within(worker("Analista de reportes")).getByText("Nivel 1 · observa y prepara")).toBeTruthy();
+    expect(
+      within(worker("Analista de reportes")).getByText("Nivel 1 · observa y prepara"),
+    ).toBeTruthy();
     expect(within(worker("Tutor de cursos")).getByText("Nivel 2 · autorizado")).toBeTruthy();
-    expect(within(worker("Coordinador")).getByText(/Delega en: Asistente comercial, Seguimiento, Analista de reportes, Cobranza/)).toBeTruthy();
+    expect(
+      within(worker("Coordinador")).getByText(
+        /Delega en: Asistente comercial, Seguimiento, Analista de reportes, Cobranza/,
+      ),
+    ).toBeTruthy();
     expect(within(worker("Asistente comercial")).getByText(/Recibe de: Coordinador/)).toBeTruthy();
   });
 
   it("enables Workers per company and shows the collaboration graph only between enabled, agreeing Workers", () => {
     render(<WorkersCenter />);
     expect(screen.getByText(/Todavía no hay colaboración posible/)).toBeTruthy();
-    fireEvent.click(within(worker("Coordinador")).getByRole("button", { name: "Activar en mi empresa" }));
-    fireEvent.click(within(worker("Asistente comercial")).getByRole("button", { name: "Activar en mi empresa" }));
+    fireEvent.click(
+      within(worker("Coordinador")).getByRole("button", { name: "Activar en mi empresa" }),
+    );
+    fireEvent.click(
+      within(worker("Asistente comercial")).getByRole("button", { name: "Activar en mi empresa" }),
+    );
     expect(screen.getByText("Coordinador → Asistente comercial")).toBeTruthy();
     expect(screen.queryByText("Asistente comercial → Coordinador")).toBeNull();
   });
@@ -56,12 +70,20 @@ describe("WorkersCenter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aprobar acción" })); // the follow-up message, started by Ana
     expect(screen.getByText("Pendientes de una persona (0)")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), { target: { value: screen.getByRole("option", { name: "Cobranza" }).getAttribute("value") } });
-    fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "Cobrar a Café Aurora" } });
+    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), {
+      target: { value: screen.getByRole("option", { name: "Cobranza" }).getAttribute("value") },
+    });
+    fireEvent.change(screen.getByLabelText("Objetivo"), {
+      target: { value: "Cobrar a Café Aurora" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Iniciar ejecución" }));
     const controls = openDetails(/^Mover como Cobranza/);
-    fireEvent.change(controls.getByLabelText(/^Herramienta de rn_/), { target: { value: "payment.createLink" } });
-    fireEvent.change(controls.getByPlaceholderText("cliente"), { target: { value: "Café Aurora" } });
+    fireEvent.change(controls.getByLabelText(/^Herramienta de rn_/), {
+      target: { value: "payment.createLink" },
+    });
+    fireEvent.change(controls.getByPlaceholderText("cliente"), {
+      target: { value: "Café Aurora" },
+    });
     fireEvent.change(controls.getByPlaceholderText("monto"), { target: { value: "50.00 USD" } });
     fireEvent.click(controls.getByRole("button", { name: "Usar herramienta" }));
     expect(screen.getByText("Mueve dinero: lo aprueba otra persona")).toBeTruthy();
@@ -75,13 +97,21 @@ describe("WorkersCenter", () => {
 
   it("takes a step only as the run's own Worker, and refuses a tool it was not given", () => {
     render(<WorkersCenter />);
-    fireEvent.click(within(worker("Analista de reportes")).getByRole("button", { name: "Activar en mi empresa" }));
+    fireEvent.click(
+      within(worker("Analista de reportes")).getByRole("button", { name: "Activar en mi empresa" }),
+    );
     tab("Ejecuciones");
-    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), { target: { value: screen.getByRole("option", { name: "Analista de reportes" }).getAttribute("value") } });
+    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), {
+      target: {
+        value: screen.getByRole("option", { name: "Analista de reportes" }).getAttribute("value"),
+      },
+    });
     fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "Resumen semanal" } });
     fireEvent.click(screen.getByRole("button", { name: "Iniciar ejecución" }));
     const controls = openDetails(/^Mover como Analista de reportes/);
-    fireEvent.change(controls.getByLabelText(/^Herramienta de rn_/), { target: { value: "summary.prepare" } });
+    fireEvent.change(controls.getByLabelText(/^Herramienta de rn_/), {
+      target: { value: "summary.prepare" },
+    });
     fireEvent.click(controls.getByRole("button", { name: "Usar herramienta" }));
     expect(alertText()).toContain("Faltan datos");
     fireEvent.change(controls.getByPlaceholderText("tema"), { target: { value: "Prospectos" } });
@@ -95,14 +125,20 @@ describe("WorkersCenter", () => {
     loadSample();
     actAs("nex");
     tab("Ejecuciones");
-    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), { target: { value: screen.getByRole("option", { name: "Seguimiento" }).getAttribute("value") } });
-    fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "Quiero empezar solo" } });
+    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), {
+      target: { value: screen.getByRole("option", { name: "Seguimiento" }).getAttribute("value") },
+    });
+    fireEvent.change(screen.getByLabelText("Objetivo"), {
+      target: { value: "Quiero empezar solo" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Iniciar ejecución" }));
     expect(alertText()).toContain("un Worker no puede");
     fireEvent.click(screen.getByRole("button", { name: "Aprobar acción" }));
     expect(alertText()).toContain("un Worker no puede");
     tab("Workers");
-    fireEvent.click(within(worker("Atención de reclamos")).getByRole("button", { name: "Aprobar Worker" }));
+    fireEvent.click(
+      within(worker("Atención de reclamos")).getByRole("button", { name: "Aprobar Worker" }),
+    );
     expect(alertText()).toContain("un Worker no puede");
   });
 
@@ -127,7 +163,9 @@ describe("WorkersCenter", () => {
     expect(sales.getByText(/Autorizado: faq.answer · 0 de 5 hoy · por ana/)).toBeTruthy();
     fireEvent.click(sales.getByRole("button", { name: "Revocar" }));
     expect(sales.queryByText(/Autorizado: faq.answer/)).toBeNull();
-    fireEvent.change(sales.getByLabelText("Máximo por día de faq.answer"), { target: { value: "0" } });
+    fireEvent.change(sales.getByLabelText("Máximo por día de faq.answer"), {
+      target: { value: "0" },
+    });
     fireEvent.click(sales.getByRole("button", { name: "Autorizar faq.answer" }));
     expect(alertText()).toContain("de 1 a 1 000");
   });
@@ -151,7 +189,16 @@ describe("WorkersCenter", () => {
     render(<WorkersCenter />);
     actAs("admin-ana");
     tab("Modelos (KOE)");
-    for (const [key, value] of [["id", "m-fast-e"], ["provider", "proveedor-e"], ["label", "Rápido E"], ["classes", "fast"], ["context", "32000"], ["cost", "50"], ["region", ""]] as const) fireEvent.change(screen.getByLabelText(`Nuevo modelo: ${key}`), { target: { value } });
+    for (const [key, value] of [
+      ["id", "m-fast-e"],
+      ["provider", "proveedor-e"],
+      ["label", "Rápido E"],
+      ["classes", "fast"],
+      ["context", "32000"],
+      ["cost", "50"],
+      ["region", ""],
+    ] as const)
+      fireEvent.change(screen.getByLabelText(`Nuevo modelo: ${key}`), { target: { value } });
     fireEvent.click(screen.getByRole("button", { name: "Registrar modelo" }));
     expect(screen.getByRole("alert").textContent).toContain("regiones");
     fireEvent.change(screen.getByLabelText("Nuevo modelo: region"), { target: { value: "us" } });
@@ -174,9 +221,15 @@ describe("WorkersCenter", () => {
     tab("Crear");
     const review = within(screen.getByLabelText("Revisión del Worker"));
     expect(review.getByText(/Falta: al menos una herramienta/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Identificador del Worker"), { target: { value: "atencion" } });
-    fireEvent.change(screen.getByLabelText("Nombre del Worker"), { target: { value: "Atención al cliente" } });
-    fireEvent.change(screen.getByLabelText("Resumen del Worker"), { target: { value: "Responde dudas básicas." } });
+    fireEvent.change(screen.getByLabelText("Identificador del Worker"), {
+      target: { value: "atencion" },
+    });
+    fireEvent.change(screen.getByLabelText("Nombre del Worker"), {
+      target: { value: "Atención al cliente" },
+    });
+    fireEvent.change(screen.getByLabelText("Resumen del Worker"), {
+      target: { value: "Responde dudas básicas." },
+    });
     fireEvent.click(screen.getByLabelText("Herramienta followup.send"));
     expect(review.getByText("Nivel 3 · siempre confirma")).toBeTruthy();
     expect(review.getByText(/Actúa fuera: followup.send/)).toBeTruthy();
@@ -190,11 +243,21 @@ describe("WorkersCenter", () => {
 
   it("stops every Worker of the company at once, and keeps another company unaffected", () => {
     render(<WorkersCenter />);
-    fireEvent.click(within(worker("Analista de reportes")).getByRole("button", { name: "Activar en mi empresa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Detener todos los Workers de mi empresa" }));
-    expect(screen.getByRole("status").textContent).toContain("Los Workers de su empresa están detenidos");
+    fireEvent.click(
+      within(worker("Analista de reportes")).getByRole("button", { name: "Activar en mi empresa" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Detener todos los Workers de mi empresa" }),
+    );
+    expect(screen.getByRole("status").textContent).toContain(
+      "Los Workers de su empresa están detenidos",
+    );
     tab("Ejecuciones");
-    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), { target: { value: screen.getByRole("option", { name: "Analista de reportes" }).getAttribute("value") } });
+    fireEvent.change(screen.getByLabelText("Worker a ejecutar"), {
+      target: {
+        value: screen.getByRole("option", { name: "Analista de reportes" }).getAttribute("value"),
+      },
+    });
     fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: "Iniciar ejecución" }));
     expect(alertText()).toContain("en pausa");

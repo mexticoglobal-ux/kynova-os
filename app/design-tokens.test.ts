@@ -7,7 +7,8 @@ import { THEMES, DEFAULT_THEME, type Theme } from "@/lib/theme";
 const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8").replace(/\r\n/g, "\n");
 
 function tokensOf(theme: Theme): Record<string, [number, number, number]> {
-  const selector = theme === "nova-dark" ? ':root,\n[data-theme="nova-dark"]' : `[data-theme="${theme}"]`;
+  const selector =
+    theme === "nova-dark" ? ':root,\n[data-theme="nova-dark"]' : `[data-theme="${theme}"]`;
   const start = css.indexOf(`${selector} {`);
   expect(start, `block for ${theme}`).toBeGreaterThanOrEqual(0);
   const block = css.slice(start, css.indexOf("}", start));
@@ -45,8 +46,14 @@ describe("design tokens", () => {
     for (const name of ["canvas", "surface", "shade"]) {
       const sum = tokens[name].reduce((total, value) => total + value, 0);
       expect(sum, `${theme} ${name}`).toBeGreaterThan(0);
-      expect(tokens[name].every((value) => value === 255), `${theme} ${name} is white`).toBe(false);
-      expect(tokens[name].every((value) => value < 8), `${theme} ${name} is almost black`).toBe(false);
+      expect(
+        tokens[name].every((value) => value === 255),
+        `${theme} ${name} is white`,
+      ).toBe(false);
+      expect(
+        tokens[name].every((value) => value < 8),
+        `${theme} ${name} is almost black`,
+      ).toBe(false);
     }
   });
 
@@ -54,14 +61,27 @@ describe("design tokens", () => {
   it.each(THEMES)("%s keeps text readable (AA) on the page and on cards", (theme) => {
     const t = tokensOf(theme);
     const pairs: [string, string][] = [
-      ["ink", "canvas"], ["ink", "surface"], ["ink-soft", "canvas"], ["ink-soft", "surface"],
-      ["ink-muted", "canvas"], ["ink-muted", "surface"], ["ink-muted", "raised"],
-      ["primary-soft", "canvas"], ["primary-soft", "surface"], ["accent-soft", "surface"],
-      ["success", "surface"], ["warning", "surface"], ["danger-soft", "surface"],
-      ["on-primary", "primary"], ["on-accent", "accent"],
+      ["ink", "canvas"],
+      ["ink", "surface"],
+      ["ink-soft", "canvas"],
+      ["ink-soft", "surface"],
+      ["ink-muted", "canvas"],
+      ["ink-muted", "surface"],
+      ["ink-muted", "raised"],
+      ["primary-soft", "canvas"],
+      ["primary-soft", "surface"],
+      ["accent-soft", "surface"],
+      ["success", "surface"],
+      ["warning", "surface"],
+      ["danger-soft", "surface"],
+      ["on-primary", "primary"],
+      ["on-accent", "accent"],
     ];
     for (const [foreground, background] of pairs) {
-      expect(contrast(t[foreground], t[background]), `${theme}: ${foreground} on ${background}`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(t[foreground], t[background]),
+        `${theme}: ${foreground} on ${background}`,
+      ).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

@@ -11,7 +11,10 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   return (
     <label className={clsx("relative inline-flex items-center", className)}>
       <span className="sr-only">{m.common.language}</span>
-      <Languages aria-hidden className="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted" />
+      <Languages
+        aria-hidden
+        className="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted"
+      />
       <select
         value={locale}
         onChange={(event) => {

@@ -3,7 +3,8 @@
 
 export const MEMBERSHIP_PROVIDERS = ["makapay", "paypal", "tilopay", "dlocal"] as const;
 export type MembershipProvider = (typeof MEMBERSHIP_PROVIDERS)[number];
-export const isMembershipProvider = (value: string): value is MembershipProvider => (MEMBERSHIP_PROVIDERS as readonly string[]).includes(value);
+export const isMembershipProvider = (value: string): value is MembershipProvider =>
+  (MEMBERSHIP_PROVIDERS as readonly string[]).includes(value);
 
 export type ChainAsset = { token: string; chainId: string; merchant: string; amount: string };
 export type AdjustmentKind = "refund" | "chargeback" | "reversal";
@@ -14,22 +15,34 @@ export type PaymentNotice =
       type: "payment";
       externalEventId: string;
       paymentId: string;
-      /** The opaque reference of OUR stored order when included in the provider event; otherwise resolved from its provider order id. */ orderRef: string | null;
+      /** The opaque reference of OUR stored order when included in the provider event; otherwise resolved from its provider order id. */ orderRef:
+        string | null;
       /** Provider's stable order id, used to look up our stored order when the webhook omits our custom_id. */ providerOrderId?: string;
       /** null for an on-chain payment, which is judged by `asset` */ amountMinor: number | null;
       currency: string | null;
       asset: ChainAsset | null;
-      /** null when the provider does not report it: never assumed to be zero */ feeMinor: number | null;
+      /** null when the provider does not report it: never assumed to be zero */ feeMinor:
+        number | null;
       confirmedAt: string;
     }
-  | { type: "adjustment"; externalEventId: string; paymentId: string; kind: AdjustmentKind; amountMinor: number; currency: string; occurredAt: string }
+  | {
+      type: "adjustment";
+      externalEventId: string;
+      paymentId: string;
+      kind: AdjustmentKind;
+      amountMinor: number;
+      currency: string;
+      occurredAt: string;
+    }
   /** nothing to record (a failed or expired attempt, an unrelated event) */
   | { type: "ignored"; reason: string }
   /** it may move money and this code cannot read it safely: it is NOT acknowledged, so it stays visible at the provider for manual review */
   | { type: "unsupported"; reason: string };
 
-export type VerificationError = "not_configured" | "invalid_signature" | "invalid_payload" | "verification_unavailable";
-export type VerificationResult = { ok: true; notice: PaymentNotice } | { ok: false; error: VerificationError };
+export type VerificationError =
+  "not_configured" | "invalid_signature" | "invalid_payload" | "verification_unavailable";
+export type VerificationResult =
+  { ok: true; notice: PaymentNotice } | { ok: false; error: VerificationError };
 
 export type WebhookAdapter = {
   provider: MembershipProvider;
@@ -37,7 +50,17 @@ export type WebhookAdapter = {
   verify(rawBody: string, headers: Headers): Promise<VerificationResult>;
 };
 
-export const DISPOSITIONS = ["applied", "held", "rejected", "mismatch", "duplicate_order_payment", "recorded", "unknown_order", "unknown_payment", "conflict"] as const;
+export const DISPOSITIONS = [
+  "applied",
+  "held",
+  "rejected",
+  "mismatch",
+  "duplicate_order_payment",
+  "recorded",
+  "unknown_order",
+  "unknown_payment",
+  "conflict",
+] as const;
 export type Disposition = (typeof DISPOSITIONS)[number];
 export type LedgerAnswer = {
   duplicate: boolean;
@@ -54,14 +77,25 @@ export type LedgerAnswer = {
   fullyReversed: boolean;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 const textOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
 /** What the database answered, or null when it is not one of its answers. */
 export function parseLedgerAnswer(value: unknown): LedgerAnswer | null {
-  if (!isRecord(value) || typeof value.duplicate !== "boolean" || !(DISPOSITIONS as readonly unknown[]).includes(value.disposition)) return null;
+  if (
+    !isRecord(value) ||
+    typeof value.duplicate !== "boolean" ||
+    !(DISPOSITIONS as readonly unknown[]).includes(value.disposition)
+  )
+    return null;
   const gross = value.grossMinor;
-  if (gross !== undefined && gross !== null && !(typeof gross === "number" && Number.isSafeInteger(gross) && gross > 0)) return null;
+  if (
+    gross !== undefined &&
+    gross !== null &&
+    !(typeof gross === "number" && Number.isSafeInteger(gross) && gross > 0)
+  )
+    return null;
   const kind = value.kind;
   return {
     duplicate: value.duplicate,
@@ -69,7 +103,10 @@ export function parseLedgerAnswer(value: unknown): LedgerAnswer | null {
     reason: textOrNull(value.reason),
     tenantId: textOrNull(value.tenantId),
     paymentId: textOrNull(value.paymentId),
-    kind: kind === "payment" || kind === "refund" || kind === "chargeback" || kind === "reversal" ? kind : null,
+    kind:
+      kind === "payment" || kind === "refund" || kind === "chargeback" || kind === "reversal"
+        ? kind
+        : null,
     grossMinor: typeof gross === "number" ? gross : null,
     currency: textOrNull(value.currency),
     occurredAt: textOrNull(value.occurredAt),

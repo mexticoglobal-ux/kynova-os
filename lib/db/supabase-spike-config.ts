@@ -36,7 +36,12 @@ export function getSupabaseSpikeConfig(): SupabaseSpikeConfig | null {
 
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") return null;
+    if (
+      parsed.protocol !== "https:" &&
+      parsed.hostname !== "localhost" &&
+      parsed.hostname !== "127.0.0.1"
+    )
+      return null;
   } catch {
     return null;
   }

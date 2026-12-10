@@ -4,7 +4,14 @@ import type { AuditBand, AuditDimension, Infrastructure } from "@/lib/contracts/
 // Channels and payment rails are declared here but NOT implemented: only the web chat exists, in demo mode.
 // To add a channel later, write an adapter that turns its messages into a `LeadIntake`; the pipeline does not change.
 
-export const CONVERSATION_CHANNELS = ["webChat", "whatsapp", "facebook", "instagram", "email", "form"] as const;
+export const CONVERSATION_CHANNELS = [
+  "webChat",
+  "whatsapp",
+  "facebook",
+  "instagram",
+  "email",
+  "form",
+] as const;
 export type ConversationChannel = (typeof CONVERSATION_CHANNELS)[number];
 
 export const PAYMENT_RAILS = ["stripe", "paypal", "makapay", "makawallet", "sinpe"] as const;

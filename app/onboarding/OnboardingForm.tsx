@@ -21,10 +21,21 @@ export function OnboardingForm({ email }: { email: string | null }) {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/v1/companies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-      const data = (await response.json().catch(() => ({}))) as { tenantId?: string; error?: string };
+      const response = await fetch("/api/v1/companies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        tenantId?: string;
+        error?: string;
+      };
       if (!response.ok || !data.tenantId) {
-        setError(data.error === "limit" ? "Llegaste al máximo de empresas por cuenta." : "No pudimos crear la empresa. Inténtalo de nuevo.");
+        setError(
+          data.error === "limit"
+            ? "Llegaste al máximo de empresas por cuenta."
+            : "No pudimos crear la empresa. Inténtalo de nuevo.",
+        );
         return;
       }
       document.cookie = `${TENANT_COOKIE}=${data.tenantId}; path=/; max-age=31536000; samesite=lax`;
@@ -44,7 +55,9 @@ export function OnboardingForm({ email }: { email: string | null }) {
           <Brand name="KYNOVA" />
           <h1 className="mt-5 text-2xl font-semibold">Crea tu empresa</h1>
           <p className="mt-2 text-sm text-ink-muted">
-            {email ? `Sesión iniciada como ${email}. ` : ""}Serás su propietario y podrás invitar a tu equipo después. Si ya te invitaron a una empresa, inicia sesión con el correo de la invitación.
+            {email ? `Sesión iniciada como ${email}. ` : ""}Serás su propietario y podrás invitar a
+            tu equipo después. Si ya te invitaron a una empresa, inicia sesión con el correo de la
+            invitación.
           </p>
         </div>
         <form onSubmit={create} className="space-y-4">
@@ -52,9 +65,21 @@ export function OnboardingForm({ email }: { email: string | null }) {
             <label htmlFor="company-name" className={LABEL}>
               Nombre de la empresa
             </label>
-            <input id="company-name" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className="field min-h-12 text-base" />
+            <input
+              id="company-name"
+              required
+              maxLength={120}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="field min-h-12 text-base"
+            />
           </div>
-          <Button type="submit" variant="primary" disabled={busy || name.trim() === ""} className="w-full">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || name.trim() === ""}
+            className="w-full"
+          >
             <Building2 aria-hidden className="h-4 w-4" />
             {busy ? "Creando…" : "Crear empresa"}
           </Button>

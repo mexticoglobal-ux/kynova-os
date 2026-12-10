@@ -52,7 +52,9 @@ function writableColumns(input: BusinessProfileInput) {
  * The signed-in user's company: their oldest membership, with tenant_id as a deterministic tiebreak
  * (memberships created in one statement share created_at). Selecting between several is a later feature.
  */
-export async function getMyTenant(client: SupabaseClient): Promise<TenancyResult<TenantMembership | null>> {
+export async function getMyTenant(
+  client: SupabaseClient,
+): Promise<TenancyResult<TenantMembership | null>> {
   const { data, error } = await client
     .from("memberships")
     .select("tenant_id, role, tenants(name)")
@@ -67,8 +69,15 @@ export async function getMyTenant(client: SupabaseClient): Promise<TenancyResult
   return membership ? ok(membership) : fail("unavailable");
 }
 
-export async function getBusinessProfile(client: SupabaseClient, tenantId: string): Promise<TenancyResult<BusinessProfile | null>> {
-  const { data, error } = await client.from("business_profiles").select(PROFILE_COLUMNS).eq("tenant_id", tenantId).maybeSingle();
+export async function getBusinessProfile(
+  client: SupabaseClient,
+  tenantId: string,
+): Promise<TenancyResult<BusinessProfile | null>> {
+  const { data, error } = await client
+    .from("business_profiles")
+    .select(PROFILE_COLUMNS)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
   if (error) return fail(failureOf(error));
   if (!data) return ok(null);
 
@@ -84,7 +93,12 @@ async function insertProfile(
 ): Promise<TenancyResult<BusinessProfile>> {
   const { data, error } = await client
     .from("business_profiles")
-    .insert({ tenant_id: tenantId, ...writableColumns(input), created_by: userId, updated_by: userId })
+    .insert({
+      tenant_id: tenantId,
+      ...writableColumns(input),
+      created_by: userId,
+      updated_by: userId,
+    })
     .select(PROFILE_COLUMNS)
     .single();
   if (error) return fail(failureOf(error));
@@ -123,11 +137,16 @@ export async function saveBusinessProfile(
   tenantId: string,
   input: BusinessProfileInput,
 ): Promise<TenancyResult<BusinessProfile>> {
-  const existing = await client.from("business_profiles").select("tenant_id").eq("tenant_id", tenantId).maybeSingle();
+  const existing = await client
+    .from("business_profiles")
+    .select("tenant_id")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
   if (existing.error) return fail(failureOf(existing.error));
   if (existing.data) return updateProfile(client, userId, tenantId, input);
 
   const created = await insertProfile(client, userId, tenantId, input);
-  if (!created.ok && created.reason === "conflict") return updateProfile(client, userId, tenantId, input);
+  if (!created.ok && created.reason === "conflict")
+    return updateProfile(client, userId, tenantId, input);
   return created;
 }

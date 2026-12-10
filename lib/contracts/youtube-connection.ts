@@ -31,11 +31,26 @@ export type YoutubeStatus = {
 
 /** Failure codes of the OAuth return and of a verification: stable words, never a provider message. */
 export const FAILURE_CODES = [
-  "not_configured", "access_denied", "invalid_request", "state_invalid", "user_mismatch", "forbidden", "redirect_mismatch", "token_exchange_failed", "no_refresh_token", "unexpected_scope",
-  "channel_lookup_failed", "no_channel", "account_taken", "provider_unavailable", "invalid_grant", "unavailable",
+  "not_configured",
+  "access_denied",
+  "invalid_request",
+  "state_invalid",
+  "user_mismatch",
+  "forbidden",
+  "redirect_mismatch",
+  "token_exchange_failed",
+  "no_refresh_token",
+  "unexpected_scope",
+  "channel_lookup_failed",
+  "no_channel",
+  "account_taken",
+  "provider_unavailable",
+  "invalid_grant",
+  "unavailable",
 ] as const;
 export type FailureCode = (typeof FAILURE_CODES)[number];
-export const isFailureCode = (value: unknown): value is FailureCode => typeof value === "string" && (FAILURE_CODES as readonly string[]).includes(value);
+export const isFailureCode = (value: unknown): value is FailureCode =>
+  typeof value === "string" && (FAILURE_CODES as readonly string[]).includes(value);
 
 const CHANNEL_ID = /^[A-Za-z0-9_-]{1,100}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T/;
@@ -43,15 +58,26 @@ const ISO = /^\d{4}-\d{2}-\d{2}T/;
 /** The callback address of an origin: only https, or http on localhost for development. Anything else is refused. */
 export function callbackUriFor(origin: string): string | null {
   let url: URL;
-  try { url = new URL(origin); } catch { return null; }
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname.endsWith(".localhost");
+  try {
+    url = new URL(origin);
+  } catch {
+    return null;
+  }
+  const local =
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1" ||
+    url.hostname.endsWith(".localhost");
   if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return null;
   if (url.username || url.password) return null;
   return `${url.origin}${YOUTUBE_CALLBACK_PATH}`;
 }
 
 /** The address the person is sent to, to authorize. The `state` is the server's single-use value; the client secret never appears here. */
-export function buildAuthorizeUrl(input: { clientId: string; redirectUri: string; state: string }): string {
+export function buildAuthorizeUrl(input: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+}): string {
   const url = new URL(GOOGLE_AUTHORIZE_URL);
   url.searchParams.set("client_id", input.clientId);
   url.searchParams.set("redirect_uri", input.redirectUri);
@@ -63,17 +89,22 @@ export function buildAuthorizeUrl(input: { clientId: string; redirectUri: string
   return url.toString();
 }
 
-export type TokenResult = { ok: true; accessToken: string; refreshToken: string | null; scopes: readonly string[] } | { ok: false; reason: "invalid_grant" | "bad_response" };
+export type TokenResult =
+  | { ok: true; accessToken: string; refreshToken: string | null; scopes: readonly string[] }
+  | { ok: false; reason: "invalid_grant" | "bad_response" };
 
 /** Reads the answer of Google's token endpoint. A refresh token may be absent (it is only sent when consent was asked for). */
 export function parseTokenResponse(json: unknown): TokenResult {
   if (typeof json !== "object" || json === null) return { ok: false, reason: "bad_response" };
   const body = json as Record<string, unknown>;
-  if (typeof body.error === "string") return { ok: false, reason: body.error === "invalid_grant" ? "invalid_grant" : "bad_response" };
+  if (typeof body.error === "string")
+    return { ok: false, reason: body.error === "invalid_grant" ? "invalid_grant" : "bad_response" };
   const accessToken = body.access_token;
-  if (typeof accessToken !== "string" || accessToken.length < 10 || accessToken.length > 4096) return { ok: false, reason: "bad_response" };
+  if (typeof accessToken !== "string" || accessToken.length < 10 || accessToken.length > 4096)
+    return { ok: false, reason: "bad_response" };
   const refresh = body.refresh_token;
-  const refreshToken = typeof refresh === "string" && refresh.length >= 10 && refresh.length <= 2048 ? refresh : null;
+  const refreshToken =
+    typeof refresh === "string" && refresh.length >= 10 && refresh.length <= 2048 ? refresh : null;
   const scopes = typeof body.scope === "string" ? body.scope.split(/\s+/).filter(Boolean) : [];
   return { ok: true, accessToken, refreshToken, scopes };
 }
@@ -86,24 +117,54 @@ export function parseChannelsResponse(json: unknown): YoutubeChannel | null {
   const first = items[0] as { id?: unknown; snippet?: { title?: unknown } } | null;
   const id = first?.id;
   const title = first?.snippet?.title;
-  if (typeof id !== "string" || !CHANNEL_ID.test(id) || typeof title !== "string" || title.trim().length === 0) return null;
+  if (
+    typeof id !== "string" ||
+    !CHANNEL_ID.test(id) ||
+    typeof title !== "string" ||
+    title.trim().length === 0
+  )
+    return null;
   return { id, title: title.trim().slice(0, 200) };
 }
 
 /** The status answer of the database, shaped for the screen. Anything unexpected reads as disconnected: the screen never shows "connected" on a guess. */
-export function parseConnectionStatus(raw: unknown, server: { configured: boolean; missing: readonly string[] }): YoutubeStatus {
-  const base: YoutubeStatus = { configured: server.configured, missing: server.missing, state: "disconnected", channel: null, connectedAt: null, lastVerifiedAt: null, lastErrorCode: null };
+export function parseConnectionStatus(
+  raw: unknown,
+  server: { configured: boolean; missing: readonly string[] },
+): YoutubeStatus {
+  const base: YoutubeStatus = {
+    configured: server.configured,
+    missing: server.missing,
+    state: "disconnected",
+    channel: null,
+    connectedAt: null,
+    lastVerifiedAt: null,
+    lastErrorCode: null,
+  };
   if (typeof raw !== "object" || raw === null) return base;
   const row = raw as Record<string, unknown>;
   const state = row.state;
   if (state !== "connected" && state !== "expired" && state !== "error") return base;
   const id = row.accountId;
   const title = row.accountLabel;
-  const channel = typeof id === "string" && CHANNEL_ID.test(id) && typeof title === "string" && title.length > 0 ? { id, title } : null;
+  const channel =
+    typeof id === "string" && CHANNEL_ID.test(id) && typeof title === "string" && title.length > 0
+      ? { id, title }
+      : null;
   // "connected" without a channel is not a connection
   if (state === "connected" && !channel) return base;
   const when = (value: unknown) => (typeof value === "string" && ISO.test(value) ? value : null);
-  return { ...base, state, channel, connectedAt: when(row.connectedAt), lastVerifiedAt: when(row.lastVerifiedAt), lastErrorCode: typeof row.lastErrorCode === "string" && /^[a-z0-9_]{1,60}$/.test(row.lastErrorCode) ? row.lastErrorCode : null };
+  return {
+    ...base,
+    state,
+    channel,
+    connectedAt: when(row.connectedAt),
+    lastVerifiedAt: when(row.lastVerifiedAt),
+    lastErrorCode:
+      typeof row.lastErrorCode === "string" && /^[a-z0-9_]{1,60}$/.test(row.lastErrorCode)
+        ? row.lastErrorCode
+        : null,
+  };
 }
 
 /** Sentences for the screen, by failure code. */
@@ -116,7 +177,8 @@ export const FAILURE_MESSAGES: Record<FailureCode, string> = {
   forbidden: "Solo el propietario o un administrador puede conectar o desconectar el canal.",
   redirect_mismatch: "La dirección de retorno no coincide con la de la autorización.",
   token_exchange_failed: "Google no aceptó la autorización. Inicia la conexión de nuevo.",
-  no_refresh_token: "Google no entregó un permiso renovable. Inicia la conexión de nuevo y acepta el acceso.",
+  no_refresh_token:
+    "Google no entregó un permiso renovable. Inicia la conexión de nuevo y acepta el acceso.",
   unexpected_scope: "Google concedió permisos distintos de los solicitados. No se conectó nada.",
   channel_lookup_failed: "No se pudo consultar el canal en YouTube. Inténtalo de nuevo.",
   no_channel: "La cuenta de Google que autorizaste no tiene un canal de YouTube.",

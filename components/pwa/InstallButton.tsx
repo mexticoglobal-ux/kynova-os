@@ -13,7 +13,13 @@ export function InstallButton() {
   if (!available) return null;
   const label = shellText(locale).install;
   return (
-    <button type="button" onClick={() => void promptInstall()} aria-label={label} title={label} className="rounded-xl p-2 text-ink-soft transition hover:bg-raised hover:text-ink">
+    <button
+      type="button"
+      onClick={() => void promptInstall()}
+      aria-label={label}
+      title={label}
+      className="rounded-xl p-2 text-ink-soft transition hover:bg-raised hover:text-ink"
+    >
       <Download aria-hidden className="h-5 w-5" />
     </button>
   );

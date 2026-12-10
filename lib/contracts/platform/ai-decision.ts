@@ -8,10 +8,25 @@
 import type { Clearance, Priority } from "./koe-registry";
 
 /** What kind of work the AI does. KOE names it; the Optimizer turns it into the capabilities a model must have. */
-export const AI_SPECIALTIES = ["conversation", "summarization", "analysis", "writing", "longDocument", "code", "tutoring", "embedding"] as const;
+export const AI_SPECIALTIES = [
+  "conversation",
+  "summarization",
+  "analysis",
+  "writing",
+  "longDocument",
+  "code",
+  "tutoring",
+  "embedding",
+] as const;
 export type AiSpecialty = (typeof AI_SPECIALTIES)[number];
 
-export const POLICY_IDS = ["costFirst", "qualityFirst", "speedFirst", "privacyFirst", "balanced"] as const;
+export const POLICY_IDS = [
+  "costFirst",
+  "qualityFirst",
+  "speedFirst",
+  "privacyFirst",
+  "balanced",
+] as const;
 export type PolicyId = (typeof POLICY_IDS)[number];
 
 export type AIDecision = {
@@ -30,24 +45,50 @@ export type AIDecision = {
 };
 
 /** The names a decision must never contain, at any depth: choosing a provider or a model is not KOE's job. */
-export const FORBIDDEN_DECISION_KEYS = ["provider", "providerId", "model", "modelId", "models", "allowedModels"] as const;
+export const FORBIDDEN_DECISION_KEYS = [
+  "provider",
+  "providerId",
+  "model",
+  "modelId",
+  "models",
+  "allowedModels",
+] as const;
 
 /** The issues of a decision. Empty when it is valid. Extra fields are refused, so a provider or a model can never travel inside it. */
 export function validateDecision(value: unknown): string[] {
   const issues: string[] = [];
   if (typeof value !== "object" || value === null) return ["decisión"];
   const record = value as Record<string, unknown>;
-  const expected = ["id", "tenantId", "workerId", "specialty", "policy", "priority", "budgetMicros", "privacy", "maxTimeMs"];
+  const expected = [
+    "id",
+    "tenantId",
+    "workerId",
+    "specialty",
+    "policy",
+    "priority",
+    "budgetMicros",
+    "privacy",
+    "maxTimeMs",
+  ];
   for (const key of Object.keys(record)) {
-    if (!expected.includes(key)) issues.push((FORBIDDEN_DECISION_KEYS as readonly string[]).includes(key) ? `${key} (no lo decide KOE)` : `campo desconocido: ${key}`);
+    if (!expected.includes(key))
+      issues.push(
+        (FORBIDDEN_DECISION_KEYS as readonly string[]).includes(key)
+          ? `${key} (no lo decide KOE)`
+          : `campo desconocido: ${key}`,
+      );
   }
-  for (const key of ["id", "tenantId", "workerId"]) if (typeof record[key] !== "string" || record[key] === "") issues.push(key);
+  for (const key of ["id", "tenantId", "workerId"])
+    if (typeof record[key] !== "string" || record[key] === "") issues.push(key);
   if (!AI_SPECIALTIES.includes(record["specialty"] as AiSpecialty)) issues.push("specialty");
   if (!POLICY_IDS.includes(record["policy"] as PolicyId)) issues.push("policy");
-  if (!["low", "normal", "high", "critical"].includes(record["priority"] as string)) issues.push("priority");
-  if (!["public", "business", "personal"].includes(record["privacy"] as string)) issues.push("privacy");
+  if (!["low", "normal", "high", "critical"].includes(record["priority"] as string))
+    issues.push("priority");
+  if (!["public", "business", "personal"].includes(record["privacy"] as string))
+    issues.push("privacy");
   const budget = record["budgetMicros"];
-  if (budget !== null && (typeof budget !== "number" || !Number.isInteger(budget) || budget < 0)) issues.push("budgetMicros");
+  if (budget !== null && (typeof budget !== "number" || !Number.isInteger(budget) || budget < 0))
+    issues.push("budgetMicros");
   const time = record["maxTimeMs"];
   if (typeof time !== "number" || !Number.isInteger(time) || time <= 0) issues.push("maxTimeMs");
   return issues;

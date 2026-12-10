@@ -1,18 +1,20 @@
 # ADR-0030: NEX Executive Copilot, el director ejecutivo digital de cada empresa
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-12 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · copilot · planes · recomendaciones · acciones · aprobación humana · multiempresa · determinismo |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                                                             |
+| **Fecha**          | 2026-11-12                                                                                            |
+| **Decisores**      | Jeffrey Hernandez                                                                                     |
+| **Etiquetas**      | nex · copilot · planes · recomendaciones · acciones · aprobación humana · multiempresa · determinismo |
+| **Sustituye a**    | —                                                                                                     |
+| **Sustituido por** | —                                                                                                     |
 
 ## Contexto
+
 NEX ya recuerda (ADR-0027), relaciona (ADR-0028) y recupera contexto (ADR-0029), y KOE ya calcula las cifras de la empresa. Falta lo que une todo: antes de responder o proponer algo, NEX debe **entender el negocio completo** y decidir qué conviene hacer. Este sprint construye **una capa nueva**, `lib/nex/copilot/`, sin modificar KOE, el AI Gateway, el Runtime, el Backend Core, el Integration Hub, Google Workspace, el Financial Router, las Business Templates, el Business Architect, el Memory Engine, el Knowledge Graph ni el RAG. No hay pantallas, IA, base de datos ni ejecución de acciones.
 
 ## Decisión
+
 1. **Pipeline fijo:** usuario → Copilot → RAG → Memoria → Knowledge Graph → KOE → plan → respuesta. Nunca se responde solo con la pregunta: primero se recupera el contexto del RAG (que consulta memoria y grafo, con los permisos de quien pregunta), se leen conteos de memoria y grafo y se calculan las cifras de KOE con **su propio** `computeInsights`; nada se recalcula ni se escribe de vuelta.
 2. **Comprender la empresa con reglas:** 18 reglas deterministas sobre los hechos producen **problemas, oportunidades y riesgos**, con números e ids como evidencia (nunca el texto de una memoria). Los objetivos salen de la persona, de lo que la empresa dejó escrito como objetivo en su memoria y de uno por defecto según el plan.
 3. **Recomendaciones** clasificadas Critical (80 o más), High (60), Medium (35) y Low, cada una con motivo, beneficio, impacto, riesgo, módulos involucrados y evidencia; ordenadas por severidad y desempatadas por id. Los textos son plantillas fijas: nada lo genera un modelo.
@@ -25,6 +27,7 @@ NEX ya recuerda (ADR-0027), relaciona (ADR-0028) y recupera contexto (ADR-0029),
 10. **Observabilidad por empresa, sin la pregunta ni el contexto:** consultas, contextos, planes por tipo, recomendaciones por severidad, acciones sugeridas por nivel, aprobadas, rechazadas y caducadas, latencia, ranking y los módulos consultados (RAG, memoria, grafo, KOE).
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con los motores reales de memoria, grafo y RAG, y con registros reales del libro de KOE procesados por KOE, sobre estado en memoria y reloj inyectado. Las 18 reglas, sus umbrales y los pesos son **valores de partida míos** que conviene revisar con el negocio. Las recomendaciones son consejos genéricos de reglas, no un análisis de un modelo.
 - **Cobertura de KOE:** el Copilot usa solo lo que `computeInsights` ya calcula; no hay todavía reglas sobre cobros, academia, marketplace o referidos.
 - **El plan puede quedarse corto en empresas nuevas:** sin KOE ni memoria solo recomienda capturar conocimiento y definir objetivos.
@@ -34,4 +37,5 @@ NEX ya recuerda (ADR-0027), relaciona (ADR-0028) y recupera contexto (ADR-0029),
 - **No hecho a propósito:** ninguna base de datos, llamada de IA, pantalla, ejecución de acciones, migración ni despliegue.
 
 ## Referencias
+
 ADR-0006, ADR-0009, ADR-0027, ADR-0028, ADR-0029, `lib/nex/copilot/copilot.test.ts`.

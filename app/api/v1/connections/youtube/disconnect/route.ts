@@ -10,6 +10,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const POST = api(async ({ userId, request }) => {
   const tenantId = asText(await readBody(request), "tenantId");
   if (!tenantId || !UUID.test(tenantId)) return invalid();
-  const result = await disconnectYoutubeConnection(await youtubeDepsFromEnv(process.env), { tenantId, userId });
+  const result = await disconnectYoutubeConnection(await youtubeDepsFromEnv(process.env), {
+    tenantId,
+    userId,
+  });
   return result.ok ? ok({ ok: true, revoked: result.revoked }) : fail("not_found", 404);
 });

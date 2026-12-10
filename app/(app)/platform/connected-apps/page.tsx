@@ -6,7 +6,11 @@ import { YouTubeConnection } from "../_components/YouTubeConnection";
 
 const info = sectionInfo("connectedApps");
 
-export const metadata = pageMetadata({ title: info.title, description: info.summary, path: info.href });
+export const metadata = pageMetadata({
+  title: info.title,
+  description: info.summary,
+  path: info.href,
+});
 
 export default function Page() {
   return (

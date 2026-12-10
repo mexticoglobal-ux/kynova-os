@@ -35,14 +35,16 @@ const es = {
     inputInvalid: "Faltan datos para la herramienta: {detail}.",
     approvalNotFound: "La aprobación no existe.",
     approvalResolved: "Esta aprobación ya fue resuelta.",
-    selfApproval: "Un movimiento de dinero lo aprueba una persona distinta de quien inició el trabajo.",
+    selfApproval:
+      "Un movimiento de dinero lo aprueba una persona distinta de quien inició el trabajo.",
     noModel: "Ningún modelo cumple lo que pide la tarea: {detail}.",
     delegationNotAllowed: "«{from}» no puede delegar en «{to}».",
     delegationNotAccepted: "«{to}» no acepta trabajo de «{from}».",
     delegationCycle: "La delegación formaría un ciclo con «{to}».",
     delegationDepth: "Se alcanzó la profundidad máxima de delegación ({max}).",
     targetNotEnabled: "«{to}» no está activado en esta empresa.",
-    grantInvalid: "Una delegación solo puede conceder herramientas del Worker receptor que sean de Nivel 1 o que el emisor ya tenga: {detail}.",
+    grantInvalid:
+      "Una delegación solo puede conceder herramientas del Worker receptor que sean de Nivel 1 o que el emisor ya tenga: {detail}.",
     childrenRunning: "Hay trabajo delegado en curso: termínelo o cancélelo primero.",
     memoryFull: "La memoria de trabajo está llena ({max} entradas).",
     memoryTooLong: "El valor supera los {max} caracteres.",
@@ -50,7 +52,8 @@ const es = {
     memoryClearance: "El Worker no puede guardar datos de nivel «{level}» en su memoria.",
     memoryNotFound: "La entrada de memoria no existe.",
     memoryNotPromotable: "Esta entrada no se puede conservar: {detail}.",
-    authorizationInvalid: "Una autorización solo aplica a acciones de Nivel 2 que el Worker tenga: {detail}.",
+    authorizationInvalid:
+      "Una autorización solo aplica a acciones de Nivel 2 que el Worker tenga: {detail}.",
     authorizationNotFound: "La autorización no existe.",
     modelInvalid: "El modelo no es válido: {detail}.",
     modelNotFound: "El modelo no existe.",
@@ -58,21 +61,80 @@ const es = {
     toolExists: "Ya existe una herramienta con ese identificador.",
     toolNotFound: "La herramienta no existe.",
   },
-  specialty: { coordination: "Coordinación", sales: "Ventas", followup: "Seguimiento", analysis: "Análisis", collections: "Cobranza", education: "Educación", support: "Atención al cliente", marketplace: "Marketplace", automation: "Automatizaciones", custom: "A medida" },
-  definitionStatus: { draft: "Borrador", pendingReview: "En revisión", active: "Activo", retired: "Retirado" },
+  specialty: {
+    coordination: "Coordinación",
+    sales: "Ventas",
+    followup: "Seguimiento",
+    analysis: "Análisis",
+    collections: "Cobranza",
+    education: "Educación",
+    support: "Atención al cliente",
+    marketplace: "Marketplace",
+    automation: "Automatizaciones",
+    custom: "A medida",
+  },
+  definitionStatus: {
+    draft: "Borrador",
+    pendingReview: "En revisión",
+    active: "Activo",
+    retired: "Retirado",
+  },
   instanceStatus: { active: "Activo", paused: "En pausa", disabled: "Deshabilitado" },
-  runStatus: { running: "En curso", waitingApproval: "Esperando aprobación", completed: "Completada", failed: "Fallida", cancelled: "Cancelada" },
-  stepKind: { tool: "Herramienta", model: "Modelo", delegate: "Delegación", memory: "Memoria", note: "Nota", result: "Resultado" },
-  decision: { allowed: "Permitido", needsApproval: "Pide aprobación", approved: "Aprobado", rejected: "Rechazado", refused: "Rechazado por regla", expired: "Venció" },
-  level: { "1": "Nivel 1 · observa y prepara", "2": "Nivel 2 · autorizado", "3": "Nivel 3 · siempre confirma" },
+  runStatus: {
+    running: "En curso",
+    waitingApproval: "Esperando aprobación",
+    completed: "Completada",
+    failed: "Fallida",
+    cancelled: "Cancelada",
+  },
+  stepKind: {
+    tool: "Herramienta",
+    model: "Modelo",
+    delegate: "Delegación",
+    memory: "Memoria",
+    note: "Nota",
+    result: "Resultado",
+  },
+  decision: {
+    allowed: "Permitido",
+    needsApproval: "Pide aprobación",
+    approved: "Aprobado",
+    rejected: "Rechazado",
+    refused: "Rechazado por regla",
+    expired: "Venció",
+  },
+  level: {
+    "1": "Nivel 1 · observa y prepara",
+    "2": "Nivel 2 · autorizado",
+    "3": "Nivel 3 · siempre confirma",
+  },
   clearance: { public: "Público", business: "Del negocio", personal: "Datos personales" },
-  modelClass: { reasoning: "Razonamiento", fast: "Rápido", vision: "Visión", code: "Código", longContext: "Contexto largo", embedding: "Embeddings", multilingual: "Multilingüe" },
+  modelClass: {
+    reasoning: "Razonamiento",
+    fast: "Rápido",
+    vision: "Visión",
+    code: "Código",
+    longContext: "Contexto largo",
+    embedding: "Embeddings",
+    multilingual: "Multilingüe",
+  },
   health: { healthy: "Sano", degraded: "Degradado", down: "Caído" },
   priority: { low: "Baja", normal: "Normal", high: "Alta", critical: "Crítica" },
-  dataPolicy: { noTraining: "No entrena con sus datos", mayTrain: "Puede entrenar con sus datos", unknown: "Política desconocida" },
+  dataPolicy: {
+    noTraining: "No entrena con sus datos",
+    mayTrain: "Puede entrenar con sus datos",
+    unknown: "Política desconocida",
+  },
   origin: { kynova: "KYNOVA", tenant: "De la empresa" },
   memoryScope: { run: "De la ejecución", durable: "Conservada" },
-  tabs: { workers: "Workers", runs: "Ejecuciones", models: "Modelos (KOE)", memory: "Memoria", build: "Crear", activity: "Actividad" },
+  tabs: {
+    workers: "Workers",
+    runs: "Ejecuciones",
+    models: "Modelos (KOE)",
+    memory: "Memoria",
+    build: "Crear",
+    activity: "Actividad",
+  },
 } as const;
 
 const DICTIONARIES: Record<Locale, typeof es> = { es };
@@ -80,12 +142,20 @@ const DICTIONARIES: Record<Locale, typeof es> = { es };
 export type ErrorCode = keyof typeof es.errors;
 export type LabelGroup = Exclude<keyof typeof es, "errors">;
 
-export function message(code: ErrorCode, params: Record<string, string | number> = {}, locale: Locale = DEFAULT_LOCALE): string {
+export function message(
+  code: ErrorCode,
+  params: Record<string, string | number> = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const template: string = (DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE]).errors[code];
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? `{${key}}`));
 }
 
-export function label<G extends LabelGroup>(group: G, key: keyof (typeof es)[G] & string, locale: Locale = DEFAULT_LOCALE): string {
+export function label<G extends LabelGroup>(
+  group: G,
+  key: keyof (typeof es)[G] & string,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   return String((DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE])[group][key]);
 }
 

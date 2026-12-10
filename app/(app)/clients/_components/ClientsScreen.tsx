@@ -7,5 +7,9 @@ import { ClientsManager } from "./ClientsManager";
 // With a database the screen is the real client list; without one it stays the demonstration.
 export function ClientsScreen() {
   const session = useSession();
-  return session.mode === "backend" ? <ClientsManager tenantId={session.tenantId} canWrite={session.can("write")} /> : <ModuleView moduleKey="clients" />;
+  return session.mode === "backend" ? (
+    <ClientsManager tenantId={session.tenantId} canWrite={session.can("write")} />
+  ) : (
+    <ModuleView moduleKey="clients" />
+  );
 }

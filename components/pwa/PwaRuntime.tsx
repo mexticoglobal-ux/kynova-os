@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { ProductMark } from "@/components/ui/ProductMark";
 import { shellText } from "@/lib/i18n/shell-messages";
-import { captureInstallPrompt, clearInstallPrompt, isStandalone, registerServiceWorker } from "@/lib/pwa";
+import {
+  captureInstallPrompt,
+  clearInstallPrompt,
+  isStandalone,
+  registerServiceWorker,
+} from "@/lib/pwa";
 
 const SPLASH_KEY = "kynova_splash";
 
@@ -65,11 +70,24 @@ export function PwaRuntime() {
 
   return (
     <>
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex justify-center px-4">
-        {notice && <p className={`card pointer-events-auto animate-pop-in px-4 py-2 text-sm ${online ? "text-success" : "text-warning"}`}>{notice}</p>}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex justify-center px-4"
+      >
+        {notice && (
+          <p
+            className={`card pointer-events-auto animate-pop-in px-4 py-2 text-sm ${online ? "text-success" : "text-warning"}`}
+          >
+            {notice}
+          </p>
+        )}
       </div>
       {splash && (
-        <div aria-hidden className="fixed inset-0 z-[90] flex animate-fade-up items-center justify-center bg-canvas">
+        <div
+          aria-hidden
+          className="fixed inset-0 z-[90] flex animate-fade-up items-center justify-center bg-canvas"
+        >
           <ProductMark brand="kynova" size="lg" showTagline />
         </div>
       )}

@@ -7,22 +7,52 @@ import { EnvSecretsProvider, SecretsManager } from "@/lib/backend/secrets";
 import { PROVIDER_REGISTRY } from "./providers";
 
 /** Every secret a provider needs, by name. */
-export const AI_SECRET_NAMES: readonly string[] = [...new Set(Object.values(PROVIDER_REGISTRY).flatMap((config) => (config.secret ? [config.secret] : [])))];
+export const AI_SECRET_NAMES: readonly string[] = [
+  ...new Set(
+    Object.values(PROVIDER_REGISTRY).flatMap((config) => (config.secret ? [config.secret] : [])),
+  ),
+];
 /** Values that configure a provider but are not secrets (the address of a local model). */
-export const AI_CONFIG_NAMES: readonly string[] = [...new Set(Object.values(PROVIDER_REGISTRY).flatMap((config) => (config.addressName ? [config.addressName] : [])))];
+export const AI_CONFIG_NAMES: readonly string[] = [
+  ...new Set(
+    Object.values(PROVIDER_REGISTRY).flatMap((config) =>
+      config.addressName ? [config.addressName] : [],
+    ),
+  ),
+];
 
 /** The one door to the provider secrets. Only the names above can be read through it. */
 export function aiSecrets(env: EnvSource, clock?: () => string): SecretsManager {
-  return new SecretsManager(new EnvSecretsProvider(env, [...AI_SECRET_NAMES, ...AI_CONFIG_NAMES]), clock);
+  return new SecretsManager(
+    new EnvSecretsProvider(env, [...AI_SECRET_NAMES, ...AI_CONFIG_NAMES]),
+    clock,
+  );
 }
 
-export type ProviderReadiness = { providerId: string; connected: boolean; configured: boolean; usable: boolean; needs: string };
+export type ProviderReadiness = {
+  providerId: string;
+  connected: boolean;
+  configured: boolean;
+  usable: boolean;
+  needs: string;
+};
 
 /** Which providers can be called now, by name only: connected in the registry AND configured. A prepared provider is never usable. */
-export function providerReadiness(secrets: SecretsManager, bindings: { workersAi?: boolean } = {}): ProviderReadiness[] {
+export function providerReadiness(
+  secrets: SecretsManager,
+  bindings: { workersAi?: boolean } = {},
+): ProviderReadiness[] {
   return Object.entries(PROVIDER_REGISTRY).map(([providerId, config]) => {
     const needs = config.secret ?? config.addressName ?? config.binding ?? "";
-    const configured = config.binding ? bindings[config.binding] === true : needs === "" || secrets.has(needs);
-    return { providerId, connected: config.connected, configured, usable: config.connected && configured, needs };
+    const configured = config.binding
+      ? bindings[config.binding] === true
+      : needs === "" || secrets.has(needs);
+    return {
+      providerId,
+      connected: config.connected,
+      configured,
+      usable: config.connected && configured,
+      needs,
+    };
   });
 }

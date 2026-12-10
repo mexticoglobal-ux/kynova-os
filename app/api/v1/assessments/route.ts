@@ -17,7 +17,10 @@ export const POST = api(async ({ db, request }) => {
   const input = parseAssessmentInput(await readBody(request));
   if (!input) return invalid();
   const result = runAudit(input.answers);
-  const summary = buildSummary(result, { catalog: NOVA_DRAFT_PACK.catalog, businessName: input.businessName });
+  const summary = buildSummary(result, {
+    catalog: NOVA_DRAFT_PACK.catalog,
+    businessName: input.businessName,
+  });
   const saved = await db.saveAssessment(input.tenantId, {
     businessName: input.businessName,
     audit: {
@@ -26,7 +29,12 @@ export const POST = api(async ({ db, request }) => {
       band: result.band,
       infrastructure: result.infrastructure,
       answers: input.answers,
-      result: { gaps: result.gaps, strengths: result.strengths, services: summary.services, status: summary.status },
+      result: {
+        gaps: result.gaps,
+        strengths: result.strengths,
+        services: summary.services,
+        status: summary.status,
+      },
     },
   });
   return ok(saved, 201);

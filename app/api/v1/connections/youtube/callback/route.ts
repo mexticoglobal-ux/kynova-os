@@ -13,13 +13,22 @@ const SCREEN = "/platform/connected-apps";
 // screen as a short word in the address; nothing sensitive (no code, no token) is ever put in it.
 export const GET = api(async ({ userId, request }) => {
   const origin = request.nextUrl.origin;
-  const go = (query: string) => noStore(NextResponse.redirect(new URL(`${SCREEN}?${query}`, origin), 303));
+  const go = (query: string) =>
+    noStore(NextResponse.redirect(new URL(`${SCREEN}?${query}`, origin), 303));
   const params = request.nextUrl.searchParams;
   try {
     const deps = await youtubeDepsFromEnv(process.env);
-    const result = await finishYoutubeConnection(deps, { userId, origin, code: params.get("code"), state: params.get("state"), error: params.get("error") });
+    const result = await finishYoutubeConnection(deps, {
+      userId,
+      origin,
+      code: params.get("code"),
+      state: params.get("state"),
+      error: params.get("error"),
+    });
     return result.ok ? go("youtube=connected") : go(`youtube_error=${result.code}`);
   } catch (error) {
-    return go(`youtube_error=${error instanceof BackendError && error.code === "forbidden" ? "forbidden" : "unavailable"}`);
+    return go(
+      `youtube_error=${error instanceof BackendError && error.code === "forbidden" ? "forbidden" : "unavailable"}`,
+    );
   }
 });

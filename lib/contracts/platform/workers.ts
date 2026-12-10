@@ -77,10 +77,12 @@ export const ACTION_LEVELS = {
 } as const;
 export type WorkerAction = keyof typeof ACTION_LEVELS;
 
-export const isKnownAction = (action: string): action is WorkerAction => Object.prototype.hasOwnProperty.call(ACTION_LEVELS, action);
+export const isKnownAction = (action: string): action is WorkerAction =>
+  Object.prototype.hasOwnProperty.call(ACTION_LEVELS, action);
 
 /** Fails closed: an action that is not in the catalog is Level 3. */
-export const levelForAction = (action: string): AutonomyLevel => (isKnownAction(action) ? ACTION_LEVELS[action] : 3);
+export const levelForAction = (action: string): AutonomyLevel =>
+  isKnownAction(action) ? ACTION_LEVELS[action] : 3;
 
 export type Authorization = {
   action: string;
@@ -94,12 +96,25 @@ export type Authorization = {
 export type Decision = { allowed: boolean; level: AutonomyLevel; needs: "nothing" | "approval" };
 
 /** What a worker may do with an action right now. Level 2 needs an active, unexpired, unexhausted authorization. */
-export function decide(action: string, authorization?: Authorization, now: Date = new Date()): Decision {
+export function decide(
+  action: string,
+  authorization?: Authorization,
+  now: Date = new Date(),
+): Decision {
   const level = levelForAction(action);
   if (level === 1) return { allowed: true, level, needs: "nothing" };
-  if (level === 2 && authorization && authorization.action === action && authorization.status === "active") {
-    const expired = authorization.expiresAt ? Date.parse(authorization.expiresAt) <= now.getTime() : false;
-    const exhausted = authorization.maxPerDay !== undefined && (authorization.usedToday ?? 0) >= authorization.maxPerDay;
+  if (
+    level === 2 &&
+    authorization &&
+    authorization.action === action &&
+    authorization.status === "active"
+  ) {
+    const expired = authorization.expiresAt
+      ? Date.parse(authorization.expiresAt) <= now.getTime()
+      : false;
+    const exhausted =
+      authorization.maxPerDay !== undefined &&
+      (authorization.usedToday ?? 0) >= authorization.maxPerDay;
     if (!expired && !exhausted) return { allowed: true, level, needs: "nothing" };
   }
   return { allowed: false, level, needs: "approval" };
@@ -115,20 +130,70 @@ export type WorkerTemplate = {
   highestLevel: AutonomyLevel;
 };
 
-export const highestLevelOf = (tools: readonly string[]): AutonomyLevel => tools.reduce<AutonomyLevel>((max, tool) => (levelForAction(tool) > max ? levelForAction(tool) : max), 1);
+export const highestLevelOf = (tools: readonly string[]): AutonomyLevel =>
+  tools.reduce<AutonomyLevel>(
+    (max, tool) => (levelForAction(tool) > max ? levelForAction(tool) : max),
+    1,
+  );
 
-const template = (id: string, name: string, role: string, summary: string, tools: readonly WorkerAction[]): WorkerTemplate => ({ id, name, role, summary, tools, highestLevel: highestLevelOf(tools) });
+const template = (
+  id: string,
+  name: string,
+  role: string,
+  summary: string,
+  tools: readonly WorkerAction[],
+): WorkerTemplate => ({ id, name, role, summary, tools, highestLevel: highestLevelOf(tools) });
 
 export const WORKER_TEMPLATES: readonly WorkerTemplate[] = [
-  template("sales-assistant", "Asistente comercial", "Atiende prospectos y prepara el traspaso", "Responde con mensajes aprobados, califica y prepara el resumen ejecutivo.", ["contact.read", "lead.score", "summary.prepare", "message.draft", "faq.answer", "message.sendFirst"]),
-  template("follow-up", "Seguimiento", "Que ningún prospecto se enfríe", "Detecta próximas acciones vencidas y prepara el mensaje de seguimiento.", ["contact.read", "task.create", "message.draft", "followup.send"]),
-  template("reporter", "Analista de reportes", "Resume el negocio", "Prepara el resumen semanal y señala lo que necesita atención.", ["contact.read", "summary.prepare"]),
-  template("collections", "Cobranza", "Prepara cobros y recordatorios", "Redacta recordatorios y enlaces de pago: cada cobro lo aprueba una persona.", ["contact.read", "message.draft", "payment.createLink"]),
+  template(
+    "sales-assistant",
+    "Asistente comercial",
+    "Atiende prospectos y prepara el traspaso",
+    "Responde con mensajes aprobados, califica y prepara el resumen ejecutivo.",
+    [
+      "contact.read",
+      "lead.score",
+      "summary.prepare",
+      "message.draft",
+      "faq.answer",
+      "message.sendFirst",
+    ],
+  ),
+  template(
+    "follow-up",
+    "Seguimiento",
+    "Que ningún prospecto se enfríe",
+    "Detecta próximas acciones vencidas y prepara el mensaje de seguimiento.",
+    ["contact.read", "task.create", "message.draft", "followup.send"],
+  ),
+  template(
+    "reporter",
+    "Analista de reportes",
+    "Resume el negocio",
+    "Prepara el resumen semanal y señala lo que necesita atención.",
+    ["contact.read", "summary.prepare"],
+  ),
+  template(
+    "collections",
+    "Cobranza",
+    "Prepara cobros y recordatorios",
+    "Redacta recordatorios y enlaces de pago: cada cobro lo aprueba una persona.",
+    ["contact.read", "message.draft", "payment.createLink"],
+  ),
 ];
 
-export const WORKER_RUN_STATUSES = ["queued", "running", "waitingApproval", "completed", "failed", "cancelled", "blocked"] as const;
+export const WORKER_RUN_STATUSES = [
+  "queued",
+  "running",
+  "waitingApproval",
+  "completed",
+  "failed",
+  "cancelled",
+  "blocked",
+] as const;
 export type WorkerRunStatus = (typeof WORKER_RUN_STATUSES)[number];
 
 // Every worker has a budget and a stop switch; reaching either stops new runs without losing what already happened.
 export type WorkerLimits = { maxRunsPerDay: number; maxActionsPerRun: number; paused: boolean };
-export const canStartRun = (limits: WorkerLimits, runsToday: number): boolean => !limits.paused && runsToday < limits.maxRunsPerDay;
+export const canStartRun = (limits: WorkerLimits, runsToday: number): boolean =>
+  !limits.paused && runsToday < limits.maxRunsPerDay;

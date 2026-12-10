@@ -26,9 +26,21 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png", purpose: "any" },
     ],
     shortcuts: [
-      { name: "Panel", url: "/dashboard?source=shortcut", icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }] },
-      { name: "NEX", url: "/nex?source=shortcut", icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }] },
-      { name: "Plataforma", url: "/platform?source=shortcut", icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }] },
+      {
+        name: "Panel",
+        url: "/dashboard?source=shortcut",
+        icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+      },
+      {
+        name: "NEX",
+        url: "/nex?source=shortcut",
+        icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+      },
+      {
+        name: "Plataforma",
+        url: "/platform?source=shortcut",
+        icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+      },
     ],
   };
 }

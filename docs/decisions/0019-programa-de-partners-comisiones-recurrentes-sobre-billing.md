@@ -1,18 +1,20 @@
 # ADR-0019: Programa de Partners con comisiones recurrentes calculadas sobre lo que Billing cobró
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Aceptado para la regla comercial; despliegue y pagos reales pendientes |
-| **Fecha** | 2026-11-10 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | partners · referidos · comisiones · multiempresa · auditoría |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                  |
+| ------------------ | ---------------------------------------------------------------------- |
+| **Estado**         | Aceptado para la regla comercial; despliegue y pagos reales pendientes |
+| **Fecha**          | 2026-11-10                                                             |
+| **Decisores**      | Jeffrey Hernandez                                                      |
+| **Etiquetas**      | partners · referidos · comisiones · multiempresa · auditoría           |
+| **Sustituye a**    | —                                                                      |
+| **Sustituido por** | —                                                                      |
 
 ## Contexto
+
 El Centro de Referidos (ADR anterior, Sprint 8) es un programa de afiliados genérico con comisión única por venta. KYNOVA necesita su programa oficial de Partners: personas o empresas que traen clientes y ganan una **comisión mensual recurrente** sobre la membresía que cada cliente paga, con niveles, ventana de validación y retiro mínimo. Sin modificar KOE, NEX, Gateway, Runtime ni Backend Core, y sin conectar ningún medio de pago.
 
 ## Decisión
+
 1. **Un reductor propio y puro** (`lib/contracts/platform/partners.ts`, `reducePartners`), multiempresa: todo registro lleva `tenantId` de la empresa que corre el programa y todo evento se valida contra esa empresa. Reutiliza `makeCode`, `linkFor`, `normalizeEmail` (Referidos), `fraudSignals`, la regla de «solo personas» (`actors.ts`) y los pagos de Billing. No se tocó el Centro de Referidos.
 2. **Niveles por clientes activos que pagan:** Registered 1–10 (5 %), Silver 11–21 (6 %), Gold 22–35 (7 %), Platinum 36–75 (8 %), Diamond 76–150 (9 %) y Strategic 151+ (10 %, negociado). Los cinco máximos son configurables por una persona administradora, deben ser enteros positivos estrictamente ascendentes y aplican a facturas futuras. Strategic exige referencia de acuerdo negociado. El nivel mostrado se calcula desde el recuento actual de clientes activos; no se puede asignar manualmente otro nivel ordinario.
 3. **Base de cálculo = pago recibido.** Solo una factura de membresía realmente pagada genera comisión (no impuestos o saldos no cobrados, salvo que Billing incluya esos importes en el total cobrado). El porcentaje se fija al procesar ese pago; cambios posteriores de nivel no reescriben comisiones ya generadas.
@@ -27,8 +29,10 @@ El Centro de Referidos (ADR anterior, Sprint 8) es un programa de afiliados gen�
 12. **Panel:** existe un centro de Partners para administrar umbrales, acuerdos Strategic, partners, clientes, comisiones y retiros; los conectores de pago listados no están integrados.
 
 ## Consecuencias
+
 - **Pendiente:** comprobar en entorno controlado el ciclo completo de Billing con Partner snapshot y aislar su persistencia; crear `/r/{código}` con protección anti-abuso; definir impuestos, disputas, reversos, elegibilidad legal, moneda y política de retención; conectar un proveedor de payout tras evaluación y decisión separadas.
 - **Límites:** la revisión de siete días no impide un contracargo tardío. El programa debe conservar la evidencia del pago y soportar ajustes/reconciliación; no se debe marcar una comisión como pagada automáticamente.
 
 ## Referencias
+
 ADR-0009 (niveles de autonomía), ADR-0014 (integración con el Backend Core), ADR-0017/0018, `lib/contracts/platform/partners.test.ts`.

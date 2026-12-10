@@ -10,18 +10,23 @@ const subtle = (): SubtleCrypto => {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export const toHex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+export const toHex = (bytes: Uint8Array): string =>
+  Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 export function fromHex(hex: string): Uint8Array {
   if (hex.length % 2 !== 0 || /[^0-9a-f]/i.test(hex)) throw new Error("hex no válido");
   return Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 }
 export const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
-export const fromBase64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
-const toBase64Url = (bytes: Uint8Array): string => toBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const fromBase64Url = (text: string): Uint8Array => fromBase64(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (text.length % 4)) % 4));
+export const fromBase64 = (text: string): Uint8Array =>
+  Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+const toBase64Url = (bytes: Uint8Array): string =>
+  toBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromBase64Url = (text: string): Uint8Array =>
+  fromBase64(text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (text.length % 4)) % 4));
 
 export function randomBytes(length: number): Uint8Array {
-  if (!Number.isInteger(length) || length < 1 || length > 1024) throw new Error("longitud no válida");
+  if (!Number.isInteger(length) || length < 1 || length > 1024)
+    throw new Error("longitud no válida");
   return globalThis.crypto.getRandomValues(new Uint8Array(length));
 }
 /** A random token that is safe in a URL. */
@@ -34,7 +39,13 @@ export async function sha256Hex(input: string | Uint8Array): Promise<string> {
 }
 
 export async function hmacSha256Hex(key: string, message: string): Promise<string> {
-  const imported = await subtle().importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const imported = await subtle().importKey(
+    "raw",
+    encoder.encode(key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   return toHex(new Uint8Array(await subtle().sign("HMAC", imported, encoder.encode(message))));
 }
 
@@ -49,15 +60,31 @@ export function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /** The stored form of a token or an API key: a keyed hash. The value itself is never kept. */
-export const hashToken = (token: string, pepper: string): Promise<string> => hmacSha256Hex(pepper, token);
-export async function verifyToken(token: string, pepper: string, expectedHash: string): Promise<boolean> {
+export const hashToken = (token: string, pepper: string): Promise<string> =>
+  hmacSha256Hex(pepper, token);
+export async function verifyToken(
+  token: string,
+  pepper: string,
+  expectedHash: string,
+): Promise<boolean> {
   return timingSafeEqual(await hashToken(token, pepper), expectedHash);
 }
 
 /** A slow, salted hash for low-entropy secrets (PBKDF2-SHA256). */
-export async function pbkdf2Hex(secret: string, saltHex: string, iterations = 210_000, bytes = 32): Promise<string> {
-  const base = await subtle().importKey("raw", encoder.encode(secret), "PBKDF2", false, ["deriveBits"]);
-  const bits = await subtle().deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromHex(saltHex) as BufferSource, iterations }, base, bytes * 8);
+export async function pbkdf2Hex(
+  secret: string,
+  saltHex: string,
+  iterations = 210_000,
+  bytes = 32,
+): Promise<string> {
+  const base = await subtle().importKey("raw", encoder.encode(secret), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  const bits = await subtle().deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: fromHex(saltHex) as BufferSource, iterations },
+    base,
+    bytes * 8,
+  );
   return toHex(new Uint8Array(bits));
 }
 
@@ -76,13 +103,29 @@ async function aesKey(keyBase64: string, usage: "encrypt" | "decrypt"): Promise<
 /** Encrypts text. `context` (for example the company id) is bound to the ciphertext: it must be the same to open it. */
 export async function encrypt(plaintext: string, keyBase64: string, context = ""): Promise<string> {
   const iv = randomBytes(12);
-  const sealed = await subtle().encrypt({ name: "AES-GCM", iv: iv as BufferSource, additionalData: encoder.encode(context) as BufferSource }, await aesKey(keyBase64, "encrypt"), encoder.encode(plaintext));
+  const sealed = await subtle().encrypt(
+    {
+      name: "AES-GCM",
+      iv: iv as BufferSource,
+      additionalData: encoder.encode(context) as BufferSource,
+    },
+    await aesKey(keyBase64, "encrypt"),
+    encoder.encode(plaintext),
+  );
   return `${ENVELOPE_VERSION}.${toBase64Url(iv)}.${toBase64Url(new Uint8Array(sealed))}`;
 }
 
 export async function decrypt(envelope: string, keyBase64: string, context = ""): Promise<string> {
   const [version, iv, sealed] = envelope.split(".");
   if (version !== ENVELOPE_VERSION || !iv || !sealed) throw new Error("Sobre cifrado no válido.");
-  const opened = await subtle().decrypt({ name: "AES-GCM", iv: fromBase64Url(iv) as BufferSource, additionalData: encoder.encode(context) as BufferSource }, await aesKey(keyBase64, "decrypt"), fromBase64Url(sealed) as BufferSource);
+  const opened = await subtle().decrypt(
+    {
+      name: "AES-GCM",
+      iv: fromBase64Url(iv) as BufferSource,
+      additionalData: encoder.encode(context) as BufferSource,
+    },
+    await aesKey(keyBase64, "decrypt"),
+    fromBase64Url(sealed) as BufferSource,
+  );
   return decoder.decode(opened);
 }

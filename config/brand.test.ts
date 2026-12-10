@@ -5,7 +5,21 @@ import { BRANDS, BRAND_KEYS, BRAND_TONES, SECTION_BRAND, brandOfSection } from "
 describe("brand identity", () => {
   it("covers KYNOVA, NEX, KOE and every product", () => {
     expect(BRAND_KEYS.map((key) => BRANDS[key].name).sort()).toEqual(
-      ["AI Studio", "Academy", "Billing", "CRM", "Communications", "Developer Platform", "Insights", "KOE", "KYNOVA", "Marketplace", "NEX", "Organization", "Workers"].sort(),
+      [
+        "AI Studio",
+        "Academy",
+        "Billing",
+        "CRM",
+        "Communications",
+        "Developer Platform",
+        "Insights",
+        "KOE",
+        "KYNOVA",
+        "Marketplace",
+        "NEX",
+        "Organization",
+        "Workers",
+      ].sort(),
     );
   });
 

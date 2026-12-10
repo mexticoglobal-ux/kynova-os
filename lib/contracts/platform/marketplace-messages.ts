@@ -48,16 +48,61 @@ const es = {
     settlementNotApproved: "Solo una liquidación aprobada puede marcarse como pagada.",
     paymentRefRequired: "Indique la referencia del pago hecho fuera de la plataforma.",
   },
-  itemKind: { product: "Producto", service: "Servicio", course: "Curso", aiAgent: "Agente IA", automation: "Automatización", app: "App", digitalResource: "Recurso digital" },
-  category: { marketing: "Marketing", sales: "Ventas", finance: "Finanzas", operations: "Operaciones", education: "Educación", design: "Diseño", support: "Atención al cliente", development: "Desarrollo", industry: "Industrias" },
-  listingStatus: { draft: "Borrador", pending: "En revisión", published: "Publicada", rejected: "Rechazada", suspended: "Suspendida", retired: "Retirada" },
+  itemKind: {
+    product: "Producto",
+    service: "Servicio",
+    course: "Curso",
+    aiAgent: "Agente IA",
+    automation: "Automatización",
+    app: "App",
+    digitalResource: "Recurso digital",
+  },
+  category: {
+    marketing: "Marketing",
+    sales: "Ventas",
+    finance: "Finanzas",
+    operations: "Operaciones",
+    education: "Educación",
+    design: "Diseño",
+    support: "Atención al cliente",
+    development: "Desarrollo",
+    industry: "Industrias",
+  },
+  listingStatus: {
+    draft: "Borrador",
+    pending: "En revisión",
+    published: "Publicada",
+    rejected: "Rechazada",
+    suspended: "Suspendida",
+    retired: "Retirada",
+  },
   pricingModel: { free: "Gratis", oneTime: "Precio único", subscription: "Suscripción" },
   purchaseStatus: { active: "Activa", cancelled: "Cancelada" },
   chargeStatus: { accrued: "Por liquidar", inSettlement: "En liquidación", settled: "Liquidado" },
-  settlementStatus: { requested: "Solicitada", approved: "Aprobada", paid: "Pagada", rejected: "Rechazada" },
+  settlementStatus: {
+    requested: "Solicitada",
+    approved: "Aprobada",
+    paid: "Pagada",
+    rejected: "Rechazada",
+  },
   shareStatus: { requested: "En espera", approved: "Aprobado", rejected: "Rechazado" },
-  sort: { relevance: "Más relevantes", newest: "Más nuevas", rating: "Mejor calificadas", priceAsc: "Precio: menor a mayor", priceDesc: "Precio: mayor a menor", popular: "Más vendidas" },
-  tabs: { catalog: "Catálogo", purchases: "Mis compras", favorites: "Favoritos", sell: "Vender", moderation: "Moderación", admin: "Administración", activity: "Actividad" },
+  sort: {
+    relevance: "Más relevantes",
+    newest: "Más nuevas",
+    rating: "Mejor calificadas",
+    priceAsc: "Precio: menor a mayor",
+    priceDesc: "Precio: mayor a menor",
+    popular: "Más vendidas",
+  },
+  tabs: {
+    catalog: "Catálogo",
+    purchases: "Mis compras",
+    favorites: "Favoritos",
+    sell: "Vender",
+    moderation: "Moderación",
+    admin: "Administración",
+    activity: "Actividad",
+  },
 } as const;
 
 const DICTIONARIES: Record<Locale, typeof es> = { es };
@@ -65,12 +110,20 @@ const DICTIONARIES: Record<Locale, typeof es> = { es };
 export type ErrorCode = keyof typeof es.errors;
 export type LabelGroup = Exclude<keyof typeof es, "errors">;
 
-export function message(code: ErrorCode, params: Record<string, string | number> = {}, locale: Locale = DEFAULT_LOCALE): string {
+export function message(
+  code: ErrorCode,
+  params: Record<string, string | number> = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const template: string = (DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE]).errors[code];
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? `{${key}}`));
 }
 
-export function label<G extends LabelGroup>(group: G, key: keyof (typeof es)[G] & string, locale: Locale = DEFAULT_LOCALE): string {
+export function label<G extends LabelGroup>(
+  group: G,
+  key: keyof (typeof es)[G] & string,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   return String((DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE])[group][key]);
 }
 

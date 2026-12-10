@@ -23,14 +23,14 @@
 
 ## Qué es real y qué es demostración
 
-| Pieza | Estado |
-|-------|--------|
-| Motor del audit, Business Score, calificación, recomendación | Real (determinista, probado) |
-| Chat guiado → Handoff → Lead → Pipeline → Dashboard | Real dentro de la sesión del navegador |
-| Prospectos "de la noche" | Ficticios, generados con el mismo motor |
-| Solicitud de reunión | Preparada por NEX y aprobada por el propietario; **no se envía a nadie** |
-| Persistencia | No existe: al recargar vuelven los datos de ejemplo |
-| Canales y pagos | Solo declarados |
+| Pieza                                                        | Estado                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Motor del audit, Business Score, calificación, recomendación | Real (determinista, probado)                                             |
+| Chat guiado → Handoff → Lead → Pipeline → Dashboard          | Real dentro de la sesión del navegador                                   |
+| Prospectos "de la noche"                                     | Ficticios, generados con el mismo motor                                  |
+| Solicitud de reunión                                         | Preparada por NEX y aprobada por el propietario; **no se envía a nadie** |
+| Persistencia                                                 | No existe: al recargar vuelven los datos de ejemplo                      |
+| Canales y pagos                                              | Solo declarados                                                          |
 
 ## Reglas que se respetan
 

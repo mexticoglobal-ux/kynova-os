@@ -10,6 +10,9 @@ export const GET = api(async ({ db, request }) => {
   const afterId = params.get("afterId");
   const afterCreatedAt = params.get("afterCreatedAt");
   return ok({
-    leads: await db.listLeads(tenantId, { status, ...(afterId && afterCreatedAt ? { after: { id: afterId, createdAt: afterCreatedAt } } : {}) }),
+    leads: await db.listLeads(tenantId, {
+      status,
+      ...(afterId && afterCreatedAt ? { after: { id: afterId, createdAt: afterCreatedAt } } : {}),
+    }),
   });
 });

@@ -2,7 +2,10 @@
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string; status: number };
 
-export async function apiFetch<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
+export async function apiFetch<T = unknown>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<ApiResult<T>> {
   try {
     const response = await fetch(path, {
       method: options.method ?? (options.body === undefined ? "GET" : "POST"),
@@ -11,7 +14,8 @@ export async function apiFetch<T = unknown>(path: string, options: { method?: st
       cache: "no-store",
     });
     const data = (await response.json().catch(() => ({}))) as { error?: string } & T;
-    if (!response.ok) return { ok: false, error: data.error ?? "unavailable", status: response.status };
+    if (!response.ok)
+      return { ok: false, error: data.error ?? "unavailable", status: response.status };
     return { ok: true, data };
   } catch {
     return { ok: false, error: "unavailable", status: 0 };

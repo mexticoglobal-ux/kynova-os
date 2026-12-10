@@ -5,22 +5,41 @@ import { ConnectedApps } from "./ConnectedApps";
 
 afterEach(cleanup);
 
-const row = (label: string) => screen.getByRole("table", { name: "Aplicaciones conectadas" }).querySelector(`tr:has(button[aria-label$="${label}"])`) as HTMLElement;
+const row = (label: string) =>
+  screen
+    .getByRole("table", { name: "Aplicaciones conectadas" })
+    .querySelector(`tr:has(button[aria-label$="${label}"])`) as HTMLElement;
 
 describe("ConnectedApps", () => {
   it("lists the eleven simulated apps as disconnected (YouTube has its own real connection), says nothing is contacted or stored, and shows the health of the eight provider groups", () => {
     render(<ConnectedApps />);
     expect(screen.getByText(/0 de 11 conectadas/)).toBeTruthy();
-    expect(screen.getByText(/no se contacta a ningún proveedor ni se guarda ninguna credencial/)).toBeTruthy();
+    expect(
+      screen.getByText(/no se contacta a ningún proveedor ni se guarda ninguna credencial/),
+    ).toBeTruthy();
     const table = screen.getByRole("table", { name: "Aplicaciones conectadas" });
     expect(within(table).getAllByText("Desconectada")).toHaveLength(11);
-    for (const header of ["Aplicación", "Estado", "Última sincronización", "Permisos", "Empresa"]) expect(within(table).getByRole("columnheader", { name: header })).toBeTruthy();
+    for (const header of ["Aplicación", "Estado", "Última sincronización", "Permisos", "Empresa"])
+      expect(within(table).getByRole("columnheader", { name: header })).toBeTruthy();
     const health = within(screen.getByRole("list", { name: "Salud por proveedor" }));
-    for (const name of ["Google", "Microsoft", "Meta", "WhatsApp", "LinkedIn", "TikTok", "Drive"]) expect(health.getByText(name)).toBeTruthy();
+    for (const name of ["Google", "Microsoft", "Meta", "WhatsApp", "LinkedIn", "TikTok", "Drive"])
+      expect(health.getByText(name)).toBeTruthy();
     expect(health.queryByText("YouTube")).toBeNull();
     expect(health.getAllByText("Operativo")).toHaveLength(7);
     expect(screen.queryByRole("button", { name: "Conectar YouTube" })).toBeNull(); // the simulation can never show YouTube as connected
-    for (const name of ["Gmail", "Outlook", "Google Calendar", "Microsoft Calendar", "Google Drive", "OneDrive", "WhatsApp Business", "Facebook Pages", "Instagram Business", "LinkedIn Company", "TikTok Business"]) {
+    for (const name of [
+      "Gmail",
+      "Outlook",
+      "Google Calendar",
+      "Microsoft Calendar",
+      "Google Drive",
+      "OneDrive",
+      "WhatsApp Business",
+      "Facebook Pages",
+      "Instagram Business",
+      "LinkedIn Company",
+      "TikTok Business",
+    ]) {
       expect(screen.getByRole("button", { name: `Conectar ${name}` })).toBeTruthy();
     }
   });
@@ -60,7 +79,16 @@ describe("ConnectedApps", () => {
   it("shows the Google Workspace panel: account, state, last sync, last email, event and file, and a health score that rises with a sync", () => {
     render(<ConnectedApps />);
     const panel = screen.getByRole("table", { name: "Google Workspace" });
-    for (const header of ["Cuenta", "Estado", "Última sincronización", "Último correo", "Último evento", "Último archivo", "Health Score"]) expect(within(panel).getByRole("columnheader", { name: header })).toBeTruthy();
+    for (const header of [
+      "Cuenta",
+      "Estado",
+      "Última sincronización",
+      "Último correo",
+      "Último evento",
+      "Último archivo",
+      "Health Score",
+    ])
+      expect(within(panel).getByRole("columnheader", { name: header })).toBeTruthy();
     expect(within(panel).getByText("Gmail")).toBeTruthy();
     expect(within(panel).getByText("Google Calendar")).toBeTruthy();
     expect(within(panel).getByText("Google Drive")).toBeTruthy();
@@ -77,7 +105,10 @@ describe("ConnectedApps", () => {
   });
 
   it("is registered as a platform section with its own address", () => {
-    expect(sectionInfo("connectedApps")).toMatchObject({ href: "/platform/connected-apps", title: "Apps conectadas" });
+    expect(sectionInfo("connectedApps")).toMatchObject({
+      href: "/platform/connected-apps",
+      title: "Apps conectadas",
+    });
     expect(PLATFORM_SECTIONS.map((item) => item.key)).toContain("connectedApps");
   });
 });

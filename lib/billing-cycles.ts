@@ -21,7 +21,12 @@
 // A cycle is the snapshot of what the server stored: `paidPeriods` is the number of its periods that have been paid (granted), and the periods of a cycle are contiguous. The time zone is the
 // subscription's and never changes, so every cycle of a subscription has the same one.
 
-import { periodAt, periodBounds, subscriptionClock, type CommercialPeriod } from "@/lib/billing-periods";
+import {
+  periodAt,
+  periodBounds,
+  subscriptionClock,
+  type CommercialPeriod,
+} from "@/lib/billing-periods";
 
 export type CycleRecord = Readonly<{
   /** the LOCAL date of the confirmed payment that opened the cycle (derived from it, never supplied) */ anchorDate: string;
@@ -33,7 +38,12 @@ export type CycleRecord = Readonly<{
 export type SubscriptionHistory = readonly CycleRecord[];
 
 const toMs = (instant: Date | string | number): number => {
-  const ms = instant instanceof Date ? instant.getTime() : typeof instant === "number" ? instant : Date.parse(instant);
+  const ms =
+    instant instanceof Date
+      ? instant.getTime()
+      : typeof instant === "number"
+        ? instant
+        : Date.parse(instant);
   if (!Number.isFinite(ms)) throw new Error(`invalid instant: ${String(instant)}`);
   return ms;
 };
@@ -41,24 +51,37 @@ const toMs = (instant: Date | string | number): number => {
 /** The local calendar date of an instant in a time zone (the zone is validated by `subscriptionClock`). */
 function localDateOf(ms: number, timeZone: string): string {
   subscriptionClock("2026-01-01", timeZone);
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(ms));
 }
 
 /** Opens a cycle from a CONFIRMED payment: its anchor is that payment's local date. */
 export function openCycle(confirmedAt: Date | string | number, timeZone: string): CycleRecord {
   const ms = toMs(confirmedAt);
-  return Object.freeze({ anchorDate: localDateOf(ms, timeZone), timeZone, activatedAt: new Date(ms).toISOString(), paidPeriods: 1 });
+  return Object.freeze({
+    anchorDate: localDateOf(ms, timeZone),
+    timeZone,
+    activatedAt: new Date(ms).toISOString(),
+    paidPeriods: 1,
+  });
 }
 
 /** Period `index` of a cycle. The first period starts at the confirmation instant (not at the midnight before it): nothing before the payment is covered. */
 export function cyclePeriodBounds(cycle: CycleRecord, index: number): CommercialPeriod {
   const period = periodBounds(subscriptionClock(cycle.anchorDate, cycle.timeZone), index);
-  return index === 0 ? { ...period, startsAt: new Date(toMs(cycle.activatedAt)).toISOString() } : period;
+  return index === 0
+    ? { ...period, startsAt: new Date(toMs(cycle.activatedAt)).toISOString() }
+    : period;
 }
 
 /** The instant at which the paid time of a cycle ends (exclusive). */
 export function paidUntil(cycle: CycleRecord): string {
-  if (!Number.isInteger(cycle.paidPeriods) || cycle.paidPeriods < 1) throw new Error("a cycle has at least one paid period");
+  if (!Number.isInteger(cycle.paidPeriods) || cycle.paidPeriods < 1)
+    throw new Error("a cycle has at least one paid period");
   return cyclePeriodBounds(cycle, cycle.paidPeriods - 1).endsAt;
 }
 
@@ -67,11 +90,14 @@ export function assertHistory(history: SubscriptionHistory): void {
   history.forEach((cycle, index) => {
     const own = subscriptionClock(cycle.anchorDate, cycle.timeZone);
     paidUntil(cycle);
-    if (Date.parse(periodBounds(own, 0).startsAt) > toMs(cycle.activatedAt)) throw new Error("the anchor is later than the activation");
+    if (Date.parse(periodBounds(own, 0).startsAt) > toMs(cycle.activatedAt))
+      throw new Error("the anchor is later than the activation");
     const previous = history[index - 1];
     if (!previous) return;
-    if (previous.timeZone !== cycle.timeZone) throw new Error("the time zone of a subscription never changes");
-    if (toMs(cycle.activatedAt) <= toMs(paidUntil(previous))) throw new Error("a cycle can only open after the previous paid time ended");
+    if (previous.timeZone !== cycle.timeZone)
+      throw new Error("the time zone of a subscription never changes");
+    if (toMs(cycle.activatedAt) <= toMs(paidUntil(previous)))
+      throw new Error("a cycle can only open after the previous paid time ended");
   });
 }
 
@@ -88,7 +114,8 @@ export function accessAt(history: SubscriptionHistory, instant: Date | string | 
     const cycle = history[cycleIndex] as CycleRecord;
     if (ms < toMs(cycle.activatedAt)) continue;
     const found = periodAt(subscriptionClock(cycle.anchorDate, cycle.timeZone), ms);
-    if (found && found.index < cycle.paidPeriods) return { state: "active", cycleIndex, period: cyclePeriodBounds(cycle, found.index) };
+    if (found && found.index < cycle.paidPeriods)
+      return { state: "active", cycleIndex, period: cyclePeriodBounds(cycle, found.index) };
     return { state: "suspended", cycleIndex, since: paidUntil(cycle) };
   }
   return { state: "none" };
@@ -97,7 +124,13 @@ export function accessAt(history: SubscriptionHistory, instant: Date | string | 
 export type PaymentClassification =
   | { kind: "first_activation"; cycle: CycleRecord }
   /** the next period of the current cycle, with the calendar and the anchor unchanged; `paidAhead` means the next period was already paid (a decision still pending) */
-  | { kind: "renewal"; cycleIndex: number; periodIndex: number; period: CommercialPeriod; paidAhead: boolean }
+  | {
+      kind: "renewal";
+      cycleIndex: number;
+      periodIndex: number;
+      period: CommercialPeriod;
+      paidAhead: boolean;
+    }
   | { kind: "reactivation"; previousCycleIndex: number; cycle: CycleRecord }
   /** confirmed BEFORE the current cycle began (notified after a later payment had already opened it): it cannot be applied without rewriting history or overlapping the new cycle, so it is kept for a decision and grants nothing */
   | { kind: "late"; cycleIndex: number };
@@ -106,7 +139,11 @@ export type PaymentClassification =
  * What a payment CONFIRMED at `confirmedAt` is: the first activation, a renewal (confirmed up to and including the instant the paid time ends) or a reactivation (confirmed after it, so the
  * subscription was suspended). It reads only the confirmation instant, never the arrival time of the notification, and never changes the history it is given.
  */
-export function classifyConfirmedPayment(history: SubscriptionHistory, confirmedAt: Date | string | number, timeZone: string): PaymentClassification {
+export function classifyConfirmedPayment(
+  history: SubscriptionHistory,
+  confirmedAt: Date | string | number,
+  timeZone: string,
+): PaymentClassification {
   assertHistory(history);
   const ms = toMs(confirmedAt);
   const last = history[history.length - 1];
@@ -116,7 +153,17 @@ export function classifyConfirmedPayment(history: SubscriptionHistory, confirmed
   if (ms <= toMs(paidUntil(last))) {
     const period = cyclePeriodBounds(last, last.paidPeriods);
     const currentStart = cyclePeriodBounds(last, last.paidPeriods - 1).startsAt;
-    return { kind: "renewal", cycleIndex: history.length - 1, periodIndex: last.paidPeriods, period, paidAhead: ms < toMs(currentStart) };
+    return {
+      kind: "renewal",
+      cycleIndex: history.length - 1,
+      periodIndex: last.paidPeriods,
+      period,
+      paidAhead: ms < toMs(currentStart),
+    };
   }
-  return { kind: "reactivation", previousCycleIndex: history.length - 1, cycle: openCycle(ms, timeZone) };
+  return {
+    kind: "reactivation",
+    previousCycleIndex: history.length - 1,
+    cycle: openCycle(ms, timeZone),
+  };
 }

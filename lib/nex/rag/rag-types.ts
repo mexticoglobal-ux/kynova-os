@@ -8,19 +8,54 @@ import type { NodeType } from "@/lib/nex/knowledge";
 export type { Principal };
 
 /** What a question is about. A question can be about several things; the first is the primary. */
-export const INTENTS = ["information", "customer", "company", "document", "workflow", "finance", "sales", "marketing", "operations", "preferences", "history"] as const;
+export const INTENTS = [
+  "information",
+  "customer",
+  "company",
+  "document",
+  "workflow",
+  "finance",
+  "sales",
+  "marketing",
+  "operations",
+  "preferences",
+  "history",
+] as const;
 export type Intent = (typeof INTENTS)[number];
 /** Which kinds of memory and of node each intent points at. `information` points at nothing in particular. */
-export const INTENT_TYPES: Readonly<Record<Intent, { memory: readonly MemoryType[]; nodes: readonly NodeType[] }>> = {
+export const INTENT_TYPES: Readonly<
+  Record<Intent, { memory: readonly MemoryType[]; nodes: readonly NodeType[] }>
+> = {
   information: { memory: [], nodes: [] },
-  customer: { memory: ["customer", "conversation"], nodes: ["customer", "lead", "conversation", "person"] },
-  company: { memory: ["business", "decision"], nodes: ["company", "project", "service", "product", "process"] },
+  customer: {
+    memory: ["customer", "conversation"],
+    nodes: ["customer", "lead", "conversation", "person"],
+  },
+  company: {
+    memory: ["business", "decision"],
+    nodes: ["company", "project", "service", "product", "process"],
+  },
   document: { memory: ["document"], nodes: ["document"] },
-  workflow: { memory: ["workflow", "business"], nodes: ["process", "automation", "task", "project"] },
-  finance: { memory: ["business", "decision", "customer"], nodes: ["kpi", "product", "service", "event", "customer"] },
-  sales: { memory: ["customer", "conversation", "decision"], nodes: ["lead", "customer", "campaign", "product", "service"] },
-  marketing: { memory: ["document", "conversation", "preference"], nodes: ["campaign", "document", "conversation", "service"] },
-  operations: { memory: ["workflow", "business", "conversation"], nodes: ["process", "task", "automation", "project", "event"] },
+  workflow: {
+    memory: ["workflow", "business"],
+    nodes: ["process", "automation", "task", "project"],
+  },
+  finance: {
+    memory: ["business", "decision", "customer"],
+    nodes: ["kpi", "product", "service", "event", "customer"],
+  },
+  sales: {
+    memory: ["customer", "conversation", "decision"],
+    nodes: ["lead", "customer", "campaign", "product", "service"],
+  },
+  marketing: {
+    memory: ["document", "conversation", "preference"],
+    nodes: ["campaign", "document", "conversation", "service"],
+  },
+  operations: {
+    memory: ["workflow", "business", "conversation"],
+    nodes: ["process", "task", "automation", "project", "event"],
+  },
   preferences: { memory: ["preference", "learning"], nodes: ["preference", "decision"] },
   history: { memory: ["conversation", "decision"], nodes: ["conversation", "decision", "event"] },
 };
@@ -37,7 +72,15 @@ export type QueryAnalysis = {
 /** How the candidates are found. `hybrid` does everything. */
 export type RetrievalMode = "hybrid" | "keyword" | "memory" | "graph" | "related";
 export type Via = "keyword" | "memory" | "graph" | "related";
-export type RetrieveOptions = { topK?: number; mode?: RetrievalMode; workerId?: string; tags?: readonly string[]; from?: string; to?: string; includeArchived?: boolean };
+export type RetrieveOptions = {
+  topK?: number;
+  mode?: RetrievalMode;
+  workerId?: string;
+  tags?: readonly string[];
+  from?: string;
+  to?: string;
+  includeArchived?: boolean;
+};
 
 export type RagConfig = {
   /** how long a cached answer lives, in milliseconds */
@@ -51,7 +94,13 @@ export type RagConfig = {
   /** below this score (0–100) an item is not relevant enough to be retrieved */
   minScore: number;
 };
-export const DEFAULT_CONFIG: RagConfig = { ttlMs: 60_000, topK: 8, maxChars: 1_200, cacheMax: 100, minScore: 15 };
+export const DEFAULT_CONFIG: RagConfig = {
+  ttlMs: 60_000,
+  topK: 8,
+  maxChars: 1_200,
+  cacheMax: 100,
+  minScore: 15,
+};
 export const MAX_TOP_K = 25;
 export const MAX_QUERY_CHARS = 500;
 
@@ -95,20 +144,60 @@ export type RagItem = {
   };
 };
 export type ScoreFactor = { name: string; points: number; max: number };
-export type RankedItem = RagItem & { readonly score: number; readonly factors: readonly ScoreFactor[] };
+export type RankedItem = RagItem & {
+  readonly score: number;
+  readonly factors: readonly ScoreFactor[];
+};
 
-export type ContextEntry = { position: number; key: string; kind: "memory" | "node"; memoryId?: string; nodeId?: string; score: number; line: string };
-export type RagContext = { text: string; entries: readonly ContextEntry[]; chars: number; truncated: boolean; dropped: { duplicate: number; sensitive: number; budget: number } };
+export type ContextEntry = {
+  position: number;
+  key: string;
+  kind: "memory" | "node";
+  memoryId?: string;
+  nodeId?: string;
+  score: number;
+  line: string;
+};
+export type RagContext = {
+  text: string;
+  entries: readonly ContextEntry[];
+  chars: number;
+  truncated: boolean;
+  dropped: { duplicate: number; sensitive: number; budget: number };
+};
 
-export type CachedValue = { analysis: QueryAnalysis; items: readonly RankedItem[]; context: RagContext; topK: number };
-export type CacheEntry = { key: string; tenantId: string; createdAt: string; expiresAt: string; hits: number; value: CachedValue };
+export type CachedValue = {
+  analysis: QueryAnalysis;
+  items: readonly RankedItem[];
+  context: RagContext;
+  topK: number;
+};
+export type CacheEntry = {
+  key: string;
+  tenantId: string;
+  createdAt: string;
+  expiresAt: string;
+  hits: number;
+  value: CachedValue;
+};
 export type Vote = "up" | "down";
 /** What the engine has learned about an item by serving it. */
 export type ItemStats = { retrieved: number; votes: Readonly<Record<string, Vote>> };
-export type AuditEntry = { at: string; actor: string; tenantId: string; action: string; detail?: Readonly<Record<string, string | number | boolean>> };
-export type RagState = { readonly cache: readonly CacheEntry[]; readonly stats: Readonly<Record<string, ItemStats>>; readonly audit: readonly AuditEntry[] };
+export type AuditEntry = {
+  at: string;
+  actor: string;
+  tenantId: string;
+  action: string;
+  detail?: Readonly<Record<string, string | number | boolean>>;
+};
+export type RagState = {
+  readonly cache: readonly CacheEntry[];
+  readonly stats: Readonly<Record<string, ItemStats>>;
+  readonly audit: readonly AuditEntry[];
+};
 
-export type Refusal = "tenant" | "forbidden" | "workerInactive" | "invalid" | "sensitive" | "notFound";
+export type Refusal =
+  "tenant" | "forbidden" | "workerInactive" | "invalid" | "sensitive" | "notFound";
 
 type Base = { tenantId: string; actor: Principal; at: string };
 export type RagEvent =
@@ -116,10 +205,24 @@ export type RagEvent =
   | (Base & { type: "feedback"; key: string; value: Vote })
   | (Base & { type: "invalidate" });
 
-export const RAG_EVENT_TYPES = ["rag.queried", "rag.cache_hit", "rag.cache_miss", "rag.refused", "rag.feedback", "rag.invalidated"] as const;
+export const RAG_EVENT_TYPES = [
+  "rag.queried",
+  "rag.cache_hit",
+  "rag.cache_miss",
+  "rag.refused",
+  "rag.feedback",
+  "rag.invalidated",
+] as const;
 export type RagEventType = (typeof RAG_EVENT_TYPES)[number];
 /** What happened, without the question or the knowledge: counts and short identifiers. */
-export type RagEventInput = { at: string; tenantId: string; actorKind: Principal["kind"]; actorId: string; type: RagEventType; detail?: Readonly<Record<string, unknown>> };
+export type RagEventInput = {
+  at: string;
+  tenantId: string;
+  actorKind: Principal["kind"];
+  actorId: string;
+  type: RagEventType;
+  detail?: Readonly<Record<string, unknown>>;
+};
 
 export type RagResult = {
   ok: boolean;

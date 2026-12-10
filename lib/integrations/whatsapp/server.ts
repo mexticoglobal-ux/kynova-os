@@ -22,12 +22,21 @@ export function whatsappSetup(vars: EnvSource): { configured: boolean; missing: 
 export function whatsappDepsFromEnv(vars: EnvSource): WhatsappDeps {
   const secrets = new SecretsManager(new EnvSecretsProvider(vars, WHATSAPP_SECRET_NAMES));
   const clients = new SupabaseClients(loadConfig(vars), secrets);
-  const read = (name: string, purpose: string): Promise<string | null> => (secrets.has(name) ? secrets.use(name, purpose, (value) => value) : Promise.resolve(null));
+  const read = (name: string, purpose: string): Promise<string | null> =>
+    secrets.has(name) ? secrets.use(name, purpose, (value) => value) : Promise.resolve(null);
   return {
-    verifyAccount: async (keyHash, verifyTokenHash) => verifyWhatsappWebhookAccount(await clients.serviceClient(), keyHash, verifyTokenHash),
+    verifyAccount: async (keyHash, verifyTokenHash) =>
+      verifyWhatsappWebhookAccount(await clients.serviceClient(), keyHash, verifyTokenHash),
     appSecret: () => read("META_APP_SECRET", "WhatsApp: firma de la notificación"),
-    ingest: async ({ keyHash, externalEventId, payload }) => ingestInboundEvent(await clients.serviceClient(), { keyHash, provider: "whatsapp", externalEventId, payload }),
-    recordStatus: async ({ keyHash, event }) => recordWhatsappDeliveryStatus(await clients.serviceClient(), keyHash, event),
+    ingest: async ({ keyHash, externalEventId, payload }) =>
+      ingestInboundEvent(await clients.serviceClient(), {
+        keyHash,
+        provider: "whatsapp",
+        externalEventId,
+        payload,
+      }),
+    recordStatus: async ({ keyHash, event }) =>
+      recordWhatsappDeliveryStatus(await clients.serviceClient(), keyHash, event),
     now: () => new Date().toISOString(),
   };
 }

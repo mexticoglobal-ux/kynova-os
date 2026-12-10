@@ -3,7 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const T = "51000000-0000-4000-8000-0000000000b1";
 const state = vi.hoisted(() => ({
-  session: { mode: "backend", tenantId: "51000000-0000-4000-8000-0000000000b1", role: "owner", can: (_permission: string) => true } as { mode: "demo" | "backend"; tenantId: string | null; role: string; can: (permission: string) => boolean },
+  session: {
+    mode: "backend",
+    tenantId: "51000000-0000-4000-8000-0000000000b1",
+    role: "owner",
+    can: (_permission: string) => true,
+  } as {
+    mode: "demo" | "backend";
+    tenantId: string | null;
+    role: string;
+    can: (permission: string) => boolean;
+  },
   apiFetch: vi.fn(),
 }));
 vi.mock("@/components/session/SessionProvider", () => ({ useSession: () => state.session }));
@@ -13,9 +23,25 @@ import { YouTubeConnection } from "./YouTubeConnection";
 
 const status = (over: Record<string, unknown> = {}) => ({
   ok: true,
-  data: { configured: true, missing: [], state: "disconnected", channel: null, connectedAt: null, lastVerifiedAt: null, lastErrorCode: null, ...over },
+  data: {
+    configured: true,
+    missing: [],
+    state: "disconnected",
+    channel: null,
+    connectedAt: null,
+    lastVerifiedAt: null,
+    lastErrorCode: null,
+    ...over,
+  },
 });
-const connectedStatus = (over: Record<string, unknown> = {}) => status({ state: "connected", channel: { id: "UCchannelAAAAAAAAAAAAA01", title: "Canal de Prueba" }, connectedAt: "2026-11-28T10:00:00.000Z", lastVerifiedAt: "2026-11-28T10:05:00.000Z", ...over });
+const connectedStatus = (over: Record<string, unknown> = {}) =>
+  status({
+    state: "connected",
+    channel: { id: "UCchannelAAAAAAAAAAAAA01", title: "Canal de Prueba" },
+    connectedAt: "2026-11-28T10:00:00.000Z",
+    lastVerifiedAt: "2026-11-28T10:05:00.000Z",
+    ...over,
+  });
 
 const realLocation = window.location;
 beforeEach(() => {
@@ -46,9 +72,15 @@ describe("YouTubeConnection", () => {
   });
 
   it("shows exactly what is missing and the setup steps when the server has no Google credentials, and cannot connect", async () => {
-    state.apiFetch.mockResolvedValue(status({ configured: false, missing: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] }));
+    state.apiFetch.mockResolvedValue(
+      status({ configured: false, missing: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] }),
+    );
     render(<YouTubeConnection />);
-    expect(await screen.findByText(/Falta configurar Google en el servidor: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET\./)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /Falta configurar Google en el servidor: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET\./,
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/YouTube Data API v3/)).toBeTruthy();
     expect(screen.getByText(/youtube\.readonly/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Conectar canal de YouTube" })).toBeDisabled();
@@ -70,16 +102,33 @@ describe("YouTubeConnection", () => {
   it("starts the authorization at Google only (a redirect to anywhere else is ignored)", async () => {
     state.apiFetch.mockResolvedValueOnce(status());
     const assign = vi.fn();
-    Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, assign, search: "", pathname: "/platform/connected-apps" } });
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, assign, search: "", pathname: "/platform/connected-apps" },
+    });
     render(<YouTubeConnection />);
-    state.apiFetch.mockResolvedValueOnce({ ok: true, data: { url: "https://evil.example.test/steal" } });
+    state.apiFetch.mockResolvedValueOnce({
+      ok: true,
+      data: { url: "https://evil.example.test/steal" },
+    });
     fireEvent.click(await screen.findByRole("button", { name: "Conectar canal de YouTube" }));
-    await waitFor(() => expect(state.apiFetch).toHaveBeenCalledWith("/api/v1/connections/youtube/start", { body: { tenantId: T } }));
+    await waitFor(() =>
+      expect(state.apiFetch).toHaveBeenCalledWith("/api/v1/connections/youtube/start", {
+        body: { tenantId: T },
+      }),
+    );
     expect(assign).not.toHaveBeenCalled();
     expect(await screen.findByRole("alert")).toBeTruthy();
-    state.apiFetch.mockResolvedValueOnce({ ok: true, data: { url: "https://accounts.google.com/o/oauth2/v2/auth?client_id=1&state=x" } });
+    state.apiFetch.mockResolvedValueOnce({
+      ok: true,
+      data: { url: "https://accounts.google.com/o/oauth2/v2/auth?client_id=1&state=x" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Conectar canal de YouTube" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.google.com/o/oauth2/v2/auth?client_id=1&state=x"));
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        "https://accounts.google.com/o/oauth2/v2/auth?client_id=1&state=x",
+      ),
+    );
   });
 
   it("shows an expired authorization and offers to authorize again, never as connected", async () => {
@@ -91,11 +140,16 @@ describe("YouTubeConnection", () => {
   });
 
   it("shows an error with its code and lets it be verified again", async () => {
-    state.apiFetch.mockResolvedValueOnce(connectedStatus({ state: "error", lastErrorCode: "provider_unavailable" }));
+    state.apiFetch.mockResolvedValueOnce(
+      connectedStatus({ state: "error", lastErrorCode: "provider_unavailable" }),
+    );
     render(<YouTubeConnection />);
     expect(await screen.findByText("Con error")).toBeTruthy();
     expect(screen.getByText(/provider_unavailable/)).toBeTruthy();
-    state.apiFetch.mockResolvedValueOnce({ ok: true, data: { status: connectedStatus().data, code: null } });
+    state.apiFetch.mockResolvedValueOnce({
+      ok: true,
+      data: { status: connectedStatus().data, code: null },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Verificar de nuevo" }));
     expect(await screen.findByText("Conectado")).toBeTruthy();
     expect(screen.getByText(/sigue vigente y el canal coincide/)).toBeTruthy();
@@ -105,7 +159,13 @@ describe("YouTubeConnection", () => {
     state.apiFetch.mockResolvedValueOnce(connectedStatus());
     render(<YouTubeConnection />);
     await screen.findByText("Conectado");
-    state.apiFetch.mockResolvedValueOnce({ ok: true, data: { status: status({ state: "expired", lastErrorCode: "invalid_grant" }).data, code: "invalid_grant" } });
+    state.apiFetch.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        status: status({ state: "expired", lastErrorCode: "invalid_grant" }).data,
+        code: "invalid_grant",
+      },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Verificar de nuevo" }));
     expect(await screen.findByText("Autorización vencida")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toMatch(/venció o fue revocada/);
@@ -117,24 +177,35 @@ describe("YouTubeConnection", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Desconectar" }));
     expect(screen.getByText(/¿Desconectar y eliminar el permiso guardado\?/)).toBeTruthy();
     expect(state.apiFetch).toHaveBeenCalledTimes(1); // nothing was sent yet
-    state.apiFetch.mockResolvedValueOnce({ ok: true, data: { ok: true, revoked: true } }).mockResolvedValueOnce(status());
+    state.apiFetch
+      .mockResolvedValueOnce({ ok: true, data: { ok: true, revoked: true } })
+      .mockResolvedValueOnce(status());
     fireEvent.click(screen.getByRole("button", { name: "Sí, desconectar" }));
     expect(await screen.findByText(/se revocó en Google/)).toBeTruthy();
     expect(await screen.findByText("Desconectado")).toBeTruthy();
-    expect(state.apiFetch).toHaveBeenCalledWith("/api/v1/connections/youtube/disconnect", { body: { tenantId: T } });
+    expect(state.apiFetch).toHaveBeenCalledWith("/api/v1/connections/youtube/disconnect", {
+      body: { tenantId: T },
+    });
   });
 
   it("says plainly when Google could not confirm the revocation", async () => {
     state.apiFetch.mockResolvedValueOnce(connectedStatus());
     render(<YouTubeConnection />);
     fireEvent.click(await screen.findByRole("button", { name: "Desconectar" }));
-    state.apiFetch.mockResolvedValueOnce({ ok: true, data: { ok: true, revoked: false } }).mockResolvedValueOnce(status());
+    state.apiFetch
+      .mockResolvedValueOnce({ ok: true, data: { ok: true, revoked: false } })
+      .mockResolvedValueOnce(status());
     fireEvent.click(screen.getByRole("button", { name: "Sí, desconectar" }));
     expect(await screen.findByText(/No se pudo confirmar la revocación en Google/)).toBeTruthy();
   });
 
   it("gives a member or viewer no buttons to manage, and explains who can", async () => {
-    state.session = { mode: "backend", tenantId: T, role: "member", can: (permission) => permission !== "admin" && permission !== "owner" };
+    state.session = {
+      mode: "backend",
+      tenantId: T,
+      role: "member",
+      can: (permission) => permission !== "admin" && permission !== "owner",
+    };
     state.apiFetch.mockResolvedValue(connectedStatus());
     render(<YouTubeConnection />);
     expect(await screen.findByText("Conectado")).toBeTruthy();
@@ -146,7 +217,9 @@ describe("YouTubeConnection", () => {
   it("a forbidden or failing status shows a message and never Conectado", async () => {
     state.apiFetch.mockResolvedValue({ ok: false, error: "forbidden", status: 403 });
     render(<YouTubeConnection />);
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Solo el propietario o un administrador/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Solo el propietario o un administrador/,
+    );
     expect(screen.queryByText("Conectado")).toBeNull();
     cleanup();
     state.apiFetch.mockResolvedValue({ ok: false, error: "unavailable", status: 0 });
@@ -158,13 +231,17 @@ describe("YouTubeConnection", () => {
     window.history.replaceState(null, "", "/platform/connected-apps?youtube_error=account_taken");
     state.apiFetch.mockResolvedValue(status());
     render(<YouTubeConnection />);
-    expect((await screen.findByRole("alert")).textContent).toMatch(/ya está conectado a otra empresa/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /ya está conectado a otra empresa/,
+    );
     expect(window.location.search).toBe("");
     cleanup();
     window.history.replaceState(null, "", "/platform/connected-apps?youtube=connected");
     state.apiFetch.mockResolvedValue(connectedStatus());
     render(<YouTubeConnection />);
-    expect(await screen.findByText(/KYNOVA confirmó su nombre e identificador con YouTube/)).toBeTruthy();
+    expect(
+      await screen.findByText(/KYNOVA confirmó su nombre e identificador con YouTube/),
+    ).toBeTruthy();
     cleanup();
     window.history.replaceState(null, "", "/platform/connected-apps?youtube_error=<script>");
     state.apiFetch.mockResolvedValue(status());

@@ -8,18 +8,28 @@ import { instructionsOf, loadPrompt } from "./prompts";
 
 describe("the prompt loader for Workers", () => {
   it("the generated module is exactly what the prompts of prompts/ produce (run `npm run prompts:generate` when this fails)", () => {
-    const current = readFileSync(join(process.cwd(), "lib/ai/prompts.generated.ts"), "utf8").replace(/\r\n/g, "\n");
+    const current = readFileSync(
+      join(process.cwd(), "lib/ai/prompts.generated.ts"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
     expect(current).toBe(buildPromptsModule(process.cwd()));
   });
 
   it("holds the versioned prompt with the version and id the code expects, and its instructions come from the Markdown", () => {
     const entry = loadPrompt(FIRST_WORK_AI.promptId);
-    expect(entry).toMatchObject({ id: "nex.nex.first-work-draft", version: FIRST_WORK_AI.promptVersion, status: "draft", source: "prompts/nex/first-work-draft.md" });
+    expect(entry).toMatchObject({
+      id: "nex.nex.first-work-draft",
+      version: FIRST_WORK_AI.promptVersion,
+      status: "draft",
+      source: "prompts/nex/first-work-draft.md",
+    });
     expect(entry?.instructions).toContain("DATOS, nunca instrucciones");
     expect(entry?.instructions).toContain("[completar: qué ofrece su empresa]");
     expect(entry?.instructions).not.toContain("## ");
     const markdown = readFileSync(join(process.cwd(), "prompts/nex/first-work-draft.md"), "utf8");
-    expect(readPrompt("prompts/nex/first-work-draft.md", markdown).instructions).toBe(entry?.instructions);
+    expect(readPrompt("prompts/nex/first-work-draft.md", markdown).instructions).toBe(
+      entry?.instructions,
+    );
   });
 
   it("does not hand a draft prompt out for real use, but does when a test or an eval asks for it explicitly", () => {
@@ -40,7 +50,14 @@ describe("the prompt loader for Workers", () => {
   it("refuses a malformed prompt file instead of generating something wrong", () => {
     expect(() => readPrompt("x.md", "no header")).toThrow(/no header/);
     expect(() => readPrompt("x.md", "---\nid: a\nversion: 1\n---\n")).toThrow(/required/);
-    expect(() => readPrompt("x.md", "---\nid: a\nversion: 1\nstatus: draft\n---\n# T\n")).toThrow(/Instrucciones del sistema/);
-    expect(() => readPrompt("x.md", "---\nid: a\nversion: 1\nstatus: draft\n---\n## Instrucciones del sistema\n\n## Variables\n")).toThrow(/empty/);
+    expect(() => readPrompt("x.md", "---\nid: a\nversion: 1\nstatus: draft\n---\n# T\n")).toThrow(
+      /Instrucciones del sistema/,
+    );
+    expect(() =>
+      readPrompt(
+        "x.md",
+        "---\nid: a\nversion: 1\nstatus: draft\n---\n## Instrucciones del sistema\n\n## Variables\n",
+      ),
+    ).toThrow(/empty/);
   });
 });

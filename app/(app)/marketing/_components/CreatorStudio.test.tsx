@@ -75,7 +75,9 @@ describe("CreatorStudio: first visit", () => {
   it("loads the sample channel, ideas and scripts and stores them in this browser", async () => {
     await withSample();
 
-    expect(screen.getByLabelText(copy.brief.name)).toHaveValue("Finanzas Claras (canal de muestra)");
+    expect(screen.getByLabelText(copy.brief.name)).toHaveValue(
+      "Finanzas Claras (canal de muestra)",
+    );
     expect(screen.queryByRole("button", { name: copy.loadSample })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: copy.reset })).toBeInTheDocument();
     expect(stored()?.ideas.length).toBeGreaterThanOrEqual(5);
@@ -105,12 +107,25 @@ describe("CreatorStudio: channel", () => {
   it("saves what is typed and restores it on the next visit", async () => {
     const { unmount } = renderStudio();
     await ready();
-    fireEvent.change(screen.getByLabelText(copy.brief.name), { target: { value: "Mi canal de prueba" } });
-    fireEvent.change(screen.getByLabelText(copy.brief.topic), { target: { value: "Cocina económica " } });
-    fireEvent.change(screen.getByLabelText(copy.brief.audience), { target: { value: "Estudiantes" } });
-    fireEvent.change(screen.getByLabelText(copy.brief.format), { target: { value: "slidesAnimation" } });
+    fireEvent.change(screen.getByLabelText(copy.brief.name), {
+      target: { value: "Mi canal de prueba" },
+    });
+    fireEvent.change(screen.getByLabelText(copy.brief.topic), {
+      target: { value: "Cocina económica " },
+    });
+    fireEvent.change(screen.getByLabelText(copy.brief.audience), {
+      target: { value: "Estudiantes" },
+    });
+    fireEvent.change(screen.getByLabelText(copy.brief.format), {
+      target: { value: "slidesAnimation" },
+    });
     fireEvent.change(screen.getByLabelText(copy.brief.cadence), { target: { value: "5" } });
-    expect(stored()?.brief).toMatchObject({ name: "Mi canal de prueba", topic: "Cocina económica ", format: "slidesAnimation", videosPerWeek: 5 });
+    expect(stored()?.brief).toMatchObject({
+      name: "Mi canal de prueba",
+      topic: "Cocina económica ",
+      format: "slidesAnimation",
+      videosPerWeek: 5,
+    });
     unmount();
 
     renderStudio();
@@ -143,15 +158,26 @@ describe("CreatorStudio: idea bank", () => {
     await withSample();
     open(copy.tabs.ideas);
 
-    const titles = () => screen.getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent);
-    expect(titles().slice(0, 2)).toEqual(["Los 5 gastos hormiga que no notas", "Cómo armar tu primer presupuesto en 15 minutos"]);
+    const titles = () =>
+      screen.getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent);
+    expect(titles().slice(0, 2)).toEqual([
+      "Los 5 gastos hormiga que no notas",
+      "Cómo armar tu primer presupuesto en 15 minutos",
+    ]);
 
     const title = "Tres mitos del dinero que te frenan";
-    fireEvent.change(screen.getByLabelText(`${copy.ideas.priority}: ${title}`), { target: { value: "high" } });
+    fireEvent.change(screen.getByLabelText(`${copy.ideas.priority}: ${title}`), {
+      target: { value: "high" },
+    });
     expect(titles()[0]).toBe(title);
 
-    fireEvent.change(screen.getByLabelText(`${copy.ideas.status}: ${title}`), { target: { value: "discarded" } });
-    expect(stored()?.ideas.find((idea) => idea.title === title)).toMatchObject({ priority: "high", status: "discarded" });
+    fireEvent.change(screen.getByLabelText(`${copy.ideas.status}: ${title}`), {
+      target: { value: "discarded" },
+    });
+    expect(stored()?.ideas.find((idea) => idea.title === title)).toMatchObject({
+      priority: "high",
+      status: "discarded",
+    });
 
     fireEvent.click(screen.getByRole("button", { name: `${copy.ideas.remove}: ${title}` }));
     expect(screen.queryByText(title)).not.toBeInTheDocument();
@@ -173,8 +199,12 @@ describe("CreatorStudio: from idea to script to production", () => {
     expect(stored()?.ideas.find((idea) => idea.title === title)?.status).toBe("selected");
 
     open(copy.tabs.ideas);
-    expect(within(itemOf(title)).queryByRole("button", { name: copy.ideas.promote })).not.toBeInTheDocument();
-    expect(within(itemOf(title)).getByRole("button", { name: copy.ideas.openScript })).toBeInTheDocument();
+    expect(
+      within(itemOf(title)).queryByRole("button", { name: copy.ideas.promote }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(itemOf(title)).getByRole("button", { name: copy.ideas.openScript }),
+    ).toBeInTheDocument();
   });
 
   it("creates one script and opens it even when Create script is pressed twice before the screen updates", async () => {
@@ -230,7 +260,11 @@ describe("CreatorStudio: from idea to script to production", () => {
   it("does not offer a script for a discarded idea", async () => {
     await withSample();
     open(copy.tabs.ideas);
-    expect(within(itemOf("Suscripciones olvidadas: cómo encontrarlas")).getByRole("button", { name: copy.ideas.promote })).toBeDisabled();
+    expect(
+      within(itemOf("Suscripciones olvidadas: cómo encontrarlas")).getByRole("button", {
+        name: copy.ideas.promote,
+      }),
+    ).toBeDisabled();
   });
 
   it("edits a script, counts its words and estimates its length, and keeps the changes", async () => {
@@ -241,14 +275,25 @@ describe("CreatorStudio: from idea to script to production", () => {
     fireEvent.click(screen.getByRole("button", { name: copy.ideas.promote }));
 
     expect(screen.getByRole("status")).toHaveTextContent(`0 ${copy.scripts.words}`);
-    fireEvent.change(screen.getByLabelText(copy.scripts.hook), { target: { value: "una dos tres" } });
-    fireEvent.change(screen.getByLabelText(copy.scripts.body), { target: { value: "cuatro cinco" } });
+    fireEvent.change(screen.getByLabelText(copy.scripts.hook), {
+      target: { value: "una dos tres" },
+    });
+    fireEvent.change(screen.getByLabelText(copy.scripts.body), {
+      target: { value: "cuatro cinco" },
+    });
     expect(screen.getByRole("status")).toHaveTextContent(`5 ${copy.scripts.words}`);
     expect(screen.getByRole("status")).toHaveTextContent("0:02");
 
-    fireEvent.change(screen.getByLabelText(copy.scripts.name), { target: { value: "Título nuevo" } });
+    fireEvent.change(screen.getByLabelText(copy.scripts.name), {
+      target: { value: "Título nuevo" },
+    });
     fireEvent.change(screen.getByLabelText(copy.scripts.stage), { target: { value: "editing" } });
-    expect(stored()?.videos[0]).toMatchObject({ title: "Título nuevo", hook: "una dos tres", body: "cuatro cinco", stage: "editing" });
+    expect(stored()?.videos[0]).toMatchObject({
+      title: "Título nuevo",
+      hook: "una dos tres",
+      body: "cuatro cinco",
+      stage: "editing",
+    });
   });
 
   it("shows the empty scripts state with a way back to the ideas", async () => {
@@ -266,14 +311,22 @@ describe("CreatorStudio: from idea to script to production", () => {
     open(copy.tabs.ideas);
     addIdea("Vídeo planificado");
     fireEvent.click(screen.getByRole("button", { name: copy.ideas.promote }));
-    fireEvent.change(screen.getByLabelText(copy.scripts.planned), { target: { value: "2099-01-07" } });
+    fireEvent.change(screen.getByLabelText(copy.scripts.planned), {
+      target: { value: "2099-01-07" },
+    });
 
     open(copy.tabs.production);
-    expect(screen.getByRole("region", { name: copy.production.weekOf.replace("{date}", "5 ene 2099") })).toBeInTheDocument(); // the Monday of that week
+    expect(
+      screen.getByRole("region", { name: copy.production.weekOf.replace("{date}", "5 ene 2099") }),
+    ).toBeInTheDocument(); // the Monday of that week
     expect(screen.getByText(copy.production.note)).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: copy.production.unscheduled })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: copy.production.unscheduled }),
+    ).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(`${copy.scripts.stage}: Vídeo planificado`), { target: { value: "review" } });
+    fireEvent.change(screen.getByLabelText(`${copy.scripts.stage}: Vídeo planificado`), {
+      target: { value: "review" },
+    });
     expect(stored()?.videos[0]).toMatchObject({ stage: "review", plannedDate: "2099-01-07" });
   });
 
@@ -281,15 +334,34 @@ describe("CreatorStudio: from idea to script to production", () => {
     await withSample();
     open(copy.tabs.production);
 
-    const summary = () => within(screen.getByRole("region", { name: copy.production.summary })).getAllByRole("listitem").map((item) => item.textContent);
-    expect(summary()).toEqual(["1Guion", "1Voz en off", "0Material visual", "0Edición", "0Revisión", "1Listo"]);
+    const summary = () =>
+      within(screen.getByRole("region", { name: copy.production.summary }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    expect(summary()).toEqual([
+      "1Guion",
+      "1Voz en off",
+      "0Material visual",
+      "0Edición",
+      "0Revisión",
+      "1Listo",
+    ]);
 
     const title = "Los 5 gastos hormiga que no notas";
     fireEvent.click(screen.getByRole("button", { name: `${copy.production.advance}: ${title}` }));
-    expect(summary()).toEqual(["0Guion", "2Voz en off", "0Material visual", "0Edición", "0Revisión", "1Listo"]);
+    expect(summary()).toEqual([
+      "0Guion",
+      "2Voz en off",
+      "0Material visual",
+      "0Edición",
+      "0Revisión",
+      "1Listo",
+    ]);
 
     // A finished video has nothing left to advance to.
-    expect(screen.queryByRole("button", { name: `${copy.production.advance}: Presentación del canal` })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: `${copy.production.advance}: Presentación del canal` }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: `${copy.production.open}: ${title}` }));
     expect(tab(copy.tabs.scripts)).toHaveAttribute("aria-selected", "true");
@@ -314,7 +386,13 @@ describe("CreatorStudio: reset, storage and keyboard", () => {
   });
 
   it("starts empty instead of failing when the stored data is corrupt or has another shape", async () => {
-    for (const value of ["{broken", "null", '{"version":1,"brief":{}}', '{"version":2}', JSON.stringify({ ...emptyState(), ideas: [{ id: "x" }] })]) {
+    for (const value of [
+      "{broken",
+      "null",
+      '{"version":1,"brief":{}}',
+      '{"version":2}',
+      JSON.stringify({ ...emptyState(), ideas: [{ id: "x" }] }),
+    ]) {
       window.localStorage.setItem(KEY, value);
       const { unmount } = renderStudio();
       await ready();
@@ -347,7 +425,10 @@ describe("CreatorStudio: reset, storage and keyboard", () => {
     renderStudio();
     await ready();
     expect(screen.getByRole("tablist", { name: copy.tabsLabel })).toBeInTheDocument();
-    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", tab(copy.tabs.brief).id);
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      tab(copy.tabs.brief).id,
+    );
 
     tab(copy.tabs.brief).focus();
     fireEvent.keyDown(tab(copy.tabs.brief), { key: "ArrowRight" });

@@ -5,11 +5,16 @@ import { AcademyCenter } from "./AcademyCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const loadSample = () => fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
-const actAs = (id: string) => fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: id } });
+const loadSample = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
+const actAs = (id: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+    target: { value: id },
+  });
 const alertText = () => screen.getByRole("alert").textContent ?? "";
 const row = (text: RegExp | string) => screen.getByText(text).closest("li") as HTMLElement;
-const courseCard = (title: string) => screen.getByRole("heading", { name: title }).closest("li") as HTMLElement;
+const courseCard = (title: string) =>
+  screen.getByRole("heading", { name: title }).closest("li") as HTMLElement;
 const learning = (title: string) => screen.getByLabelText(`Curso ${title}`);
 const KYNOVA = "KYNOVA 101: primeros pasos";
 
@@ -34,9 +39,17 @@ describe("AcademyCenter", () => {
 
     actAs("admin-ana"); // KYNOVA has not bought Nova's course
     expect(within(courseCard("Atención al cliente con NEX")).getByText("A la venta")).toBeTruthy();
-    fireEvent.click(within(courseCard("Atención al cliente con NEX")).getByRole("button", { name: "Simular compra en el Marketplace" }));
+    fireEvent.click(
+      within(courseCard("Atención al cliente con NEX")).getByRole("button", {
+        name: "Simular compra en el Marketplace",
+      }),
+    );
     expect(within(courseCard("Atención al cliente con NEX")).getByText("Comprado")).toBeTruthy();
-    expect(within(courseCard("Atención al cliente con NEX")).getByRole("button", { name: "Inscribirme" })).toBeTruthy();
+    expect(
+      within(courseCard("Atención al cliente con NEX")).getByRole("button", {
+        name: "Inscribirme",
+      }),
+    ).toBeTruthy();
   });
 
   it("filters the catalog by text, ignoring accents, and by language", () => {
@@ -56,13 +69,21 @@ describe("AcademyCenter", () => {
     actAs("nova-pablo");
     tab("Mi aprendizaje");
     const course = within(learning(KYNOVA));
-    fireEvent.change(course.getByLabelText("Pregunta para el tutor"), { target: { value: "¿Quién puede aprobar un pago solicitado?" } });
+    fireEvent.change(course.getByLabelText("Pregunta para el tutor"), {
+      target: { value: "¿Quién puede aprobar un pago solicitado?" },
+    });
     fireEvent.click(course.getByRole("button", { name: "Preguntar a NEX" }));
     fireEvent.click(course.getByRole("button", { name: "Dejar que NEX responda (simulado)" }));
-    expect(course.getByText(/^Según la lección «Guía de aprobaciones»: Quien solicita un pago no puede aprobarlo/)).toBeTruthy();
+    expect(
+      course.getByText(
+        /^Según la lección «Guía de aprobaciones»: Quien solicita un pago no puede aprobarlo/,
+      ),
+    ).toBeTruthy();
     expect(course.getByText("Fuente: Guía de aprobaciones")).toBeTruthy();
 
-    fireEvent.change(course.getByLabelText("Pregunta para el tutor"), { target: { value: "¿Cuál es la capital de Francia?" } });
+    fireEvent.change(course.getByLabelText("Pregunta para el tutor"), {
+      target: { value: "¿Cuál es la capital de Francia?" },
+    });
     fireEvent.click(course.getByRole("button", { name: "Preguntar a NEX" }));
     fireEvent.click(course.getByRole("button", { name: "Dejar que NEX responda (simulado)" }));
     expect(course.getByText("Enviada al instructor")).toBeTruthy();
@@ -75,10 +96,14 @@ describe("AcademyCenter", () => {
     tab("Mi aprendizaje");
     const course = within(learning(KYNOVA));
     fireEvent.click(course.getByRole("button", { name: "Empezar examen" }));
-    fireEvent.change(course.getByLabelText("Pregunta para el tutor"), { target: { value: "¿Quién aprueba?" } });
+    fireEvent.change(course.getByLabelText("Pregunta para el tutor"), {
+      target: { value: "¿Quién aprueba?" },
+    });
     fireEvent.click(course.getByRole("button", { name: "Preguntar a NEX" }));
     expect(alertText()).toContain("mientras hay un examen en curso");
-    expect((course.getByLabelText("Pregunta para el tutor") as HTMLInputElement).value).toBe("¿Quién aprueba?"); // a refused question is not lost
+    expect((course.getByLabelText("Pregunta para el tutor") as HTMLInputElement).value).toBe(
+      "¿Quién aprueba?",
+    ); // a refused question is not lost
     fireEvent.click(course.getByRole("button", { name: "Enviar examen" }));
     fireEvent.click(course.getByRole("button", { name: "Preguntar a NEX" }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -90,11 +115,18 @@ describe("AcademyCenter", () => {
     actAs("vida-lucia");
     tab("Mi aprendizaje");
     const course = within(learning(KYNOVA));
-    expect(course.getByText(/Para el certificado faltan: aprobar «Examen de KYNOVA 101»/)).toBeTruthy();
+    expect(
+      course.getByText(/Para el certificado faltan: aprobar «Examen de KYNOVA 101»/),
+    ).toBeTruthy();
     fireEvent.click(course.getByRole("button", { name: "Empezar examen" }));
     fireEvent.click(course.getByLabelText("Una persona"));
     fireEvent.click(course.getByLabelText("Falso"));
-    for (const option of ["Enviar un mensaje a un cliente", "Mover dinero", "Publicar en el Marketplace"]) fireEvent.click(course.getByLabelText(option));
+    for (const option of [
+      "Enviar un mensaje a un cliente",
+      "Mover dinero",
+      "Publicar en el Marketplace",
+    ])
+      fireEvent.click(course.getByLabelText(option));
     fireEvent.click(course.getByRole("button", { name: "Enviar examen" }));
     expect(course.getByText(/Último intento: Calificado · 100 % · aprobado/)).toBeTruthy();
     fireEvent.click(course.getByRole("button", { name: "Reclamar certificado" }));
@@ -117,14 +149,26 @@ describe("AcademyCenter", () => {
     loadSample();
     actAs("nex");
     tab("Enseñar");
-    fireEvent.click(within(row(/Seguimiento de ventas \(borrador de NEX\)/)).getByRole("button", { name: "Publicar" }));
+    fireEvent.click(
+      within(row(/Seguimiento de ventas \(borrador de NEX\)/)).getByRole("button", {
+        name: "Publicar",
+      }),
+    );
     expect(alertText()).toContain("NEX no puede");
 
     actAs("nova-ana");
-    fireEvent.click(within(row(/Taller en video privado/)).getByRole("button", { name: "Publicar" }));
+    fireEvent.click(
+      within(row(/Taller en video privado/)).getByRole("button", { name: "Publicar" }),
+    );
     expect(alertText()).toContain("todavía no está conectado");
-    fireEvent.click(within(row(/Seguimiento de ventas \(borrador de NEX\)/)).getByRole("button", { name: "Publicar" }));
-    expect(within(row(/Seguimiento de ventas \(borrador de NEX\)/)).getByText("Publicado")).toBeTruthy();
+    fireEvent.click(
+      within(row(/Seguimiento de ventas \(borrador de NEX\)/)).getByRole("button", {
+        name: "Publicar",
+      }),
+    );
+    expect(
+      within(row(/Seguimiento de ventas \(borrador de NEX\)/)).getByText("Publicado"),
+    ).toBeTruthy();
   });
 
   it("needs a second administrator to approve an official course", () => {
@@ -148,14 +192,22 @@ describe("AcademyCenter", () => {
     render(<AcademyCenter />);
     tab("Enseñar");
     fireEvent.change(screen.getByLabelText("Título del curso"), { target: { value: "Mi curso" } });
-    fireEvent.change(screen.getByLabelText("Resumen del curso"), { target: { value: "Un resumen" } });
-    fireEvent.change(screen.getByLabelText("Título de la lección"), { target: { value: "Clase 1" } });
+    fireEvent.change(screen.getByLabelText("Resumen del curso"), {
+      target: { value: "Un resumen" },
+    });
+    fireEvent.change(screen.getByLabelText("Título de la lección"), {
+      target: { value: "Clase 1" },
+    });
     fireEvent.change(screen.getByLabelText("Tipo de lección"), { target: { value: "video" } });
-    fireEvent.change(screen.getByLabelText("Nombre del archivo"), { target: { value: "clase.exe" } });
+    fireEvent.change(screen.getByLabelText("Nombre del archivo"), {
+      target: { value: "clase.exe" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Agregar lección" }));
     fireEvent.click(screen.getByRole("button", { name: "Crear borrador" }));
     expect(screen.getByText(/Mi curso · De la empresa/)).toBeTruthy();
-    fireEvent.click(within(row(/Mi curso · De la empresa/)).getByRole("button", { name: "Publicar" }));
+    fireEvent.click(
+      within(row(/Mi curso · De la empresa/)).getByRole("button", { name: "Publicar" }),
+    );
     expect(alertText()).toContain("tipo de archivo");
   });
 
@@ -164,13 +216,18 @@ describe("AcademyCenter", () => {
     loadSample();
     actAs("nova-pablo");
     tab("Certificados");
-    const code = (screen.getByText(/KYN-[A-Z0-9]{4}-/).textContent ?? "").match(/KYN-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/)?.[0] ?? "";
+    const code =
+      (screen.getByText(/KYN-[A-Z0-9]{4}-/).textContent ?? "").match(
+        /KYN-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/,
+      )?.[0] ?? "";
     expect(code).not.toBe("");
     actAs("vida-lucia"); // anyone can verify
     fireEvent.change(screen.getByLabelText("Código del certificado"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Verificar" }));
     expect(screen.getByRole("status").textContent).toContain("Certificado válido: Pablo Mora");
-    fireEvent.change(screen.getByLabelText("Código del certificado"), { target: { value: "KYN-0000-0000-0000" } });
+    fireEvent.change(screen.getByLabelText("Código del certificado"), {
+      target: { value: "KYN-0000-0000-0000" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Verificar" }));
     expect(screen.getByRole("status").textContent).toContain("No existe");
   });

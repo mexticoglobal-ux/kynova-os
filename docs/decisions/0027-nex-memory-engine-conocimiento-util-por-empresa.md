@@ -1,18 +1,20 @@
 # ADR-0027: NEX Memory Engine, conocimiento útil organizado por empresa
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-12 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · memoria · conocimiento · multiempresa · retención · seguridad · aprendizaje |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                             |
+| ------------------ | --------------------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                                         |
+| **Fecha**          | 2026-11-12                                                                        |
+| **Decisores**      | Jeffrey Hernandez                                                                 |
+| **Etiquetas**      | nex · memoria · conocimiento · multiempresa · retención · seguridad · aprendizaje |
+| **Sustituye a**    | —                                                                                 |
+| **Sustituido por** | —                                                                                 |
 
 ## Contexto
+
 NEX responde con el contexto inmediato. Para trabajar como parte de la empresa necesita una memoria organizada **por empresa**: lo que se decidió, lo que prefiere un cliente, cómo trabaja el equipo. Guardar conversaciones completas sería caro, riesgoso (secretos, datos personales) y poco útil. Este sprint construye **una capa nueva**, `lib/nex/memory/`, sin modificar KOE, el AI Gateway, el Runtime, el Backend Core, el Integration Hub, Google Workspace, el Financial Router, el Business Architect ni las Business Templates. No hay pantallas, IA real ni base de datos: solo reductores puros y arquitectura determinista.
 
 ## Decisión
+
 1. **Conocimiento, no conversaciones.** Una memoria es un resumen corto (máximo 280 caracteres). El texto largo se resume y **se descarta**; una transcripción se rechaza. Los correos y teléfonos del resumen se enmascaran.
 2. **Nueve tipos:** conversación, negocio, cliente, documento, flujo de trabajo, decisión, preferencia, aprendizaje y sistema. Cada memoria lleva id, empresa, worker, fechas, fuente, importancia, confianza, categoría, etiquetas, TTL, permisos, resumen y una referencia opaca a su embedding (esta capa nunca guarda vectores).
 3. **Lo que nunca se guarda** se rechaza entero, antes de tocar el estado: prompts, tokens, secretos, credenciales, OAuth, claves de API, cookies, contraseñas, referencias a la bóveda, tarjetas, identificadores personales y datos restringidos. Se revisan también etiquetas, categoría y fuente. Ni el rechazo deja el texto en el registro ni en la auditoría.
@@ -27,10 +29,12 @@ NEX responde con el contexto inmediato. Para trabajar como parte de la empresa n
 12. **Observabilidad por empresa, sin conocimiento:** memorias creadas y usadas, búsquedas, aciertos y fallos, latencia, ranking, TTL y expiraciones, rechazos por motivo. Los eventos solo llevan ids, cifras e identificadores cortos y pueden darse en la forma de auditoría de la plataforma.
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con estado en memoria y reloj inyectado. La búsqueda es léxica; `embeddingRef` es una referencia que aún nada resuelve, así que no hay búsqueda semántica.
 - **Detección de secretos por patrones:** reduce el riesgo, no lo elimina; un secreto con formato desconocido podría pasar. Algunos textos legítimos pueden rechazarse (por ejemplo, una frase de aprendizaje con «siempre envía»).
 - **Pendiente con aprobación propia:** (a) persistencia con RLS por empresa (tablas y migración), (b) puente de eventos al Event Bus del Backend Core, (c) integración con NEX y el Runtime para que consulte y escriba memoria, (d) un planificador que invoque la limpieza de retención, (e) embeddings reales detrás de `lib/ai/`, (f) pantallas para ver, confirmar y borrar memoria.
 - **No hecho a propósito:** ninguna base de datos, llamada de IA, pantalla, migración ni despliegue; ningún sprint anterior se modificó.
 
 ## Referencias
+
 ADR-0006, ADR-0009, ADR-0016, ADR-0026, `lib/nex/memory/memory.test.ts`.

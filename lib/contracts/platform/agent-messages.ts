@@ -6,7 +6,8 @@ export const DEFAULT_LOCALE: Locale = "es";
 
 const es = {
   errors: {
-    personRequired: "Una sesión de agente la inicia, aprueba o cancela una persona de la empresa; NEX y los Workers solo preparan.",
+    personRequired:
+      "Una sesión de agente la inicia, aprueba o cancela una persona de la empresa; NEX y los Workers solo preparan.",
     systemOnly: "Esto lo registra la plataforma, no una persona ni NEX.",
     invalid: "No es válido: {detail}.",
     notFound: "La sesión no existe.",
@@ -47,13 +48,25 @@ export type ErrorCode = keyof typeof es.errors;
 export type ReasonKey = keyof typeof es.reasons;
 export type StopKey = keyof typeof es.stop;
 
-const fill = (text: string, params: Record<string, string | number>): string => Object.entries(params).reduce((result, [key, value]) => result.replaceAll(`{${key}}`, String(value)), text);
+const fill = (text: string, params: Record<string, string | number>): string =>
+  Object.entries(params).reduce(
+    (result, [key, value]) => result.replaceAll(`{${key}}`, String(value)),
+    text,
+  );
 
-export function message(code: ErrorCode, params: Record<string, string | number> = {}, locale: Locale = DEFAULT_LOCALE): string {
+export function message(
+  code: ErrorCode,
+  params: Record<string, string | number> = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   void locale;
   return fill(es.errors[code], params);
 }
-export function reason(key: ReasonKey, params: Record<string, string | number> = {}, locale: Locale = DEFAULT_LOCALE): string {
+export function reason(
+  key: ReasonKey,
+  params: Record<string, string | number> = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   void locale;
   return fill(es.reasons[key], params);
 }

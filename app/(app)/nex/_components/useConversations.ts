@@ -7,7 +7,13 @@ import { apiFetch } from "@/lib/api/client";
 import { useSession } from "@/components/session/SessionProvider";
 import { LEGACY_DRAFT_TITLES } from "@/lib/first-work";
 
-export type Conversation = { id: string; title: string; messages: Message[]; updatedAt: number; loaded: boolean };
+export type Conversation = {
+  id: string;
+  title: string;
+  messages: Message[];
+  updatedAt: number;
+  loaded: boolean;
+};
 
 const STORAGE_KEY = "kynova.nex.conversations";
 const MAX_CONVERSATIONS = 30;
@@ -15,13 +21,19 @@ const MAX_CONVERSATIONS = 30;
 function isConversation(value: unknown): value is Omit<Conversation, "loaded"> {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Partial<Conversation>;
-  return typeof candidate.id === "string" && typeof candidate.title === "string" && Array.isArray(candidate.messages);
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.title === "string" &&
+    Array.isArray(candidate.messages)
+  );
 }
 
 function readLocal(): Conversation[] {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isConversation).map((conversation) => ({ ...conversation, loaded: true })) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(isConversation).map((conversation) => ({ ...conversation, loaded: true }))
+      : [];
   } catch {
     return [];
   }
@@ -29,15 +41,24 @@ function readLocal(): Conversation[] {
 
 function writeLocal(conversations: Conversation[]) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(conversations.slice(0, MAX_CONVERSATIONS)),
+    );
   } catch {
     // Storage unavailable: history lives only for this visit.
   }
 }
 
-const newLocalId = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
+const newLocalId = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : String(Date.now());
 
-const toMessage = (dto: MessageDto): Message => ({ role: dto.senderKind === "user" ? "user" : "nex", text: dto.body ?? "" });
+const toMessage = (dto: MessageDto): Message => ({
+  role: dto.senderKind === "user" ? "user" : "nex",
+  text: dto.body ?? "",
+});
 
 // NEX conversation history. With a signed-in company it lives in the database, private to the user, and survives
 // any refresh or device; without one (demonstration) it stays in this browser as before.
@@ -58,10 +79,18 @@ export function useConversations() {
       setConversations(readLocal());
       return;
     }
-    void apiFetch<{ conversations: ConversationDto[] }>(`/api/v1/conversations?tenantId=${tenantId}&kind=assistant`).then((result) => {
+    void apiFetch<{ conversations: ConversationDto[] }>(
+      `/api/v1/conversations?tenantId=${tenantId}&kind=assistant`,
+    ).then((result) => {
       if (!result.ok) return setSyncError(true);
       result.data.conversations.forEach((dto) => remoteIds.current.add(dto.id));
-      const remote = result.data.conversations.map((dto) => ({ id: dto.id, title: dto.title ?? "", messages: [], updatedAt: new Date(dto.lastMessageAt).getTime(), loaded: false }));
+      const remote = result.data.conversations.map((dto) => ({
+        id: dto.id,
+        title: dto.title ?? "",
+        messages: [],
+        updatedAt: new Date(dto.lastMessageAt).getTime(),
+        loaded: false,
+      }));
       setConversations((current) => {
         // A user may start chatting before this first history request finishes. Keep those local
         // turns visible; the server list only contains conversations that already existed remotely.
@@ -72,9 +101,21 @@ export function useConversations() {
       result.data.conversations
         .filter((dto) => LEGACY_DRAFT_TITLES.includes(dto.title ?? ""))
         .forEach((dto) => {
-          void apiFetch<{ messages: MessageDto[] }>(`/api/v1/conversations/${dto.id}/messages`).then((messages) => {
+          void apiFetch<{ messages: MessageDto[] }>(
+            `/api/v1/conversations/${dto.id}/messages`,
+          ).then((messages) => {
             if (!messages.ok) return;
-            setConversations((current) => current.map((conversation) => (conversation.id === dto.id && !conversation.loaded ? { ...conversation, messages: messages.data.messages.map(toMessage), loaded: true } : conversation)));
+            setConversations((current) =>
+              current.map((conversation) =>
+                conversation.id === dto.id && !conversation.loaded
+                  ? {
+                      ...conversation,
+                      messages: messages.data.messages.map(toMessage),
+                      loaded: true,
+                    }
+                  : conversation,
+              ),
+            );
           });
         });
     });
@@ -85,15 +126,26 @@ export function useConversations() {
     if (!tenantId || !activeId) return;
     const target = conversations.find((conversation) => conversation.id === activeId);
     if (!target || target.loaded) return;
-    void apiFetch<{ messages: MessageDto[] }>(`/api/v1/conversations/${activeId}/messages`).then((result) => {
-      if (!result.ok) return setSyncError(true);
-      setConversations((current) => current.map((conversation) => (conversation.id === activeId ? { ...conversation, messages: result.data.messages.map(toMessage), loaded: true } : conversation)));
-    });
+    void apiFetch<{ messages: MessageDto[] }>(`/api/v1/conversations/${activeId}/messages`).then(
+      (result) => {
+        if (!result.ok) return setSyncError(true);
+        setConversations((current) =>
+          current.map((conversation) =>
+            conversation.id === activeId
+              ? { ...conversation, messages: result.data.messages.map(toMessage), loaded: true }
+              : conversation,
+          ),
+        );
+      },
+    );
   }, [tenantId, activeId, conversations]);
 
   const enqueue = useCallback((localId: string, task: () => Promise<void>) => {
     const previous = chains.current.get(localId) ?? Promise.resolve();
-    chains.current.set(localId, previous.then(task).catch(() => setSyncError(true)));
+    chains.current.set(
+      localId,
+      previous.then(task).catch(() => setSyncError(true)),
+    );
   }, []);
 
   const appendMessage = useCallback(
@@ -103,21 +155,32 @@ export function useConversations() {
         const updated: Conversation = existing
           ? { ...existing, messages: [...existing.messages, message], updatedAt: Date.now() }
           : { id: conversationId, title, messages: [message], updatedAt: Date.now(), loaded: true };
-        const next = [updated, ...current.filter((conversation) => conversation.id !== conversationId)];
+        const next = [
+          updated,
+          ...current.filter((conversation) => conversation.id !== conversationId),
+        ];
         if (!tenantId) writeLocal(next);
         return next;
       });
       if (!tenantId) return;
       enqueue(conversationId, async () => {
-        let serverId = serverIds.current.get(conversationId) ?? (remoteIds.current.has(conversationId) ? conversationId : undefined);
+        let serverId =
+          serverIds.current.get(conversationId) ??
+          (remoteIds.current.has(conversationId) ? conversationId : undefined);
         if (!serverId) {
-          const created = await apiFetch<{ id: string }>("/api/v1/conversations", { body: { tenantId, title } });
+          const created = await apiFetch<{ id: string }>("/api/v1/conversations", {
+            body: { tenantId, title },
+          });
           if (!created.ok) throw new Error("create_failed");
           serverId = created.data.id;
           serverIds.current.set(conversationId, serverId);
         }
         const stored = await apiFetch(`/api/v1/conversations/${serverId}/messages`, {
-          body: { direction: message.role === "user" ? "in" : "out", senderKind: message.role === "user" ? "user" : "nex", body: message.text },
+          body: {
+            direction: message.role === "user" ? "in" : "out",
+            senderKind: message.role === "user" ? "user" : "nex",
+            body: message.text,
+          },
         });
         if (!stored.ok) throw new Error("append_failed");
       });
@@ -135,7 +198,9 @@ export function useConversations() {
       setActiveId((current) => (current === conversationId ? null : current));
       if (!tenantId) return;
       enqueue(conversationId, async () => {
-        const serverId = serverIds.current.get(conversationId) ?? (remoteIds.current.has(conversationId) ? conversationId : undefined);
+        const serverId =
+          serverIds.current.get(conversationId) ??
+          (remoteIds.current.has(conversationId) ? conversationId : undefined);
         if (serverId) await apiFetch(`/api/v1/conversations/${serverId}`, { method: "DELETE" });
       });
     },
@@ -144,5 +209,14 @@ export function useConversations() {
 
   const active = conversations.find((conversation) => conversation.id === activeId) ?? null;
 
-  return { conversations, active, activeId, setActiveId, appendMessage, remove, newId: newLocalId, syncError };
+  return {
+    conversations,
+    active,
+    activeId,
+    setActiveId,
+    appendMessage,
+    remove,
+    newId: newLocalId,
+    syncError,
+  };
 }

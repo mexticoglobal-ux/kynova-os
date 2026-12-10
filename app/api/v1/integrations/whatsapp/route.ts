@@ -22,18 +22,29 @@ export const POST = api(async ({ db, userId, request }) => {
   const phoneNumberId = asText(body, "phoneNumberId")?.trim() ?? "";
   const apiVersion = asText(body, "apiVersion")?.trim() ?? "";
   const accessToken = asText(body, "accessToken")?.trim() ?? "";
-  if (!isUuid(tenantId) || !displayName || !phoneNumberId || !apiVersion || !accessToken) return fail("invalid_request", 400);
+  if (!isUuid(tenantId) || !displayName || !phoneNumberId || !apiVersion || !accessToken)
+    return fail("invalid_request", 400);
 
   const session = await db.bootstrap();
   const membership = session.memberships.find((item) => item.tenantId === tenantId);
-  if (!membership || (membership.role !== "owner" && membership.role !== "admin")) return fail("forbidden", 403);
+  if (!membership || (membership.role !== "owner" && membership.role !== "admin"))
+    return fail("forbidden", 403);
 
-  const result = await provisionWhatsappAccount(process.env, { tenantId, userId, displayName, phoneNumberId, apiVersion, accessToken });
+  const result = await provisionWhatsappAccount(process.env, {
+    tenantId,
+    userId,
+    displayName,
+    phoneNumberId,
+    apiVersion,
+    accessToken,
+  });
   if (!result.ok) return fail(result.reason, FAILURE_STATUS[result.reason] ?? 503);
   let senderEnabled = process.env.NEX_WHATSAPP_SENDER_ENABLED === "true";
   try {
     const context = await getCloudflareContext({ async: true });
-    senderEnabled = (context.env as { NEX_WHATSAPP_SENDER_ENABLED?: string }).NEX_WHATSAPP_SENDER_ENABLED === "true";
+    senderEnabled =
+      (context.env as { NEX_WHATSAPP_SENDER_ENABLED?: string }).NEX_WHATSAPP_SENDER_ENABLED ===
+      "true";
   } catch {
     // Local Node preview has no Workers bindings; its process environment is the fallback.
   }

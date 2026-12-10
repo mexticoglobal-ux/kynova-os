@@ -5,11 +5,17 @@ import { AutomationsCenter } from "./AutomationsCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const loadSample = () => fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
-const actAs = (id: string) => fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: id } });
+const loadSample = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
+const actAs = (id: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+    target: { value: id },
+  });
 const card = (name: string) => screen.getByLabelText(`Automatización ${name}`);
-const press = (scope: ReturnType<typeof within>, name: string) => fireEvent.click(scope.getByRole("button", { name }));
-const fill = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const press = (scope: ReturnType<typeof within>, name: string) =>
+  fireEvent.click(scope.getByRole("button", { name }));
+const fill = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
 
 describe("AutomationsCenter", () => {
   it("starts empty, says nothing is sent, and loads the sample once", () => {
@@ -18,7 +24,10 @@ describe("AutomationsCenter", () => {
     expect(screen.getByText(/Todavía no hay automatizaciones/)).toBeTruthy();
     loadSample();
     expect(card("Prospecto caliente")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Cargar datos de ejemplo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Cargar datos de ejemplo" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 
   it("shows each automation's status, mode and what it does", () => {
@@ -27,7 +36,11 @@ describe("AutomationsCenter", () => {
     const hot = within(card("Prospecto caliente"));
     expect(hot.getByText("Activa")).toBeTruthy();
     expect(hot.getByText("En vivo")).toBeTruthy();
-    expect(hot.getByText(/Nuevo prospecto → Crear tarea · Notificación interna · Preparar correo \(sin enviarlo\)/)).toBeTruthy();
+    expect(
+      hot.getByText(
+        /Nuevo prospecto → Crear tarea · Notificación interna · Preparar correo \(sin enviarlo\)/,
+      ),
+    ).toBeTruthy();
     expect(within(card("Revisión manual")).getByText("Modo de prueba")).toBeTruthy();
     expect(within(card("Cobro recibido")).getByText("Pausada")).toBeTruthy();
     expect(within(card("Preparar la reunión")).getByText("Configuración pendiente")).toBeTruthy();
@@ -38,7 +51,9 @@ describe("AutomationsCenter", () => {
     render(<AutomationsCenter />);
     loadSample();
     const hot = within(card("Prospecto caliente"));
-    expect((hot.getByRole("button", { name: "Eliminar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((hot.getByRole("button", { name: "Eliminar" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     press(hot, "Pausar");
     expect(within(card("Prospecto caliente")).getByText("Pausada")).toBeTruthy();
     press(within(card("Prospecto caliente")), "Reanudar");
@@ -53,14 +68,18 @@ describe("AutomationsCenter", () => {
   it("creates an automation from the form, validating as it goes, and it starts as a draft in test mode", () => {
     render(<AutomationsCenter />);
     tab("Crear y editar");
-    const create = screen.getByRole("button", { name: "Crear automatización" }) as HTMLButtonElement;
+    const create = screen.getByRole("button", {
+      name: "Crear automatización",
+    }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     expect(screen.getByLabelText("Pendientes del formulario").textContent).toContain("nombre");
     fill("Nombre", "Bienvenida");
     fill("titulo de la acción 1", "Llamar a {{nombre}}");
     expect(screen.queryByLabelText("Pendientes del formulario")).toBeNull();
     fill("titulo de la acción 1", "Llamar a {{correo}}");
-    expect(screen.getByLabelText("Pendientes del formulario").textContent).toContain("solo van en borradores");
+    expect(screen.getByLabelText("Pendientes del formulario").textContent).toContain(
+      "solo van en borradores",
+    );
     fill("titulo de la acción 1", "Llamar a {{nombre}}");
     fireEvent.click(create);
     tab("Automatizaciones");
@@ -91,7 +110,11 @@ describe("AutomationsCenter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simular evento" }));
     fireEvent.click(screen.getByRole("button", { name: "Simular evento" }));
     tab("Resultados");
-    expect(screen.getAllByLabelText(/^Ejecución /).filter((item) => item.textContent?.includes("Bienvenida al cliente nuevo"))).toHaveLength(2); // the sample's run and this one, not three
+    expect(
+      screen
+        .getAllByLabelText(/^Ejecución /)
+        .filter((item) => item.textContent?.includes("Bienvenida al cliente nuevo")),
+    ).toHaveLength(2); // the sample's run and this one, not three
     expect(screen.getAllByText(/Hola Café Aurora/).length).toBeGreaterThan(0);
   });
 
@@ -140,12 +163,16 @@ describe("AutomationsCenter", () => {
   it("stops all of a company's automations at once and resumes them", () => {
     render(<AutomationsCenter />);
     loadSample();
-    fireEvent.click(screen.getByRole("button", { name: "Detener todas las automatizaciones de mi empresa" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Detener todas las automatizaciones de mi empresa" }),
+    );
     expect(screen.getByText("Las automatizaciones de su empresa están detenidas.")).toBeTruthy();
     tab("Simular eventos");
     fireEvent.click(screen.getByRole("button", { name: "Simular evento" }));
     expect(screen.getByRole("alert").textContent).toContain("detenidas");
-    fireEvent.click(screen.getByRole("button", { name: "Reanudar las automatizaciones de mi empresa" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reanudar las automatizaciones de mi empresa" }),
+    );
     expect(screen.queryByText("Las automatizaciones de su empresa están detenidas.")).toBeNull();
   });
 
@@ -153,7 +180,9 @@ describe("AutomationsCenter", () => {
     render(<AutomationsCenter />);
     loadSample();
     press(within(card("Revisión manual")), "Pasar a en vivo");
-    fireEvent.change(screen.getByLabelText("tema de Revisión manual"), { target: { value: "caja" } });
+    fireEvent.change(screen.getByLabelText("tema de Revisión manual"), {
+      target: { value: "caja" },
+    });
     press(within(card("Revisión manual")), "Ejecutar ahora");
     tab("Resultados");
     expect(screen.getAllByText("Revisar caja").length).toBeGreaterThan(0);
@@ -178,17 +207,26 @@ describe("AutomationsCenter and KOE", () => {
     loadSample();
     const pending = within(card("Preparar la reunión"));
     expect(pending.getByText(/Sin Worker asignado/)).toBeTruthy();
-    expect((pending.getByRole("button", { name: "Activar" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((pending.getByRole("button", { name: "Probar con datos de ejemplo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((pending.getByRole("button", { name: "Activar" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(
+      (pending.getByRole("button", { name: "Probar con datos de ejemplo" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
     press(pending, "Editar");
-    expect(screen.getByText(/Sin Worker la automatización queda en «Configuración pendiente»/)).toBeTruthy();
+    expect(
+      screen.getByText(/Sin Worker la automatización queda en «Configuración pendiente»/),
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Worker"), { target: { value: "automator" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
     tab("Automatizaciones");
     const assigned = within(card("Preparar la reunión"));
     expect(assigned.getByText("Borrador")).toBeTruthy();
     expect(assigned.getByText("Prioridad Normal")).toBeTruthy();
-    expect((assigned.getByRole("button", { name: "Activar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((assigned.getByRole("button", { name: "Activar" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 
   it("warns in the builder when the chosen Worker lacks a tool the automation needs", () => {
@@ -196,7 +234,9 @@ describe("AutomationsCenter and KOE", () => {
     tab("Crear y editar");
     expect(screen.getByText(/Necesita las herramientas: task\.create/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Worker"), { target: { value: "reporter" } });
-    expect(screen.getByLabelText("Pendientes del formulario").textContent).toContain("no tiene la herramienta «task.create»");
+    expect(screen.getByLabelText("Pendientes del formulario").textContent).toContain(
+      "no tiene la herramienta «task.create»",
+    );
     fireEvent.change(screen.getByLabelText("Worker"), { target: { value: "" } });
     expect(screen.getByText(/Sin Worker la automatización queda en/)).toBeTruthy();
   });
@@ -205,9 +245,15 @@ describe("AutomationsCenter and KOE", () => {
     render(<AutomationsCenter />);
     loadSample();
     tab("Resultados");
-    const run = within(screen.getAllByLabelText(/^Ejecución /).find((item) => item.textContent?.includes("Bienvenida al cliente nuevo")) as HTMLElement);
+    const run = within(
+      screen
+        .getAllByLabelText(/^Ejecución /)
+        .find((item) => item.textContent?.includes("Bienvenida al cliente nuevo")) as HTMLElement,
+    );
     expect(run.getByText("Worker: Automatizador")).toBeTruthy();
     expect(run.getByText("Costo est. US$ 0.0005")).toBeTruthy();
-    expect(run.getByText(/Modelo elegido por KOE: Rápido A \(proveedor-a\); no se llamó/)).toBeTruthy();
+    expect(
+      run.getByText(/Modelo elegido por KOE: Rápido A \(proveedor-a\); no se llamó/),
+    ).toBeTruthy();
   });
 });

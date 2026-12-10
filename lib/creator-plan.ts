@@ -25,8 +25,10 @@ import {
 
 export type Suggestion = { niche: Niche; reasons: string[] };
 
-const matches = (profile: ClientProfile, niche: Niche) => niche.interests.some((item) => profile.interests.includes(item));
-const fits = (profile: ClientProfile, niche: Niche) => profile.hoursPerWeek === null || niche.hoursPerVideo <= profile.hoursPerWeek;
+const matches = (profile: ClientProfile, niche: Niche) =>
+  niche.interests.some((item) => profile.interests.includes(item));
+const fits = (profile: ClientProfile, niche: Niche) =>
+  profile.hoursPerWeek === null || niche.hoursPerVideo <= profile.hoursPerWeek;
 
 /** Order: your topics, then what fits your hours, then non-sensitive topics, then the lighter format. The voice never counts. */
 export function suggestNiches(profile: ClientProfile, niches: readonly Niche[]): Suggestion[] {
@@ -42,7 +44,12 @@ export function suggestNiches(profile: ClientProfile, niches: readonly Niche[]):
     .map((niche) => {
       const reasons: string[] = [];
       if (matches(profile, niche)) reasons.push("Coincide con tus temas");
-      if (profile.hoursPerWeek !== null) reasons.push(fits(profile, niche) ? `Cabe en tus ${profile.hoursPerWeek} h semanales` : `Supera tus ${profile.hoursPerWeek} h semanales`);
+      if (profile.hoursPerWeek !== null)
+        reasons.push(
+          fits(profile, niche)
+            ? `Cabe en tus ${profile.hoursPerWeek} h semanales`
+            : `Supera tus ${profile.hoursPerWeek} h semanales`,
+        );
       reasons.push(`Esfuerzo supuesto: ≈${niche.hoursPerVideo} h por video`);
       reasons.push(niche.sensitive ? "Tema sensible" : "Sin tema sensible");
       return { niche, reasons };
@@ -54,7 +61,12 @@ export function suggestNiches(profile: ClientProfile, niches: readonly Niche[]):
 // ---------------------------------------------------------------------------------------------------------
 
 export function emptyPlan(): CreatorPlanState {
-  return { version: 3, profile: { interests: [], voice: "synthetic", hoursPerWeek: null, priority: null }, choice: null, package: null };
+  return {
+    version: 3,
+    profile: { interests: [], voice: "synthetic", hoursPerWeek: null, priority: null },
+    choice: null,
+    package: null,
+  };
 }
 
 export function choiceFrom(niche: Niche): NicheChoice {
@@ -62,7 +74,15 @@ export function choiceFrom(niche: Niche): NicheChoice {
   return { nicheId: id, name, angle, audience, pillars: [...pillars], format, hoursPerVideo };
 }
 
-export const OWN_CHOICE: NicheChoice = { nicheId: null, name: "", angle: "", audience: "", pillars: ["", "", ""], format: "narratedStock", hoursPerVideo: 4 };
+export const OWN_CHOICE: NicheChoice = {
+  nicheId: null,
+  name: "",
+  angle: "",
+  audience: "",
+  pillars: ["", "", ""],
+  format: "narratedStock",
+  hoursPerVideo: 4,
+};
 
 /** Only the name is needed: whatever is left empty gets a neutral default, so nothing has to be written by hand. */
 export function completeChoice(choice: NicheChoice): NicheChoice {
@@ -72,7 +92,11 @@ export function completeChoice(choice: NicheChoice): NicheChoice {
     name,
     angle: choice.angle.trim() || "Explicaciones claras con ejemplos",
     audience: choice.audience.trim() || `Personas interesadas en ${name.toLowerCase()}`,
-    pillars: [choice.pillars[0].trim() || "Lo básico", choice.pillars[1].trim() || "Errores frecuentes", choice.pillars[2].trim() || "Casos paso a paso"],
+    pillars: [
+      choice.pillars[0].trim() || "Lo básico",
+      choice.pillars[1].trim() || "Errores frecuentes",
+      choice.pillars[2].trim() || "Casos paso a paso",
+    ],
   };
 }
 
@@ -87,9 +111,21 @@ export function videosPerWeekFor(profile: ClientProfile, choice: NicheChoice): n
 // ---------------------------------------------------------------------------------------------------------
 
 export const NARRATION = {
-  synthetic: { format: "con voz sintética", script: "NARRACIÓN: voz sintética (pendiente de NEX)", step: "NEX: voz sintética (pendiente)" },
-  none: { format: "con texto en pantalla, sin voz", script: "NARRACIÓN: texto en pantalla, sin voz (pendiente de NEX)", step: "NEX: textos en pantalla (pendiente)" },
-  own: { format: "con tu voz (opcional)", script: "NARRACIÓN: tu voz, opcional; puede cambiarse a voz sintética", step: "Narración con tu voz (opcional; puedes cambiar a voz sintética y nada se bloquea)" },
+  synthetic: {
+    format: "con voz sintética",
+    script: "NARRACIÓN: voz sintética (pendiente de NEX)",
+    step: "NEX: voz sintética (pendiente)",
+  },
+  none: {
+    format: "con texto en pantalla, sin voz",
+    script: "NARRACIÓN: texto en pantalla, sin voz (pendiente de NEX)",
+    step: "NEX: textos en pantalla (pendiente)",
+  },
+  own: {
+    format: "con tu voz (opcional)",
+    script: "NARRACIÓN: tu voz, opcional; puede cambiarse a voz sintética",
+    step: "Narración con tu voz (opcional; puedes cambiar a voz sintética y nada se bloquea)",
+  },
 } as const;
 
 export const FORMAT_NAME = {
@@ -106,9 +142,17 @@ const TITLE_PATTERNS = [
   (pillar: string) => `${pillar}: lo que conviene saber antes`,
 ] as const;
 
-function draftVideo(choice: NicheChoice, profile: ClientProfile, index: number, plannedDate: string): PlanVideo {
+function draftVideo(
+  choice: NicheChoice,
+  profile: ClientProfile,
+  index: number,
+  plannedDate: string,
+): PlanVideo {
   const pillar = choice.pillars[index % 3];
-  const title = TITLE_PATTERNS[Math.floor(index / 3) % TITLE_PATTERNS.length](pillar).slice(0, PLAN_LIMITS.line);
+  const title = TITLE_PATTERNS[Math.floor(index / 3) % TITLE_PATTERNS.length](pillar).slice(
+    0,
+    PLAN_LIMITS.line,
+  );
   return {
     id: `plan-video-${index + 1}`,
     pillar,
@@ -123,19 +167,36 @@ function draftVideo(choice: NicheChoice, profile: ClientProfile, index: number, 
       "CIERRE\n¿Qué caso quieres ver resuelto? Déjalo en los comentarios.",
     ].join("\n\n"),
     thumbnail: `Texto grande (máx. 4 palabras): «${pillar}». Imagen que muestre el antes y el después. Alto contraste, sin rostros.`,
-    production: ["1. NEX: investigación y fuentes", "2. NEX: revisión factual", `3. ${NARRATION[profile.voice].step}`, `4. NEX: video (${FORMAT_NAME[choice.format].toLowerCase()})`, "5. NEX: miniatura, edición y subtítulos"].join("\n"),
+    production: [
+      "1. NEX: investigación y fuentes",
+      "2. NEX: revisión factual",
+      `3. ${NARRATION[profile.voice].step}`,
+      `4. NEX: video (${FORMAT_NAME[choice.format].toLowerCase()})`,
+      "5. NEX: miniatura, edición y subtítulos",
+    ].join("\n"),
     personalNote: "",
     approved: [],
   };
 }
 
 /** Four weeks of videos starting next Monday, spread inside each week. */
-export function buildPackage(choice: NicheChoice, profile: ClientProfile, today: string): ChannelPackage {
+export function buildPackage(
+  choice: NicheChoice,
+  profile: ClientProfile,
+  today: string,
+): ChannelPackage {
   const videosPerWeek = videosPerWeekFor(profile, choice);
   const firstMonday = addDays(weekStart(today), 7);
   const days = videosPerWeek === 1 ? [2] : videosPerWeek === 2 ? [1, 4] : [0, 2, 4];
-  const videos = Array.from({ length: Math.min(PLAN_LIMITS.videos, videosPerWeek * 4) }, (_, index) =>
-    draftVideo(choice, profile, index, addDays(firstMonday, Math.floor(index / videosPerWeek) * 7 + days[index % videosPerWeek])),
+  const videos = Array.from(
+    { length: Math.min(PLAN_LIMITS.videos, videosPerWeek * 4) },
+    (_, index) =>
+      draftVideo(
+        choice,
+        profile,
+        index,
+        addDays(firstMonday, Math.floor(index / videosPerWeek) * 7 + days[index % videosPerWeek]),
+      ),
   );
   const strategy = [
     `Canal: ${choice.name}`,
@@ -145,34 +206,77 @@ export function buildPackage(choice: NicheChoice, profile: ClientProfile, today:
     `Formato: ${FORMAT_NAME[choice.format].toLowerCase()} ${NARRATION[profile.voice].format}.`,
     `Cadencia: ${videosPerWeek} video(s) por semana (${profile.hoursPerWeek === null ? "sugerida por una regla de demostración; no indicaste horas" : `según tus ${profile.hoursPerWeek} h semanales y un esfuerzo supuesto`}).`,
     "Gasto: ninguno; cualquier gasto se aprobará antes.",
-    profile.priority === "monetize" ? "Monetización: la priorizaste; las vías posibles están en Ejecución, sin cifras ni garantías." : "Monetización: opcional; no condiciona este plan.",
+    profile.priority === "monetize"
+      ? "Monetización: la priorizaste; las vías posibles están en Ejecución, sin cifras ni garantías."
+      : "Monetización: opcional; no condiciona este plan.",
   ].join("\n");
-  return { createdAt: today, strategy, strategyApproved: false, calendarApproved: false, videosPerWeek, voice: profile.voice, videos, requestedAt: null };
+  return {
+    createdAt: today,
+    strategy,
+    strategyApproved: false,
+    calendarApproved: false,
+    videosPerWeek,
+    voice: profile.voice,
+    videos,
+    requestedAt: null,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // Editing, approval and execution request. Changing something that was approved takes the approval back.
 // ---------------------------------------------------------------------------------------------------------
 
-const mapVideo = (pack: ChannelPackage, id: string, change: (video: PlanVideo) => PlanVideo): ChannelPackage => ({
+const mapVideo = (
+  pack: ChannelPackage,
+  id: string,
+  change: (video: PlanVideo) => PlanVideo,
+): ChannelPackage => ({
   ...pack,
   videos: pack.videos.map((video) => (video.id === id ? change(video) : video)),
 });
 
-export const setStrategy = (pack: ChannelPackage, strategy: string): ChannelPackage => ({ ...pack, strategy: strategy.slice(0, PLAN_LIMITS.text), strategyApproved: false });
+export const setStrategy = (pack: ChannelPackage, strategy: string): ChannelPackage => ({
+  ...pack,
+  strategy: strategy.slice(0, PLAN_LIMITS.text),
+  strategyApproved: false,
+});
 
-export const editPart = (pack: ChannelPackage, id: string, part: VideoPart, text: string): ChannelPackage =>
-  mapVideo(pack, id, (video) => ({ ...video, [part]: text.slice(0, PLAN_LIMITS.text), approved: video.approved.filter((item) => item !== part) }));
+export const editPart = (
+  pack: ChannelPackage,
+  id: string,
+  part: VideoPart,
+  text: string,
+): ChannelPackage =>
+  mapVideo(pack, id, (video) => ({
+    ...video,
+    [part]: text.slice(0, PLAN_LIMITS.text),
+    approved: video.approved.filter((item) => item !== part),
+  }));
 
 export function setPlannedDate(pack: ChannelPackage, id: string, date: string): ChannelPackage {
   if (!isIsoDate(date)) return pack;
-  return { ...mapVideo(pack, id, (video) => ({ ...video, plannedDate: date })), calendarApproved: false };
+  return {
+    ...mapVideo(pack, id, (video) => ({ ...video, plannedDate: date })),
+    calendarApproved: false,
+  };
 }
 
-export const setPersonalNote = (pack: ChannelPackage, id: string, personalNote: string): ChannelPackage =>
-  mapVideo(pack, id, (video) => ({ ...video, personalNote: personalNote.slice(0, PLAN_LIMITS.text) }));
+export const setPersonalNote = (
+  pack: ChannelPackage,
+  id: string,
+  personalNote: string,
+): ChannelPackage =>
+  mapVideo(pack, id, (video) => ({
+    ...video,
+    personalNote: personalNote.slice(0, PLAN_LIMITS.text),
+  }));
 
-export const setApproval = (pack: ChannelPackage, id: string, part: VideoPart, approved: boolean): ChannelPackage =>
+export const setApproval = (
+  pack: ChannelPackage,
+  id: string,
+  part: VideoPart,
+  approved: boolean,
+): ChannelPackage =>
   mapVideo(pack, id, (video) => {
     const others = video.approved.filter((item) => item !== part);
     return { ...video, approved: approved ? [...others, part] : others };
@@ -186,13 +290,20 @@ export const approveAll = (pack: ChannelPackage): ChannelPackage => ({
 });
 
 /** The single action of the client: approve everything and record that they asked to execute it. Nothing runs. */
-export const approveAndRequest = (pack: ChannelPackage, today: string): ChannelPackage => ({ ...approveAll(pack), requestedAt: today });
+export const approveAndRequest = (pack: ChannelPackage, today: string): ChannelPackage => ({
+  ...approveAll(pack),
+  requestedAt: today,
+});
 
-export const isVideoApproved = (video: PlanVideo): boolean => VIDEO_PARTS.every((part) => video.approved.includes(part));
+export const isVideoApproved = (video: PlanVideo): boolean =>
+  VIDEO_PARTS.every((part) => video.approved.includes(part));
 
 export function approvalProgress(pack: ChannelPackage): { done: number; total: number } {
   const total = 2 + pack.videos.length * VIDEO_PARTS.length;
-  const done = Number(pack.strategyApproved) + Number(pack.calendarApproved) + pack.videos.reduce((sum, video) => sum + video.approved.length, 0);
+  const done =
+    Number(pack.strategyApproved) +
+    Number(pack.calendarApproved) +
+    pack.videos.reduce((sum, video) => sum + video.approved.length, 0);
   return { done, total };
 }
 
@@ -216,9 +327,12 @@ export const MONETIZATION_CRITERIA = {
 // Reading what the browser saved: anything that does not match the shape is rejected as a whole.
 // ---------------------------------------------------------------------------------------------------------
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-const isText = (value: unknown, max: number = PLAN_LIMITS.text): value is string => typeof value === "string" && value.length <= max;
-const oneOf = <T>(list: readonly T[], value: unknown): value is T => (list as readonly unknown[]).includes(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isText = (value: unknown, max: number = PLAN_LIMITS.text): value is string =>
+  typeof value === "string" && value.length <= max;
+const oneOf = <T>(list: readonly T[], value: unknown): value is T =>
+  (list as readonly unknown[]).includes(value);
 
 const isProfile = (value: unknown) =>
   isRecord(value) &&
@@ -241,7 +355,9 @@ const isChoice = (value: unknown) =>
 
 const isVideo = (value: unknown) =>
   isRecord(value) &&
-  [value.id, value.pillar, value.personalNote, ...VIDEO_PARTS.map((part) => value[part])].every((item) => isText(item)) &&
+  [value.id, value.pillar, value.personalNote, ...VIDEO_PARTS.map((part) => value[part])].every(
+    (item) => isText(item),
+  ) &&
   isIsoDate(value.plannedDate) &&
   Array.isArray(value.approved) &&
   value.approved.every((part) => oneOf(VIDEO_PARTS, part));

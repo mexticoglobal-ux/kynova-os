@@ -6,7 +6,10 @@ import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { AppShell } from "./AppShell";
 
 const mocks = vi.hoisted(() => ({ path: "/dashboard", push: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => mocks.path, useRouter: () => ({ push: mocks.push }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => mocks.path,
+  useRouter: () => ({ push: mocks.push }),
+}));
 
 const shell = () => (
   <Providers>
@@ -15,7 +18,12 @@ const shell = () => (
     </AppShell>
   </Providers>
 );
-const stored = () => JSON.parse(window.localStorage.getItem(NAV_MEMORY_KEY) ?? "{}") as { favorites?: string[]; recents?: string[]; collapsed?: boolean };
+const stored = () =>
+  JSON.parse(window.localStorage.getItem(NAV_MEMORY_KEY) ?? "{}") as {
+    favorites?: string[];
+    recents?: string[];
+    collapsed?: boolean;
+  };
 
 beforeEach(() => {
   mocks.path = "/dashboard";
@@ -67,12 +75,17 @@ describe("AppShell", () => {
     render(shell());
     expect(screen.queryByRole("region", { name: "Favoritos" })).toBeNull();
     const aside = within(screen.getByRole("complementary"));
-    const star = aside.getAllByRole("button", { name: /^Añadir .* a favoritos$/ })[1] as HTMLElement; // the second module
+    const star = aside.getAllByRole("button", {
+      name: /^Añadir .* a favoritos$/,
+    })[1] as HTMLElement; // the second module
     const name = /^Añadir (.*) a favoritos$/.exec(star.getAttribute("aria-label") ?? "")?.[1] ?? "";
     fireEvent.click(star);
     const favorites = within(await screen.findByRole("region", { name: "Favoritos" }));
     expect(favorites.getByRole("link", { name })).toBeInTheDocument();
-    expect(aside.getByRole("button", { name: `Quitar ${name} de favoritos` })).toHaveAttribute("aria-pressed", "true");
+    expect(aside.getByRole("button", { name: `Quitar ${name} de favoritos` })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await waitFor(() => expect(stored().favorites).toHaveLength(1));
     fireEvent.click(aside.getByRole("button", { name: `Quitar ${name} de favoritos` }));
     await waitFor(() => expect(screen.queryByRole("region", { name: "Favoritos" })).toBeNull());
@@ -80,11 +93,18 @@ describe("AppShell", () => {
   });
 
   it("remembers the screens opened, and shows them as recent", async () => {
-    window.localStorage.setItem(NAV_MEMORY_KEY, JSON.stringify({ favorites: [], recents: ["/sales", "/nex"], collapsed: false }));
+    window.localStorage.setItem(
+      NAV_MEMORY_KEY,
+      JSON.stringify({ favorites: [], recents: ["/sales", "/nex"], collapsed: false }),
+    );
     mocks.path = "/platform/billing";
     render(shell());
     const recents = within(await screen.findByRole("region", { name: "Recientes" }));
-    expect(recents.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/platform/billing", "/sales", "/nex"]);
+    expect(recents.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/platform/billing",
+      "/sales",
+      "/nex",
+    ]);
     expect(recents.getByRole("link", { name: "Facturación y suscripciones" })).toBeInTheDocument(); // a platform screen has its own name
     await waitFor(() => expect(stored().recents?.[0]).toBe("/platform/billing"));
   });
@@ -117,7 +137,10 @@ describe("AppShell", () => {
     expect(within(dialog).getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(input, { key: "ArrowUp" });
     fireEvent.keyDown(input, { key: "ArrowUp" });
-    expect(within(dialog).getAllByRole("option")[count - 1]).toHaveAttribute("aria-selected", "true"); // wraps
+    expect(within(dialog).getAllByRole("option")[count - 1]).toHaveAttribute(
+      "aria-selected",
+      "true",
+    ); // wraps
     fireEvent.change(input, { target: { value: "zzzz" } });
     expect(within(dialog).getByText("No hay resultados.")).toBeInTheDocument();
     fireEvent.keyDown(input, { key: "Escape" });

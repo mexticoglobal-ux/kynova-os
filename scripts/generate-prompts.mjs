@@ -17,7 +17,12 @@ function promptFiles(dir, base) {
     const path = `${dir}/${entry.name}`;
     if (entry.isDirectory()) {
       if (entry.name !== "evals") found.push(...promptFiles(path, base));
-    } else if (entry.name.endsWith(".md") && entry.name !== "README.md" && !entry.name.startsWith("_")) found.push(path);
+    } else if (
+      entry.name.endsWith(".md") &&
+      entry.name !== "README.md" &&
+      !entry.name.startsWith("_")
+    )
+      found.push(path);
   }
   return found;
 }
@@ -27,7 +32,8 @@ export function readPrompt(source, text) {
   const normalized = text.replace(/\r\n/g, "\n");
   const header = /^---\n([\s\S]*?)\n---\n/.exec(normalized);
   if (!header) throw new Error(`${source}: no header`);
-  const field = (name) => new RegExp(`^${name}:\\s*(.+)$`, "m").exec(header[1])?.[1].trim().replace(/^"|"$/g, "");
+  const field = (name) =>
+    new RegExp(`^${name}:\\s*(.+)$`, "m").exec(header[1])?.[1].trim().replace(/^"|"$/g, "");
   const id = field("id");
   const version = field("version");
   const status = field("status");
@@ -60,7 +66,10 @@ export function buildPromptsModule(root = ROOT) {
     "export type GeneratedPrompt = { readonly version: string; readonly status: string; readonly source: string; readonly instructions: string };",
     "",
     "export const PROMPTS: Readonly<Record<string, GeneratedPrompt>> = {",
-    ...entries.map((entry) => `  ${JSON.stringify(entry.id)}: { version: ${JSON.stringify(entry.version)}, status: ${JSON.stringify(entry.status)}, source: ${JSON.stringify(entry.source)}, instructions: ${JSON.stringify(entry.instructions)} },`),
+    ...entries.map(
+      (entry) =>
+        `  ${JSON.stringify(entry.id)}: { version: ${JSON.stringify(entry.version)}, status: ${JSON.stringify(entry.status)}, source: ${JSON.stringify(entry.source)}, instructions: ${JSON.stringify(entry.instructions)} },`,
+    ),
     "};",
     "",
   ];

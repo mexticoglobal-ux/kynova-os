@@ -31,9 +31,15 @@ function build(): string {
   const controls = new Map<string, string>();
   for (const { anchor, tz } of CASES) {
     const key = `${tz}|${anchor.slice(0, 4)}-12-15`;
-    if (!controls.has(key)) controls.set(key, periodBounds(subscriptionClock(key.split("|")[1] as string, tz), 0).startsAt);
+    if (!controls.has(key))
+      controls.set(
+        key,
+        periodBounds(subscriptionClock(key.split("|")[1] as string, tz), 0).startsAt,
+      );
   }
-  const controlRows = [...controls].map(([key, startsAt]) => `    ('${key.split("|")[0]}', '${key.split("|")[1]}', '${startsAt}')`);
+  const controlRows = [...controls].map(
+    ([key, startsAt]) => `    ('${key.split("|")[0]}', '${key.split("|")[1]}', '${startsAt}')`,
+  );
   for (const { anchor, tz, count } of CASES) {
     const clock = subscriptionClock(anchor, tz);
     for (let index = 0; index < count; index += 1) {

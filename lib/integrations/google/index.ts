@@ -2,7 +2,13 @@
 export * from "./core";
 export * from "./operations";
 export * from "./view";
-export { GoogleWorkspace, type ConnectionActivity, type ExecutionRecord, type Seen, type WorkspaceResult } from "./workspace";
+export {
+  GoogleWorkspace,
+  type ConnectionActivity,
+  type ExecutionRecord,
+  type Seen,
+  type WorkspaceResult,
+} from "./workspace";
 export * as gmail from "./gmail";
 export * as calendar from "./calendar";
 export * as drive from "./drive";

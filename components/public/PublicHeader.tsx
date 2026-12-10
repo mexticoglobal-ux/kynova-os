@@ -19,7 +19,10 @@ export function PublicHeader() {
         <Brand name={site.name} />
       </Link>
 
-      <nav aria-label={site.name} className="hidden items-center gap-6 text-sm text-ink-muted md:flex">
+      <nav
+        aria-label={site.name}
+        className="hidden items-center gap-6 text-sm text-ink-muted md:flex"
+      >
         {publicNav.map(({ key, href }) => (
           <Link key={key} href={href} className="transition hover:text-ink">
             {m.publicNav[key]}
@@ -29,10 +32,7 @@ export function PublicHeader() {
 
       <div className="flex items-center gap-2">
         <LanguageSwitcher className="hidden sm:inline-flex" />
-        <Link
-          href="/dashboard"
-          className={buttonClass("primary", "md", "hidden sm:inline-block")}
-        >
+        <Link href="/dashboard" className={buttonClass("primary", "md", "hidden sm:inline-block")}>
           {m.publicNav.openApp}
         </Link>
         <button

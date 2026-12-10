@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ChannelPackage, ClientProfile, CreatorPlanState, NicheChoice } from "@/lib/contracts/creator-plan";
+import type {
+  ChannelPackage,
+  ClientProfile,
+  CreatorPlanState,
+  NicheChoice,
+} from "@/lib/contracts/creator-plan";
 import { localToday } from "@/lib/creator";
 import { buildPackage, emptyPlan, parsePlanState } from "@/lib/creator-plan";
 
@@ -54,13 +59,21 @@ export function useCreatorPlan() {
   }, [state, ready]);
 
   const actions = {
-    setProfile: (patch: Partial<ClientProfile>) => setState((current) => ({ ...current, profile: { ...current.profile, ...patch } })),
+    setProfile: (patch: Partial<ClientProfile>) =>
+      setState((current) => ({ ...current, profile: { ...current.profile, ...patch } })),
     /** Choosing a niche prepares the whole package at once; it replaces any previous one. */
     choose: (choice: NicheChoice) => {
       const today = localToday();
-      setState((current) => ({ ...current, choice, package: buildPackage(choice, current.profile, today) }));
+      setState((current) => ({
+        ...current,
+        choice,
+        package: buildPackage(choice, current.profile, today),
+      }));
     },
-    changePackage: (change: (pack: ChannelPackage) => ChannelPackage) => setState((current) => (current.package ? { ...current, package: change(current.package) } : current)),
+    changePackage: (change: (pack: ChannelPackage) => ChannelPackage) =>
+      setState((current) =>
+        current.package ? { ...current, package: change(current.package) } : current,
+      ),
     reset: () => setState(emptyPlan()),
   };
 

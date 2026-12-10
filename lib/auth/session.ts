@@ -11,8 +11,13 @@ export type ServerSession =
   | { kind: "backend"; session: SessionDto; active: MembershipDto | null };
 
 // The active company is a preference kept in a cookie and always re-checked against the memberships the database returns.
-export function pickActive(memberships: readonly MembershipDto[], preferred: string | undefined): MembershipDto | null {
-  return memberships.find((membership) => membership.tenantId === preferred) ?? memberships[0] ?? null;
+export function pickActive(
+  memberships: readonly MembershipDto[],
+  preferred: string | undefined,
+): MembershipDto | null {
+  return (
+    memberships.find((membership) => membership.tenantId === preferred) ?? memberships[0] ?? null
+  );
 }
 
 export async function loadServerSession(): Promise<ServerSession> {
@@ -20,7 +25,12 @@ export async function loadServerSession(): Promise<ServerSession> {
   try {
     const client = await createSupabaseSpikeServerClient();
     const { data, error } = await client.auth.getUser();
-    if (error && (error.name === "AuthRetryableFetchError" || (typeof error.status === "number" && error.status >= 500))) return { kind: "unavailable" };
+    if (
+      error &&
+      (error.name === "AuthRetryableFetchError" ||
+        (typeof error.status === "number" && error.status >= 500))
+    )
+      return { kind: "unavailable" };
     if (error || !data.user) return { kind: "anonymous" };
     const session = await createBackend(client).bootstrap();
     const preferred = (await cookies()).get(TENANT_COOKIE)?.value;
@@ -30,4 +40,5 @@ export async function loadServerSession(): Promise<ServerSession> {
   }
 }
 
-export const roleCan = (role: Role | null, permission: Parameters<typeof can>[1]) => can(role, permission);
+export const roleCan = (role: Role | null, permission: Parameters<typeof can>[1]) =>
+  can(role, permission);

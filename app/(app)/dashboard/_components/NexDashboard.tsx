@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, CheckCircle2, MessageSquarePlus, ScrollText, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  MessageSquarePlus,
+  ScrollText,
+  ShieldCheck,
+} from "lucide-react";
 import { CHANNEL_LABEL, GRADE_LABEL } from "@/lib/pipeline-copy";
 import { dashboardData } from "@/lib/modules/dashboard/data";
 import type { ServerDigest } from "@/lib/contracts/backend";
@@ -52,10 +59,26 @@ function RealMetrics({ server }: { server: ServerDigest }) {
         El negocio hoy
       </h2>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Prospectos abiertos" value={String(server.leads.open)} hint={`${server.leads.hot} calientes`} />
-        <Stat label="Sin seguimiento" value={String(server.leads.needFollowUp)} hint="Próxima acción vencida o sin fecha" />
-        <Stat label="Oportunidades abiertas" value={String(server.opportunities.open)} hint={formatMoney(server.opportunities.openAmountMinor)} />
-        <Stat label="Ventas ganadas" value={String(server.opportunities.won)} hint={formatMoney(server.opportunities.wonAmountMinor)} />
+        <Stat
+          label="Prospectos abiertos"
+          value={String(server.leads.open)}
+          hint={`${server.leads.hot} calientes`}
+        />
+        <Stat
+          label="Sin seguimiento"
+          value={String(server.leads.needFollowUp)}
+          hint="Próxima acción vencida o sin fecha"
+        />
+        <Stat
+          label="Oportunidades abiertas"
+          value={String(server.opportunities.open)}
+          hint={formatMoney(server.opportunities.openAmountMinor)}
+        />
+        <Stat
+          label="Ventas ganadas"
+          value={String(server.opportunities.won)}
+          hint={formatMoney(server.opportunities.wonAmountMinor)}
+        />
         <Stat label="Clientes activos" value={String(server.customers.active)} />
         <Stat label="Conversaciones abiertas" value={String(server.conversations.open)} />
         <Stat label="Mensajes en 24 h" value={String(server.conversations.messagesToday)} />
@@ -74,19 +97,31 @@ export function NexDashboard() {
   useEffect(() => setHello(greetingFor(new Date().getHours())), []);
   const { overnight, session: arrivedNow, approvals } = digest;
   const name = session.mode === "backend" ? session.displayName : dashboardData.userName;
-  const anything = overnight.analyzed + overnight.hot + overnight.awaitingApproval + overnight.needFollowUp + overnight.withMeeting > 0;
+  const anything =
+    overnight.analyzed +
+      overnight.hot +
+      overnight.awaitingApproval +
+      overnight.needFollowUp +
+      overnight.withMeeting >
+    0;
 
   return (
     <div className="space-y-8">
       <PageHeader
         icon={Bot}
-        eyebrow={mode === "demo" ? "NEX · Datos de demostración" : `NEX · ${session.mode === "backend" ? session.tenantName : ""}`}
+        eyebrow={
+          mode === "demo"
+            ? "NEX · Datos de demostración"
+            : `NEX · ${session.mode === "backend" ? session.tenantName : ""}`
+        }
         title={
           <>
             {hello}, {name}.
           </>
         }
-        subtitle={loading ? "Revisando lo que pasó…" : anything ? "Mientras no estabas:" : undefined}
+        subtitle={
+          loading ? "Revisando lo que pasó…" : anything ? "Mientras no estabas:" : undefined
+        }
       >
         {loading ? (
           <div className="mt-4 space-y-2" aria-busy="true" aria-label="Cargando">
@@ -96,19 +131,34 @@ export function NexDashboard() {
         ) : (
           <>
             {anything ? (
-              <ul className="mt-4 space-y-2 text-sm sm:text-base" aria-label="Trabajo realizado por NEX mientras no estabas">
-                {overnight.analyzed > 0 && <Done>{`Analicé ${plural(overnight.analyzed, "prospecto", "prospectos")}.`}</Done>}
-                {overnight.hot > 0 && <Done>{`Detecté ${plural(overnight.hot, "oportunidad caliente", "oportunidades calientes")}.`}</Done>}
+              <ul
+                className="mt-4 space-y-2 text-sm sm:text-base"
+                aria-label="Trabajo realizado por NEX mientras no estabas"
+              >
+                {overnight.analyzed > 0 && (
+                  <Done>{`Analicé ${plural(overnight.analyzed, "prospecto", "prospectos")}.`}</Done>
+                )}
+                {overnight.hot > 0 && (
+                  <Done>{`Detecté ${plural(overnight.hot, "oportunidad caliente", "oportunidades calientes")}.`}</Done>
+                )}
                 {overnight.awaitingApproval > 0 && (
                   <Done>{`Preparé ${plural(overnight.awaitingApproval, "solicitud de reunión", "solicitudes de reunión")} que ${overnight.awaitingApproval === 1 ? "espera" : "esperan"} tu aprobación.`}</Done>
                 )}
-                {overnight.needFollowUp > 0 && <Done>{`Encontré ${plural(overnight.needFollowUp, "prospecto", "prospectos")} sin seguimiento.`}</Done>}
-                {overnight.withMeeting > 0 && <Done>{`${plural(overnight.withMeeting, "reunión solicitada", "reuniones solicitadas")}, a la espera de respuesta.`}</Done>}
-                {overnight.analyzed > 0 && <Done>Preparé el resumen ejecutivo de cada prospecto.</Done>}
+                {overnight.needFollowUp > 0 && (
+                  <Done>{`Encontré ${plural(overnight.needFollowUp, "prospecto", "prospectos")} sin seguimiento.`}</Done>
+                )}
+                {overnight.withMeeting > 0 && (
+                  <Done>{`${plural(overnight.withMeeting, "reunión solicitada", "reuniones solicitadas")}, a la espera de respuesta.`}</Done>
+                )}
+                {overnight.analyzed > 0 && (
+                  <Done>Preparé el resumen ejecutivo de cada prospecto.</Done>
+                )}
               </ul>
             ) : (
               <p className="mt-4 text-ink-soft">
-                {mode === "backend" ? "Todavía no ha pasado nada que contarte. Cuando NEX reciba a su primer prospecto, lo verás aquí." : "No hay novedades."}
+                {mode === "backend"
+                  ? "Todavía no ha pasado nada que contarte. Cuando NEX reciba a su primer prospecto, lo verás aquí."
+                  : "No hay novedades."}
               </p>
             )}
             <p className="mt-4 text-xs text-ink-muted">
@@ -121,7 +171,10 @@ export function NexDashboard() {
       </PageHeader>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+        <p
+          role="alert"
+          className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
+        >
           {error}
         </p>
       )}
@@ -142,7 +195,11 @@ export function NexDashboard() {
                     {GRADE_LABEL[lead.grade].toLowerCase()}.
                   </span>
                 </span>
-                <Link href="/sales" onClick={() => focus(lead.id)} className="inline-flex items-center gap-1 text-primary-soft hover:underline">
+                <Link
+                  href="/sales"
+                  onClick={() => focus(lead.id)}
+                  className="inline-flex items-center gap-1 text-primary-soft hover:underline"
+                >
                   Ver resumen ejecutivo
                   <ArrowRight aria-hidden className="h-4 w-4" />
                 </Link>
@@ -169,7 +226,11 @@ export function NexDashboard() {
               {approvals.map((lead) => (
                 <li key={lead.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-ink-soft">{`Solicitud de reunión para ${lead.company}`}</span>
-                  <Link href="/sales" onClick={() => focus(lead.id)} className="inline-flex items-center gap-1 text-primary-soft hover:underline">
+                  <Link
+                    href="/sales"
+                    onClick={() => focus(lead.id)}
+                    className="inline-flex items-center gap-1 text-primary-soft hover:underline"
+                  >
                     {canDecide ? "Revisar" : "Ver"}
                     <ArrowRight aria-hidden className="h-4 w-4" />
                   </Link>
@@ -179,10 +240,11 @@ export function NexDashboard() {
           )}
         </Card>
 
-        <Card className="animate-fade-up flex flex-col p-5 sm:p-6">
+        <Card className="flex animate-fade-up flex-col p-5 sm:p-6">
           <h2 className="font-semibold tracking-tight">Recibir un prospecto</h2>
           <p className="mt-3 flex-1 text-sm text-ink-soft">
-            Prueba el recorrido completo: haz de visitante en el sitio de Nova, deja que NEX te haga el diagnóstico y mira cómo el prospecto aparece en el Pipeline y aquí.
+            Prueba el recorrido completo: haz de visitante en el sitio de Nova, deja que NEX te haga
+            el diagnóstico y mira cómo el prospecto aparece en el Pipeline y aquí.
           </p>
           <Link href="/nex/chat" className={buttonClass("primary", "md", "mt-5 self-start")}>
             <MessageSquarePlus aria-hidden className="h-4 w-4" />
@@ -192,7 +254,11 @@ export function NexDashboard() {
       </section>
 
       {mode === "backend" && (
-        <Card as="section" className="animate-fade-up space-y-3 p-5 sm:p-6" aria-labelledby="recent-activity">
+        <Card
+          as="section"
+          className="animate-fade-up space-y-3 p-5 sm:p-6"
+          aria-labelledby="recent-activity"
+        >
           <div className="flex items-center gap-3">
             <IconBadge icon={ScrollText} />
             <h2 id="recent-activity" className="font-medium">
@@ -217,7 +283,11 @@ export function NexDashboard() {
       )}
 
       {mode === "backend" ? (
-        server ? <RealMetrics server={server} /> : loading ? <Skeleton className="h-40" /> : null
+        server ? (
+          <RealMetrics server={server} />
+        ) : loading ? (
+          <Skeleton className="h-40" />
+        ) : null
       ) : (
         <section aria-labelledby="metrics-title" className="space-y-4">
           <h2 id="metrics-title" className="text-xl font-semibold">

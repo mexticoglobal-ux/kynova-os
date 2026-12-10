@@ -3,15 +3,16 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado: [SemVer](https://semver.org/lang/es/).
 Cada versión publicada se etiqueta en git como `kaf-vX.Y.Z`.
 
-| Tipo de cambio | Versión |
-|----------------|---------|
-| Cambia la estructura, elimina un componente o rompe un contrato entre componentes | MAJOR |
-| Añade un componente (regla, Skill, agente, workflow, estándar, plantilla) | MINOR |
-| Corrige o aclara el contenido sin cambiar su comportamiento | PATCH |
+| Tipo de cambio                                                                    | Versión |
+| --------------------------------------------------------------------------------- | ------- |
+| Cambia la estructura, elimina un componente o rompe un contrato entre componentes | MAJOR   |
+| Añade un componente (regla, Skill, agente, workflow, estándar, plantilla)         | MINOR   |
+| Corrige o aclara el contenido sin cambiar su comportamiento                       | PATCH   |
 
 ## [Unreleased]
 
 ### Sprint 4 (producto)
+
 - ADR-0004 (i18n en cliente, 8 idiomas) y ADR-0005 (patrón de módulo) aceptados.
 - Rutas nuevas: 8 módulos con vista común, `/docs`, `/academy`, `/marketplace`, `/contact` ("Próximamente"); grupos de rutas `(public)` y `(app)`.
 - Dashboard, NEX (historial, sugerencias, acciones rápidas, ejemplos), landing y pricing rediseñados; navegación móvil; botón Volver en páginas públicas.
@@ -21,6 +22,7 @@ Cada versión publicada se etiqueta en git como `kaf-vX.Y.Z`.
 - Rendimiento: `framer-motion` con `LazyMotion` estricto (`m.*`), animaciones de entrada y partículas en CSS, LCP sin depender de la hidratación (JS inicial −35 KB por ruta); token `primary.soft` para contraste AA.
 
 ### Added
+
 - `.claude/hooks/`: `session-context`, `guard-architecture`, `verify`, `memory-reminder`.
 - Base de calidad: `eslint.config.mjs` (incluye la restricción de SDKs de IA de `AGENTS.md` §7.2), `.prettierrc.json`, `.prettierignore`, `vitest.config.mts`, `vitest.setup.ts`, `playwright.config.ts`.
 - Scripts de `package.json`: `start`, `typecheck`, `lint`, `lint:fix`, `format`, `format:check`, `test`, `test:watch`, `test:coverage`, `test:e2e`, `test:e2e:install`, `check`.
@@ -31,6 +33,7 @@ Cada versión publicada se etiqueta en git como `kaf-vX.Y.Z`.
 - `docs/modules/`: índice y referencia de negocio de Dashboard, NEX, Sales, Clients, Marketing, Properties, Finance, Automation, Analytics, Settings, AI Studio, Marketplace y Academy.
 
 ### Changed
+
 - ADR-0002, fase 3 completada: proyecto de Pages `kynova-os` eliminado (riesgo D22); Worker `kynova-os-preview` desplegado en `kynova-os-preview.novamarketingstudiocr.workers.dev` (4 584 KiB / 940 KiB gzip, arranque 12 ms); verificación remota de rutas, assets, cabeceras y logs sin errores.
 - ADR-0002, fase 3 (parcial): `build:worker`, `preview`, `deploy` y `upload` fijan `--env preview`; nuevo `deploy:production` con confirmación obligatoria `KYNOVA_CONFIRM_PRODUCTION=kynova-os`; configuración raíz de `wrangler.jsonc` renombrada a `kynova-os-local`; `cloudflare-env.d.ts` regenerado. Despliegue remoto pendiente de `wrangler login`.
 - ADR-0002, fase 2 completada: `wrangler.jsonc` con entornos `preview` y `production`, `nodejs_compat` y `observability`; `public/_headers` con caché inmutable para `/_next/static/*`; `.dev.vars.example`; `cloudflare-env.d.ts` generado con `npm run cf-typegen`. `npm run preview` verificado en el runtime local de Workers.
@@ -48,6 +51,7 @@ Cada versión publicada se etiqueta en git como `kaf-vX.Y.Z`.
 ## [1.0.0] — 2026-10-22
 
 ### Added
+
 - `AGENTS.md`: identidad, misión, principios, flujo Brain, clasificación S/M/L, roles y reglas no negociables.
 - `CLAUDE.md`: integración con Claude Code, orden de lectura y mapa de roles a herramientas.
 - `.claude/settings.json`: permisos, exclusiones de lectura, hooks, modelo y servidores MCP habilitados.

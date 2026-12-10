@@ -13,12 +13,19 @@ export function ConnectedGuidedChat({ paceMs }: { paceMs?: number }) {
   return (
     <div className="space-y-3">
       {!canWrite && (
-        <p role="status" className="mx-auto max-w-2xl rounded-xl border border-line bg-shade p-3 text-sm text-ink-soft">
-          Tu rol es de solo lectura: puedes ver la conversación, pero no se guardará ningún prospecto.
+        <p
+          role="status"
+          className="mx-auto max-w-2xl rounded-xl border border-line bg-shade p-3 text-sm text-ink-soft"
+        >
+          Tu rol es de solo lectura: puedes ver la conversación, pero no se guardará ningún
+          prospecto.
         </p>
       )}
       {error && (
-        <p role="alert" className="mx-auto max-w-2xl rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+        <p
+          role="alert"
+          className="mx-auto max-w-2xl rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
+        >
           {error}
         </p>
       )}
@@ -42,7 +49,9 @@ export function ConnectedGuidedChat({ paceMs }: { paceMs?: number }) {
         }
       />
       <p className="mx-auto max-w-2xl text-center text-xs text-ink-muted">
-        {mode === "backend" ? "La conversación y el diagnóstico se guardan en tu empresa." : "Modo demostración: no se guarda ni se envía nada."}
+        {mode === "backend"
+          ? "La conversación y el diagnóstico se guardan en tu empresa."
+          : "Modo demostración: no se guarda ni se envía nada."}
       </p>
     </div>
   );

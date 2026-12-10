@@ -16,11 +16,7 @@ export function BackButton({ fallbackHref = "/" }: { fallbackHref?: string }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={goBack}
-      className={buttonClass("secondary", "md")}
-    >
+    <button type="button" onClick={goBack} className={buttonClass("secondary", "md")}>
       <ArrowLeft aria-hidden className="h-4 w-4" />
       {m.common.back}
     </button>

@@ -13,29 +13,39 @@ const layout = read("app/layout.tsx");
 
 type Rgb = [number, number, number];
 function tokensOf(theme: Theme): Record<string, Rgb> {
-  const selector = theme === "nova-dark" ? ':root,\n[data-theme="nova-dark"]' : `[data-theme="${theme}"]`;
+  const selector =
+    theme === "nova-dark" ? ':root,\n[data-theme="nova-dark"]' : `[data-theme="${theme}"]`;
   const start = css.indexOf(`${selector} {`);
   expect(start, `block for ${theme}`).toBeGreaterThanOrEqual(0);
   const block = css.slice(start, css.indexOf("\n}", start));
   const tokens: Record<string, Rgb> = {};
-  for (const match of block.matchAll(/--([a-z-]+):\s*(\d+) (\d+) (\d+);/g)) tokens[match[1] as string] = [Number(match[2]), Number(match[3]), Number(match[4])];
+  for (const match of block.matchAll(/--([a-z-]+):\s*(\d+) (\d+) (\d+);/g))
+    tokens[match[1] as string] = [Number(match[2]), Number(match[3]), Number(match[4])];
   return tokens;
 }
 const channel = (value: number) => {
   const c = value / 255;
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
-const luminance = ([r, g, b]: Rgb) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+const luminance = ([r, g, b]: Rgb) =>
+  0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 const contrast = (a: Rgb, b: Rgb) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 };
-const hex = ([r, g, b]: Rgb) => `#${[r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+const hex = ([r, g, b]: Rgb) =>
+  `#${[r, g, b]
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`;
 /** The CSS rule that starts with this selector, up to its closing brace. */
 const rule = (selector: string): string => {
   const start = css.indexOf(`${selector} {`);
   expect(start, selector).toBeGreaterThanOrEqual(0);
-  return css.slice(start, css.indexOf("\n  }", start) >= 0 ? css.indexOf("\n  }", start) : css.indexOf("\n}", start));
+  return css.slice(
+    start,
+    css.indexOf("\n  }", start) >= 0 ? css.indexOf("\n  }", start) : css.indexOf("\n}", start),
+  );
 };
 
 describe("NOVA colors", () => {
@@ -76,12 +86,19 @@ describe("NOVA colors", () => {
     expect(contrast(t["on-accent"] as Rgb, t["accent-soft"] as Rgb)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(THEMES)("%s: keeps muted text readable on the raised controls and the glass tint", (theme) => {
-    const t = tokensOf(theme);
-    for (const background of ["raised", "shade", "glass"]) expect(contrast(t["ink-muted"] as Rgb, t[background] as Rgb), `${theme}: ink-muted on ${background}`).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(t["accent-soft"] as Rgb, t["raised"] as Rgb)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(t["primary-soft"] as Rgb, t["raised"] as Rgb)).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each(THEMES)(
+    "%s: keeps muted text readable on the raised controls and the glass tint",
+    (theme) => {
+      const t = tokensOf(theme);
+      for (const background of ["raised", "shade", "glass"])
+        expect(
+          contrast(t["ink-muted"] as Rgb, t[background] as Rgb),
+          `${theme}: ink-muted on ${background}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t["accent-soft"] as Rgb, t["raised"] as Rgb)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t["primary-soft"] as Rgb, t["raised"] as Rgb)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it("lights the page with two auras, stronger on the dark theme", () => {
     expect(css).toMatch(/--aurora-strength: 0\.22;/);
@@ -94,7 +111,8 @@ describe("NOVA colors", () => {
   });
 
   it("paints the browser bar and the installed app with the canvas of each theme", () => {
-    for (const theme of THEMES) expect(THEME_COLOR[theme]).toBe(hex(tokensOf(theme)["canvas"] as Rgb));
+    for (const theme of THEMES)
+      expect(THEME_COLOR[theme]).toBe(hex(tokensOf(theme)["canvas"] as Rgb));
     expect(read("public/icon-maskable.svg")).toContain(`fill="${THEME_COLOR["nova-dark"]}"`);
   });
 });
@@ -104,14 +122,20 @@ describe("NOVA pieces", () => {
     const card = rule(".card");
     expect(card).toContain("backdrop-filter: blur(");
     expect(card).toContain("var(--glass)");
-    expect(css).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/);
-    expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\)[\s\S]*background: rgb\(var\(--surface\)\)/);
+    expect(css).toMatch(
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/,
+    );
+    expect(css).toMatch(
+      /@media \(prefers-reduced-transparency: reduce\)[\s\S]*background: rgb\(var\(--surface\)\)/,
+    );
   });
 
   it("uses one gold gradient for the main action and the selected tab, with a soft glow", () => {
     for (const selector of [".btn-primary", '.tab[aria-selected="true"]']) {
       const body = rule(selector);
-      expect(body, selector).toMatch(/linear-gradient\(135deg, rgb\(var\(--primary\)\), rgb\(var\(--primary-deep\)\)\)/);
+      expect(body, selector).toMatch(
+        /linear-gradient\(135deg, rgb\(var\(--primary\)\), rgb\(var\(--primary-deep\)\)\)/,
+      );
       expect(body, selector).toContain("var(--shadow-glow)");
     }
   });
@@ -138,7 +162,9 @@ describe("NOVA pieces", () => {
   it("keeps the focus ring, the skip link and reduced motion", () => {
     expect(css).toMatch(/:focus-visible \{\s*outline: 2px solid rgb\(var\(--primary-soft\)\)/);
     expect(css).toContain(".skip-link");
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important;\s*transition: none !important;/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none !important;\s*transition: none !important;/,
+    );
   });
 
   it("adds only two animations, both gentle: a fade and a slow breathing light", () => {
@@ -151,7 +177,9 @@ describe("NOVA pieces", () => {
 describe("premium type", () => {
   it("loads one display face next to the text face, latin only, and applies it to headings and figures", () => {
     expect(layout).toMatch(/import \{ Inter, Manrope \} from "next\/font\/google"/);
-    expect(layout).toMatch(/Manrope\(\{ subsets: \["latin"\], display: "swap", variable: "--font-display" \}\)/);
+    expect(layout).toMatch(
+      /Manrope\(\{ subsets: \["latin"\], display: "swap", variable: "--font-display" \}\)/,
+    );
     expect(layout).toContain("display.variable");
     expect(tailwind).toMatch(/display: \["var\(--font-display\)"/);
     expect(css).toMatch(/h1,\s*h2,\s*h3 \{\s*font-family: theme\("fontFamily.display"\)/);

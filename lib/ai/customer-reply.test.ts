@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { customerReplyActivationFor, customerReplyReadiness, customerReplyRequestId, NEX_CUSTOMER_REPLY_AI } from "./customer-reply";
+import {
+  customerReplyActivationFor,
+  customerReplyReadiness,
+  customerReplyRequestId,
+  NEX_CUSTOMER_REPLY_AI,
+} from "./customer-reply";
 
 const tenant = "00000000-0000-4000-8000-0000000000b1";
 const readyEnv = {
@@ -12,7 +17,9 @@ const readyEnv = {
 describe("NEX customer-reply AI gates", () => {
   it("requires an exact tenant activation", () => {
     expect(customerReplyActivationFor(readyEnv, tenant)).toBe(true);
-    expect(customerReplyActivationFor(readyEnv, "00000000-0000-4000-8000-0000000000b2")).toBe(false);
+    expect(customerReplyActivationFor(readyEnv, "00000000-0000-4000-8000-0000000000b2")).toBe(
+      false,
+    );
     expect(customerReplyActivationFor({}, tenant)).toBe(false);
   });
 

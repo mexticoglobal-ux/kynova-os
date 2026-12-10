@@ -2,8 +2,18 @@
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
-import { ASSESSMENT_OPTIONS, ASSESSMENT_QUESTIONS, type AssessmentQuestion } from "@/lib/contracts/assessment";
-import { TENANT_ROLES, isUuid, parseBusinessProfileInput, type BusinessProfileInput, type TenantRole } from "@/lib/contracts/tenancy";
+import {
+  ASSESSMENT_OPTIONS,
+  ASSESSMENT_QUESTIONS,
+  type AssessmentQuestion,
+} from "@/lib/contracts/assessment";
+import {
+  TENANT_ROLES,
+  isUuid,
+  parseBusinessProfileInput,
+  type BusinessProfileInput,
+  type TenantRole,
+} from "@/lib/contracts/tenancy";
 import { LOCALES, LOCALE_LABELS } from "@/lib/i18n/config";
 import { ROLE_LABEL } from "@/lib/contracts/backend";
 import { FIELD_LG, LABEL } from "@/components/ui/form";
@@ -14,11 +24,25 @@ import { Badge } from "@/components/ui/Badge";
 // the author never travel from here: the server takes them from the session.
 
 type Tenant = { id: string; name: string; role: TenantRole };
-type Failure = "unauthorized" | "notConfigured" | "noTenant" | "forbidden" | "conflict" | "invalid" | "unavailable" | "network";
+type Failure =
+  | "unauthorized"
+  | "notConfigured"
+  | "noTenant"
+  | "forbidden"
+  | "conflict"
+  | "invalid"
+  | "unavailable"
+  | "network";
 type Payload = { tenant: Tenant; profile: BusinessProfileInput | null };
 type Result = { ok: true; payload: Payload } | { ok: false; failure: Failure };
-type Load = { status: "loading" } | { status: "error"; failure: Failure } | { status: "ready"; tenant: Tenant };
-type Draft = { tradeName: string; country: string; locale: string } & Record<AssessmentQuestion, string>;
+type Load =
+  | { status: "loading" }
+  | { status: "error"; failure: Failure }
+  | { status: "ready"; tenant: Tenant };
+type Draft = { tradeName: string; country: string; locale: string } & Record<
+  AssessmentQuestion,
+  string
+>;
 type Feedback = { kind: "saved" } | { kind: "incomplete" } | { kind: "error"; failure: Failure };
 
 const FAILURE_BY_CODE: Record<string, Failure> = {
@@ -40,7 +64,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function failureOf(status: number, code: unknown): Failure {
-  if (typeof code === "string" && Object.hasOwn(FAILURE_BY_CODE, code)) return FAILURE_BY_CODE[code] ?? "unavailable";
+  if (typeof code === "string" && Object.hasOwn(FAILURE_BY_CODE, code))
+    return FAILURE_BY_CODE[code] ?? "unavailable";
   return status === 401 ? "unauthorized" : "unavailable";
 }
 
@@ -48,13 +73,21 @@ function failureOf(status: number, code: unknown): Failure {
 function readPayload(body: unknown): Payload | null {
   if (!isRecord(body) || !isRecord(body.tenant)) return null;
   const { id, name, role } = body.tenant;
-  if (!isUuid(id) || typeof name !== "string" || typeof role !== "string" || !(TENANT_ROLES as readonly string[]).includes(role)) return null;
+  if (
+    !isUuid(id) ||
+    typeof name !== "string" ||
+    typeof role !== "string" ||
+    !(TENANT_ROLES as readonly string[]).includes(role)
+  )
+    return null;
   const tenant: Tenant = { id, name, role: role as TenantRole };
   if (body.profile === null) return { tenant, profile: null };
   if (!isRecord(body.profile)) return null;
 
   const source = body.profile;
-  const profile = parseBusinessProfileInput(Object.fromEntries(PROFILE_FIELDS.map((field) => [field, source[field]])));
+  const profile = parseBusinessProfileInput(
+    Object.fromEntries(PROFILE_FIELDS.map((field) => [field, source[field]])),
+  );
   return profile ? { tenant, profile } : null;
 }
 
@@ -63,11 +96,20 @@ async function requestProfile(write?: BusinessProfileInput): Promise<Result> {
     const response = await fetch(
       "/api/profile",
       write
-        ? { method: "PUT", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(write) }
+        ? {
+            method: "PUT",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(write),
+          }
         : { cache: "no-store" },
     );
     const body: unknown = await response.json().catch(() => null);
-    if (!response.ok) return { ok: false, failure: failureOf(response.status, isRecord(body) ? body.error : undefined) };
+    if (!response.ok)
+      return {
+        ok: false,
+        failure: failureOf(response.status, isRecord(body) ? body.error : undefined),
+      };
     const payload = readPayload(body);
     return payload ? { ok: true, payload } : { ok: false, failure: "unavailable" };
   } catch {
@@ -78,7 +120,17 @@ async function requestProfile(write?: BusinessProfileInput): Promise<Result> {
 // A new profile starts from the company name; the language falls back to the interface language on save.
 function draftOf(payload: Payload): Draft {
   if (payload.profile) return { ...payload.profile };
-  return { tradeName: payload.tenant.name, country: "", locale: "", sector: "", teamSize: "", channel: "", crm: "", problem: "", goal: "" };
+  return {
+    tradeName: payload.tenant.name,
+    country: "",
+    locale: "",
+    sector: "",
+    teamSize: "",
+    channel: "",
+    crm: "",
+    problem: "",
+    goal: "",
+  };
 }
 
 function countryName(code: string, tag: string): string | null {
@@ -90,7 +142,6 @@ function countryName(code: string, tag: string): string | null {
     return null;
   }
 }
-
 
 export function CompanyProfile() {
   const { m, locale, tag } = useI18n();
@@ -164,7 +215,11 @@ export function CompanyProfile() {
   const name = draft ? countryName(draft.country, tag) : null;
 
   return (
-    <section className="card animate-fade-up p-5 sm:p-6" aria-labelledby={`${ids}-title`} aria-busy={load.status === "loading"}>
+    <section
+      className="card animate-fade-up p-5 sm:p-6"
+      aria-labelledby={`${ids}-title`}
+      aria-busy={load.status === "loading"}
+    >
       <div className="flex flex-wrap items-center gap-3">
         <h2 id={`${ids}-title`} className="text-lg font-semibold">
           {copy.title}
@@ -173,7 +228,9 @@ export function CompanyProfile() {
         <Badge tone="primary">{copy.realDataTag}</Badge>
       </div>
       <p className="mt-1 text-sm text-ink-muted">{copy.description}</p>
-      <p className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm text-ink-soft">{copy.pilotNotice}</p>
+      <p className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm text-ink-soft">
+        {copy.pilotNotice}
+      </p>
 
       {load.status === "loading" && (
         <p role="status" className="mt-5 text-sm text-ink-muted">
@@ -183,15 +240,15 @@ export function CompanyProfile() {
 
       {load.status === "error" && (
         <div className="mt-5 space-y-3">
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger-soft">
+          <p
+            role="alert"
+            className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger-soft"
+          >
             {copy.errors[load.failure]}
           </p>
           <div className="flex flex-wrap gap-3">
             {load.failure === "unauthorized" && (
-              <a
-                href={SIGN_IN_PATH}
-                className={buttonClass("primary", "md", "min-h-11 px-5")}
-              >
+              <a href={SIGN_IN_PATH} className={buttonClass("primary", "md", "min-h-11 px-5")}>
                 {copy.signIn}
               </a>
             )}
@@ -215,7 +272,11 @@ export function CompanyProfile() {
             </div>
             <div>
               <dt className="text-ink-muted">{copy.role}</dt>
-              <dd className="font-medium text-ink">{load.tenant.role === "owner" || load.tenant.role === "member" ? copy.roles[load.tenant.role] : ROLE_LABEL[load.tenant.role]}</dd>
+              <dd className="font-medium text-ink">
+                {load.tenant.role === "owner" || load.tenant.role === "member"
+                  ? copy.roles[load.tenant.role]
+                  : ROLE_LABEL[load.tenant.role]}
+              </dd>
             </div>
           </dl>
 
@@ -251,7 +312,9 @@ export function CompanyProfile() {
                 value={draft.country}
                 disabled={readOnly || saving}
                 aria-describedby={`${ids}-country-hint`}
-                onChange={(event) => update("country", event.target.value.replace(/[^A-Za-z]/g, "").toUpperCase())}
+                onChange={(event) =>
+                  update("country", event.target.value.replace(/[^A-Za-z]/g, "").toUpperCase())
+                }
                 className={FIELD_LG}
               />
               <p id={`${ids}-country-hint`} className="mt-1 text-xs text-ink-muted">
@@ -304,25 +367,31 @@ export function CompanyProfile() {
           </div>
 
           {feedback?.kind === "saved" && (
-            <p role="status" className="rounded-xl border border-line bg-surface p-3 text-sm text-primary-soft">
+            <p
+              role="status"
+              className="rounded-xl border border-line bg-surface p-3 text-sm text-primary-soft"
+            >
               {copy.saved}
             </p>
           )}
           {feedback?.kind === "incomplete" && (
-            <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger-soft">
+            <p
+              role="alert"
+              className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger-soft"
+            >
               {copy.incomplete}
             </p>
           )}
           {feedback?.kind === "error" && (
             <div className="space-y-3">
-              <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger-soft">
+              <p
+                role="alert"
+                className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger-soft"
+              >
                 {copy.errors[feedback.failure]}
               </p>
               {feedback.failure === "unauthorized" && (
-                <a
-                  href={SIGN_IN_PATH}
-                  className={buttonClass("secondary", "md", "min-h-11 px-5")}
-                >
+                <a href={SIGN_IN_PATH} className={buttonClass("secondary", "md", "min-h-11 px-5")}>
                   {copy.signIn}
                 </a>
               )}

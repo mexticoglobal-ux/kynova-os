@@ -7,14 +7,14 @@
 
 La comisión se calcula sobre la membresía que KYNOVA efectivamente cobró por cada cliente referido elegible. Solo genera comisión un cliente activo y al día en sus pagos. El nivel depende de la cantidad total de clientes referidos activos que están pagando.
 
-| Nivel | Clientes activos pagando | Comisión mensual |
-|---|---:|---:|
-| Registered | 1–10 | 5 % |
-| Silver | 11–21 | 6 % |
-| Gold | 22–35 | 7 % |
-| Platinum | 36–75 | 8 % |
-| Diamond | 76–150 | 9 % |
-| Strategic | 151 o más | 10 % negociado |
+| Nivel      | Clientes activos pagando | Comisión mensual |
+| ---------- | -----------------------: | ---------------: |
+| Registered |                     1–10 |              5 % |
+| Silver     |                    11–21 |              6 % |
+| Gold       |                    22–35 |              7 % |
+| Platinum   |                    36–75 |              8 % |
+| Diamond    |                   76–150 |              9 % |
+| Strategic  |                151 o más |   10 % negociado |
 
 Reglas por cliente referido:
 

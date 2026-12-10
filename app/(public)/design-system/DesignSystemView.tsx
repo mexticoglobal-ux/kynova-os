@@ -89,9 +89,15 @@ export function DesignSystemView() {
         </Badge>
         <h1 className="text-4xl font-bold tracking-tight">KYNOVA Design System V3</h1>
         <p className="max-w-2xl text-ink-muted">
-          Dos temas, Obsidian Gold (carbón cálido con dorado) e Ivory Champagne (marfil con dorado profundo), con exactamente los mismos componentes. Cada pantalla se construye con estas piezas: los colores salen de variables por tema y nada se pinta a mano.
+          Dos temas, Obsidian Gold (carbón cálido con dorado) e Ivory Champagne (marfil con dorado
+          profundo), con exactamente los mismos componentes. Cada pantalla se construye con estas
+          piezas: los colores salen de variables por tema y nada se pinta a mano.
         </p>
-        <div role="group" aria-label="Tema" className="inline-flex rounded-full border border-line bg-raised p-1 text-sm">
+        <div
+          role="group"
+          aria-label="Tema"
+          className="inline-flex rounded-full border border-line bg-raised p-1 text-sm"
+        >
           {THEMES.map((option) => (
             <button
               key={option}
@@ -122,8 +128,14 @@ export function DesignSystemView() {
             <Swatch key={token} token={token} className={className} />
           ))}
         </div>
-        <div aria-hidden className="h-14 rounded-2xl bg-gradient-to-r from-primary to-primary-deep shadow-glow" />
-        <p className="text-sm text-ink-muted">Degradado eléctrico: de primary a primary-deep, el de los botones primarios y la pestaña activa.</p>
+        <div
+          aria-hidden
+          className="h-14 rounded-2xl bg-gradient-to-r from-primary to-primary-deep shadow-glow"
+        />
+        <p className="text-sm text-ink-muted">
+          Degradado eléctrico: de primary a primary-deep, el de los botones primarios y la pestaña
+          activa.
+        </p>
         <Card className="space-y-1 p-5">
           {INK.map(([token, className, note]) => (
             <p key={token} className={className}>
@@ -134,7 +146,16 @@ export function DesignSystemView() {
       </Block>
 
       <Block title="Pestañas, cifras y tablas">
-        <Tabs label="Ejemplo de pestañas" value={demoTab} onChange={setDemoTab} items={[{ key: "uno", label: "Panel" }, { key: "dos", label: "Detalle" }, { key: "tres", label: "Historial" }]} />
+        <Tabs
+          label="Ejemplo de pestañas"
+          value={demoTab}
+          onChange={setDemoTab}
+          items={[
+            { key: "uno", label: "Panel" },
+            { key: "dos", label: "Detalle" },
+            { key: "tres", label: "Historial" },
+          ]}
+        />
         <div className="grid gap-4 sm:grid-cols-3">
           <Stat label="Clientes activos" value="1 284" hint="+4,2 % este mes" tone="good" />
           <Stat label="Tareas de IA" value="9 310" hint="últimos 30 días" />
@@ -142,25 +163,54 @@ export function DesignSystemView() {
         </div>
         <Card className="p-4">
           <Table label="Ejemplo de tabla" minWidth={420}>
-            <thead><tr><th className="px-2 py-1.5">Módulo</th><th className="px-2 py-1.5">Estado</th><th className="px-2 py-1.5">Uso</th></tr></thead>
+            <thead>
+              <tr>
+                <th className="px-2 py-1.5">Módulo</th>
+                <th className="px-2 py-1.5">Estado</th>
+                <th className="px-2 py-1.5">Uso</th>
+              </tr>
+            </thead>
             <tbody>
-              <tr className="border-t border-line text-sm"><td className="px-2 py-1.5">CRM</td><td className="px-2 py-1.5">Activo</td><td className="px-2 py-1.5">82 %</td></tr>
-              <tr className="border-t border-line text-sm"><td className="px-2 py-1.5">Communications</td><td className="px-2 py-1.5">Activo</td><td className="px-2 py-1.5">64 %</td></tr>
+              <tr className="border-t border-line text-sm">
+                <td className="px-2 py-1.5">CRM</td>
+                <td className="px-2 py-1.5">Activo</td>
+                <td className="px-2 py-1.5">82 %</td>
+              </tr>
+              <tr className="border-t border-line text-sm">
+                <td className="px-2 py-1.5">Communications</td>
+                <td className="px-2 py-1.5">Activo</td>
+                <td className="px-2 py-1.5">64 %</td>
+              </tr>
             </tbody>
           </Table>
         </Card>
-        <Button variant="secondary" onClick={() => setDemoDialog(true)}>Abrir un diálogo</Button>
-        <Dialog open={demoDialog} onClose={() => setDemoDialog(false)} label="Ejemplo de diálogo" className="p-6">
+        <Button variant="secondary" onClick={() => setDemoDialog(true)}>
+          Abrir un diálogo
+        </Button>
+        <Dialog
+          open={demoDialog}
+          onClose={() => setDemoDialog(false)}
+          label="Ejemplo de diálogo"
+          className="p-6"
+        >
           <h3 className="text-lg font-semibold">Un diálogo</h3>
-          <p className="mt-2 text-sm text-ink-muted">Atrapa el foco, se cierra con Escape y devuelve el foco a quien lo abrió.</p>
-          <div className="mt-5 flex justify-end"><Button data-autofocus onClick={() => setDemoDialog(false)}>Entendido</Button></div>
+          <p className="mt-2 text-sm text-ink-muted">
+            Atrapa el foco, se cierra con Escape y devuelve el foco a quien lo abrió.
+          </p>
+          <div className="mt-5 flex justify-end">
+            <Button data-autofocus onClick={() => setDemoDialog(false)}>
+              Entendido
+            </Button>
+          </div>
         </Dialog>
       </Block>
 
       <Block title="Marcas">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {BRAND_KEYS.map((brand) => (
-            <Card key={brand} className="p-4"><ProductMark brand={brand} showTagline /></Card>
+            <Card key={brand} className="p-4">
+              <ProductMark brand={brand} showTagline />
+            </Card>
           ))}
         </div>
       </Block>
@@ -193,7 +243,9 @@ export function DesignSystemView() {
           <Card className="p-5">
             <IconBadge icon={TrendingUp} tone="accent" />
             <h3 className="mt-4 font-medium">Icono cian</h3>
-            <p className="mt-1 text-sm text-ink-muted">Iconos de lucide-react: 16 px en línea, 20 px en navegación.</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              Iconos de lucide-react: 16 px en línea, 20 px en navegación.
+            </p>
           </Card>
           <Card className="space-y-3 p-5">
             <h3 className="font-medium">Badges</h3>
@@ -229,7 +281,9 @@ export function DesignSystemView() {
 
       <Block title="Estados: vacío y carga">
         <div className="grid gap-4 lg:grid-cols-2">
-          <EmptyState icon={Inbox} title="Aún no hay nada aquí">Cuando haya algo, aparecerá en este lugar. Mientras tanto, empiece por crear el primero.</EmptyState>
+          <EmptyState icon={Inbox} title="Aún no hay nada aquí">
+            Cuando haya algo, aparecerá en este lugar. Mientras tanto, empiece por crear el primero.
+          </EmptyState>
           <SkeletonKpis count={2} />
         </div>
       </Block>
@@ -237,7 +291,11 @@ export function DesignSystemView() {
       <Block title="Gráficos">
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="p-5 lg:col-span-2">
-            <AreaChart data={[12, 18, 15, 24, 30, 28, 36, 42]} labels={["E", "F", "M", "A", "M", "J", "J", "A"]} label="Tendencia" />
+            <AreaChart
+              data={[12, 18, 15, 24, 30, 28, 36, 42]}
+              labels={["E", "F", "M", "A", "M", "J", "J", "A"]}
+              label="Tendencia"
+            />
           </Card>
           <Card className="space-y-4 p-5">
             <BarList
@@ -260,7 +318,10 @@ export function DesignSystemView() {
         <div className="flex flex-wrap items-end gap-3">
           {SPACING.map((unit) => (
             <div key={unit} className="text-center text-xs text-ink-muted">
-              <div className="rounded bg-accent/70" style={{ width: `${unit * 4}px`, height: `${unit * 4}px` }} />
+              <div
+                className="rounded bg-accent/70"
+                style={{ width: `${unit * 4}px`, height: `${unit * 4}px` }}
+              />
               {unit * 4}px
             </div>
           ))}

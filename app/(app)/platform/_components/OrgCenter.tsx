@@ -8,15 +8,31 @@ import { DashboardTab, IdentityTab, TreeTab, WorkforceTab } from "./OrgViews";
 import { BranchesTab, PermissionsTab, RolesTab, TeamsTab, UsersTab } from "./OrgPeople";
 import { Tabs } from "@/components/ui/Tabs";
 
-const TAB_KEYS = ["dashboard", "tree", "users", "teams", "roles", "permissions", "branches", "identity", "workforce"] as const;
+const TAB_KEYS = [
+  "dashboard",
+  "tree",
+  "users",
+  "teams",
+  "roles",
+  "permissions",
+  "branches",
+  "identity",
+  "workforce",
+] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
-type Distribute<T> = T extends unknown ? Omit<T, "tenantId" | "actor" | "at"> & { at?: string } : never;
+type Distribute<T> = T extends unknown
+  ? Omit<T, "tenantId" | "actor" | "at"> & { at?: string }
+  : never;
 export type UiEvent = Distribute<OrgEvent>;
 export type Persona = (typeof DEMO_PERSONAS)[number];
 export type OrgTabProps = {
-  state: OrgState; env: ReturnType<typeof demoOrgOk>["env"]; asOf: string; persona: Persona;
-  send: (event: UiEvent) => string | undefined; sendAsPlatform: (event: UiEvent) => string | undefined;
+  state: OrgState;
+  env: ReturnType<typeof demoOrgOk>["env"];
+  asOf: string;
+  persona: Persona;
+  send: (event: UiEvent) => string | undefined;
+  sendAsPlatform: (event: UiEvent) => string | undefined;
 };
 
 // Local simulation only. Every workload figure, availability and recommendation comes from KOE's one organization module (koe-org.ts);
@@ -34,7 +50,16 @@ export function OrgCenter() {
   const state = store.current;
   const run = (event: UiEvent, actor: string): string | undefined => {
     clock.current += 60_000;
-    const result = reduceOrg(store.current, { at: new Date(clock.current).toISOString(), ...event, tenantId: persona.tenantId, actor } as OrgEvent, source.current.env);
+    const result = reduceOrg(
+      store.current,
+      {
+        at: new Date(clock.current).toISOString(),
+        ...event,
+        tenantId: persona.tenantId,
+        actor,
+      } as OrgEvent,
+      source.current.env,
+    );
     store.current = result.state;
     setMessage(result.error ?? null);
     setVersion((value) => value + 1);
@@ -42,23 +67,59 @@ export function OrgCenter() {
   };
   const send = (event: UiEvent) => run(event, persona.actor);
   const sendAsPlatform = (event: UiEvent) => run(event, "system"); // simulates what the platform reports: an invitation accepted, a sign-in
-  const props: OrgTabProps = { state, env: source.current.env, asOf: new Date(clock.current).toISOString(), persona, send, sendAsPlatform };
+  const props: OrgTabProps = {
+    state,
+    env: source.current.env,
+    asOf: new Date(clock.current).toISOString(),
+    persona,
+    send,
+    sendAsPlatform,
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-muted">Simulación local: no se conecta ningún directorio ni proveedor de identidad. KOE analiza la fuerza de trabajo y recomienda; NEX solo prepara propuestas. Crear administradores, eliminar usuarios, cambiar permisos críticos y cambiar al propietario lo decide siempre una persona.</p>
+        <p className="text-sm text-ink-muted">
+          Simulación local: no se conecta ningún directorio ni proveedor de identidad. KOE analiza
+          la fuerza de trabajo y recomienda; NEX solo prepara propuestas. Crear administradores,
+          eliminar usuarios, cambiar permisos críticos y cambiar al propietario lo decide siempre
+          una persona.
+        </p>
         <label className="flex items-center gap-2 text-sm text-ink-muted">
           Actuar como
-          <select aria-label="Actuar como" className="rounded-xl border border-line bg-raised px-3 py-1.5 text-ink" value={personaId} onChange={(event) => { setPersonaId(event.target.value); setMessage(null); }}>
-            {DEMO_PERSONAS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          <select
+            aria-label="Actuar como"
+            className="rounded-xl border border-line bg-raised px-3 py-1.5 text-ink"
+            value={personaId}
+            onChange={(event) => {
+              setPersonaId(event.target.value);
+              setMessage(null);
+            }}
+          >
+            {DEMO_PERSONAS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
           </select>
         </label>
       </div>
 
-      <Tabs label="Organización e identidad" items={TAB_KEYS.map((key) => ({ key, label: label("tabs", key) }))} value={tab} onChange={(key) => { setTab(key); setMessage(null); }} />
+      <Tabs
+        label="Organización e identidad"
+        items={TAB_KEYS.map((key) => ({ key, label: label("tabs", key) }))}
+        value={tab}
+        onChange={(key) => {
+          setTab(key);
+          setMessage(null);
+        }}
+      />
 
-      {message && <p role="alert" className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger-soft">{message}</p>}
+      {message && (
+        <p role="alert" className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger-soft">
+          {message}
+        </p>
+      )}
 
       <div role="tabpanel" aria-label={label("tabs", tab)}>
         {tab === "dashboard" && <DashboardTab {...props} />}

@@ -9,7 +9,12 @@ export const GET = api(async ({ db, request }) => {
   const params = new URL(request.url).searchParams;
   const status = params.get("status");
   const search = params.get("search")?.slice(0, 120);
-  return ok({ clients: await db.listClients(tenantId, { search: search || undefined, status: status === "active" || status === "inactive" ? status : undefined }) });
+  return ok({
+    clients: await db.listClients(tenantId, {
+      search: search || undefined,
+      status: status === "active" || status === "inactive" ? status : undefined,
+    }),
+  });
 });
 
 export const POST = api(async ({ db, request }) => {

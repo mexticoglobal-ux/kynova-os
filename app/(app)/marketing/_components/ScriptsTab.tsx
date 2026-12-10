@@ -2,7 +2,12 @@
 
 import { useId, useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
-import { CREATOR_LIMITS, PRODUCTION_STAGES, type ProductionStage, type Video } from "@/lib/contracts/creator";
+import {
+  CREATOR_LIMITS,
+  PRODUCTION_STAGES,
+  type ProductionStage,
+  type Video,
+} from "@/lib/contracts/creator";
 import { formatDuration, scriptStats } from "@/lib/creator";
 import type { CreatorStudioActions } from "./useCreatorStudio";
 import { AREA, FIELD, LABEL, OPTION } from "@/components/ui/form";
@@ -18,7 +23,15 @@ type Props = {
 
 // A title can never be empty, but the field has to let it be cleared while retyping: it keeps a local draft and
 // only saves non-empty values; on blur it goes back to the saved title.
-function TitleField({ id, title, onCommit }: { id: string; title: string; onCommit: (title: string) => void }) {
+function TitleField({
+  id,
+  title,
+  onCommit,
+}: {
+  id: string;
+  title: string;
+  onCommit: (title: string) => void;
+}) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <input
@@ -47,8 +60,14 @@ export function ScriptsTab({ videos, selectedId, onSelect, onGoIdeas, actions }:
     return (
       <div className="space-y-4">
         <h3 className="font-medium">{copy.title}</h3>
-        <p className="rounded-xl border border-line bg-shade p-4 text-sm text-ink-soft">{copy.empty}</p>
-        <button type="button" onClick={onGoIdeas} className={buttonClass("primary", "md", "min-h-11")}>
+        <p className="rounded-xl border border-line bg-shade p-4 text-sm text-ink-soft">
+          {copy.empty}
+        </p>
+        <button
+          type="button"
+          onClick={onGoIdeas}
+          className={buttonClass("primary", "md", "min-h-11")}
+        >
           {copy.goIdeas}
         </button>
       </div>
@@ -64,7 +83,12 @@ export function ScriptsTab({ videos, selectedId, onSelect, onGoIdeas, actions }:
         <label htmlFor={`${ids}-pick`} className={LABEL}>
           {copy.pick}
         </label>
-        <select id={`${ids}-pick`} value={video.id} onChange={(event) => onSelect(event.target.value)} className={FIELD}>
+        <select
+          id={`${ids}-pick`}
+          value={video.id}
+          onChange={(event) => onSelect(event.target.value)}
+          className={FIELD}
+        >
           {videos.map((candidate) => (
             <option key={candidate.id} value={candidate.id} className={OPTION}>
               {candidate.title}
@@ -78,7 +102,12 @@ export function ScriptsTab({ videos, selectedId, onSelect, onGoIdeas, actions }:
           <label htmlFor={`${ids}-name`} className={LABEL}>
             {copy.name}
           </label>
-          <TitleField key={video.id} id={`${ids}-name`} title={video.title} onCommit={(title) => actions.updateVideo(video.id, { title })} />
+          <TitleField
+            key={video.id}
+            id={`${ids}-name`}
+            title={video.title}
+            onCommit={(title) => actions.updateVideo(video.id, { title })}
+          />
         </div>
         <div className="sm:col-span-2">
           <label htmlFor={`${ids}-hook`} className={LABEL}>
@@ -123,7 +152,12 @@ export function ScriptsTab({ videos, selectedId, onSelect, onGoIdeas, actions }:
           <label htmlFor={`${ids}-stage`} className={LABEL}>
             {copy.stage}
           </label>
-          <select id={`${ids}-stage`} value={video.stage} onChange={(event) => actions.setStage(video.id, event.target.value as ProductionStage)} className={FIELD}>
+          <select
+            id={`${ids}-stage`}
+            value={video.stage}
+            onChange={(event) => actions.setStage(video.id, event.target.value as ProductionStage)}
+            className={FIELD}
+          >
             {PRODUCTION_STAGES.map((stage) => (
               <option key={stage} value={stage} className={OPTION}>
                 {stages[stage]}
@@ -139,17 +173,26 @@ export function ScriptsTab({ videos, selectedId, onSelect, onGoIdeas, actions }:
             id={`${ids}-planned`}
             type="date"
             value={video.plannedDate ?? ""}
-            onChange={(event) => actions.updateVideo(video.id, { plannedDate: event.target.value === "" ? null : event.target.value })}
+            onChange={(event) =>
+              actions.updateVideo(video.id, {
+                plannedDate: event.target.value === "" ? null : event.target.value,
+              })
+            }
             className={FIELD}
           />
         </div>
       </div>
 
       <p role="status" className="text-sm text-ink-soft">
-        <span className="font-medium text-ink">{words}</span> {copy.words} · {copy.duration}: <span className="font-medium text-ink">{formatDuration(seconds)}</span>
+        <span className="font-medium text-ink">{words}</span> {copy.words} · {copy.duration}:{" "}
+        <span className="font-medium text-ink">{formatDuration(seconds)}</span>
       </p>
 
-      <button type="button" onClick={() => actions.removeVideo(video.id)} className={buttonClass("secondary", "md", "min-h-11")}>
+      <button
+        type="button"
+        onClick={() => actions.removeVideo(video.id)}
+        className={buttonClass("secondary", "md", "min-h-11")}
+      >
         {copy.remove}
       </button>
     </div>

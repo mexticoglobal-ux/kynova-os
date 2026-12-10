@@ -6,7 +6,13 @@ import { APP_PATHS, safeNext } from "@/lib/auth/paths";
 import { ROLES, can, type Permission, type Role } from "@/lib/contracts/backend";
 import type { ModuleId } from "./events";
 
-export type AuthSession = { userId: string; tenantId: string | null; role: Role | null; issuedAt: string; expiresAt: string };
+export type AuthSession = {
+  userId: string;
+  tenantId: string | null;
+  role: Role | null;
+  issuedAt: string;
+  expiresAt: string;
+};
 
 export const SESSION_REFRESH_SKEW_SECONDS = 120; // a session is renewed this long before it ends
 
@@ -20,8 +26,19 @@ export function sessionState(session: Pick<AuthSession, "expiresAt">, now: strin
 
 /** The steps of each flow, declared. They are carried out by the sign-in that exists; this is the contract any replacement must keep. */
 export const AUTH_FLOWS = {
-  login: ["pedir el enlace o código al correo", "validar el origen permitido", "intercambiar el código por una sesión", "guardar la sesión en una cookie httpOnly", "elegir la empresa activa"],
-  refresh: ["comprobar el estado de la sesión", "renovar con el token de refresco", "reemplazar la cookie", "si falla, tratarla como expirada"],
+  login: [
+    "pedir el enlace o código al correo",
+    "validar el origen permitido",
+    "intercambiar el código por una sesión",
+    "guardar la sesión en una cookie httpOnly",
+    "elegir la empresa activa",
+  ],
+  refresh: [
+    "comprobar el estado de la sesión",
+    "renovar con el token de refresco",
+    "reemplazar la cookie",
+    "si falla, tratarla como expirada",
+  ],
   logout: ["revocar la sesión en el servidor", "borrar la cookie", "volver a /login"],
 } as const;
 
@@ -35,16 +52,26 @@ const MODULE_PERMISSIONS: Partial<Record<ModuleId, Partial<Record<ModuleAction, 
   users: { write: "admin", admin: "admin" },
   workers: { write: "write", admin: "admin" },
 };
-export const permissionFor = (module: ModuleId, action: ModuleAction): Permission => MODULE_PERMISSIONS[module]?.[action] ?? action;
+export const permissionFor = (module: ModuleId, action: ModuleAction): Permission =>
+  MODULE_PERMISSIONS[module]?.[action] ?? action;
 /** Whether a role may do an action in a module. No role (not signed in, or not in the company) may do nothing. */
-export const canDo = (role: Role | null | undefined, module: ModuleId, action: ModuleAction): boolean => can(role, permissionFor(module, action));
+export const canDo = (
+  role: Role | null | undefined,
+  module: ModuleId,
+  action: ModuleAction,
+): boolean => can(role, permissionFor(module, action));
 
 export type PermissionMatrix = Record<ModuleId, Record<Role, Record<ModuleAction, boolean>>>;
 export function permissionMatrix(modules: readonly ModuleId[]): PermissionMatrix {
   const out = {} as PermissionMatrix;
   for (const area of modules) {
     out[area] = {} as PermissionMatrix[ModuleId];
-    for (const role of ROLES) out[area][role] = { read: canDo(role, area, "read"), write: canDo(role, area, "write"), admin: canDo(role, area, "admin") };
+    for (const role of ROLES)
+      out[area][role] = {
+        read: canDo(role, area, "read"),
+        write: canDo(role, area, "write"),
+        admin: canDo(role, area, "admin"),
+      };
   }
   return out;
 }
@@ -59,8 +86,11 @@ export const ROUTE_RULES: readonly RouteRule[] = [
   { prefix: "/settings", needs: "admin" },
 ];
 
-export const isProtectedPath = (pathname: string): boolean => APP_PATHS.some((prefix) => pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`));
-export const requiredPermission = (pathname: string): Permission => ROUTE_RULES.find((rule) => pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`))?.needs ?? "read";
+export const isProtectedPath = (pathname: string): boolean =>
+  APP_PATHS.some((prefix) => pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`));
+export const requiredPermission = (pathname: string): Permission =>
+  ROUTE_RULES.find((rule) => pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`))
+    ?.needs ?? "read";
 
 export type RouteDecision =
   | { action: "allow" }
@@ -69,9 +99,14 @@ export type RouteDecision =
   | { action: "forbidden"; needs: Permission };
 
 /** What to do with a request: let it through, send the person to sign in, to create their company, or refuse it. */
-export function authorizeRoute(pathname: string, session: AuthSession | null, now: string): RouteDecision {
+export function authorizeRoute(
+  pathname: string,
+  session: AuthSession | null,
+  now: string,
+): RouteDecision {
   if (!isProtectedPath(pathname)) return { action: "allow" };
-  if (!session || sessionState(session, now) === "expired") return { action: "login", redirectTo: `/login?next=${encodeURIComponent(safeNext(pathname))}` };
+  if (!session || sessionState(session, now) === "expired")
+    return { action: "login", redirectTo: `/login?next=${encodeURIComponent(safeNext(pathname))}` };
   if (!session.tenantId || !session.role) return { action: "onboarding" };
   const needs = requiredPermission(pathname);
   return can(session.role, needs) ? { action: "allow" } : { action: "forbidden", needs };

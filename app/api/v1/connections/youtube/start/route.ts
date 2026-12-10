@@ -13,8 +13,18 @@ export const POST = api(async ({ userId, request }) => {
   const tenantId = asText(await readBody(request), "tenantId");
   if (!tenantId || !UUID.test(tenantId)) return invalid();
   const deps = await youtubeDepsFromEnv(process.env);
-  const result = await startYoutubeConnection(deps, { tenantId, userId, origin: request.nextUrl.origin });
+  const result = await startYoutubeConnection(deps, {
+    tenantId,
+    userId,
+    origin: request.nextUrl.origin,
+  });
   if (result.ok) return ok({ url: result.url });
-  if (result.code === "not_configured") return noStore(NextResponse.json({ error: "not_configured", missing: result.missing ?? [] }, { status: 503 }));
+  if (result.code === "not_configured")
+    return noStore(
+      NextResponse.json(
+        { error: "not_configured", missing: result.missing ?? [] },
+        { status: 503 },
+      ),
+    );
   return fail(result.code, result.code === "invalid_request" ? 400 : 503);
 });

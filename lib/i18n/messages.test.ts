@@ -19,17 +19,26 @@ function compareShape(reference: unknown, candidate: unknown, path: string, issu
       candidate.forEach((word, index) => compareShape("", word, `${path}[${index}]`, issues));
       return;
     }
-    if (candidate.length !== reference.length) issues.push(`${path}: length ${candidate.length} !== ${reference.length}`);
-    reference.forEach((item, index) => compareShape(item, candidate[index], `${path}[${index}]`, issues));
+    if (candidate.length !== reference.length)
+      issues.push(`${path}: length ${candidate.length} !== ${reference.length}`);
+    reference.forEach((item, index) =>
+      compareShape(item, candidate[index], `${path}[${index}]`, issues),
+    );
     return;
   }
   if (typeof reference === "object" && reference !== null) {
-    if (typeof candidate !== "object" || candidate === null) return void issues.push(`${path}: expected object`);
+    if (typeof candidate !== "object" || candidate === null)
+      return void issues.push(`${path}: expected object`);
     const referenceKeys = Object.keys(reference).sort();
     const candidateKeys = Object.keys(candidate).sort();
     if (referenceKeys.join() !== candidateKeys.join()) issues.push(`${path}: keys differ`);
     for (const key of referenceKeys) {
-      compareShape((reference as Record<string, unknown>)[key], (candidate as Record<string, unknown>)[key], `${path}.${key}`, issues);
+      compareShape(
+        (reference as Record<string, unknown>)[key],
+        (candidate as Record<string, unknown>)[key],
+        `${path}.${key}`,
+        issues,
+      );
     }
   }
 }

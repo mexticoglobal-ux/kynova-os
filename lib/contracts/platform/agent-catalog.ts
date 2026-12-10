@@ -27,26 +27,63 @@ export type AgentLimits = {
   maxRetries: number; // retries of one step after a temporary failure
   loopThreshold: number; // how many times the same step may repeat before the session is stopped
 };
-export const AGENT_LIMIT_DEFAULTS: AgentLimits = { maxSteps: 12, maxAiCalls: 4, budgetMicros: 100_000, maxDurationMs: 600_000, maxRetries: 2, loopThreshold: 2 };
+export const AGENT_LIMIT_DEFAULTS: AgentLimits = {
+  maxSteps: 12,
+  maxAiCalls: 4,
+  budgetMicros: 100_000,
+  maxDurationMs: 600_000,
+  maxRetries: 2,
+  loopThreshold: 2,
+};
 /** The hard ceilings: no playbook and no start request may go beyond them. */
-export const AGENT_LIMIT_CEILINGS: AgentLimits = { maxSteps: 25, maxAiCalls: 10, budgetMicros: 5_000_000, maxDurationMs: 3_600_000, maxRetries: 4, loopThreshold: 5 };
+export const AGENT_LIMIT_CEILINGS: AgentLimits = {
+  maxSteps: 25,
+  maxAiCalls: 10,
+  budgetMicros: 5_000_000,
+  maxDurationMs: 3_600_000,
+  maxRetries: 4,
+  loopThreshold: 5,
+};
 
 export function validateLimits(limits: AgentLimits): string[] {
   const issues: string[] = [];
   for (const key of Object.keys(AGENT_LIMIT_CEILINGS) as (keyof AgentLimits)[]) {
     const value = limits[key];
-    if (!Number.isInteger(value) || value <= 0 || value > AGENT_LIMIT_CEILINGS[key]) issues.push(key);
+    if (!Number.isInteger(value) || value <= 0 || value > AGENT_LIMIT_CEILINGS[key])
+      issues.push(key);
   }
   return issues;
 }
 
 // ---------------------------------------------------------------- why a session stopped, and how it can end
-export const STOP_REASONS = ["steps", "aiCalls", "budget", "timeout", "loop", "killSwitch", "rejected", "cancelled"] as const;
+export const STOP_REASONS = [
+  "steps",
+  "aiCalls",
+  "budget",
+  "timeout",
+  "loop",
+  "killSwitch",
+  "rejected",
+  "cancelled",
+] as const;
 export type StopReason = (typeof STOP_REASONS)[number];
-export const SESSION_STATUSES = ["running", "waitingApproval", "escalated", "completed", "stopped", "cancelled", "handedOff"] as const;
+export const SESSION_STATUSES = [
+  "running",
+  "waitingApproval",
+  "escalated",
+  "completed",
+  "stopped",
+  "cancelled",
+  "handedOff",
+] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
 /** A session in one of these never moves again. */
-export const FINAL_STATUSES: readonly SessionStatus[] = ["completed", "stopped", "cancelled", "handedOff"];
+export const FINAL_STATUSES: readonly SessionStatus[] = [
+  "completed",
+  "stopped",
+  "cancelled",
+  "handedOff",
+];
 
 // ---------------------------------------------------------------- playbooks
 export type Playbook = {
@@ -62,20 +99,40 @@ export type Playbook = {
 
 export const PLAYBOOKS: readonly Playbook[] = [
   {
-    id: "sales.qualify", label: "Calificar un prospecto", workerId: "sales", params: ["contacto"],
-    summary: "Lee al contacto, calcula su calificación, pide un análisis, recuerda el resultado y deja un borrador de primer mensaje. No envía nada.",
+    id: "sales.qualify",
+    label: "Calificar un prospecto",
+    workerId: "sales",
+    params: ["contacto"],
+    summary:
+      "Lee al contacto, calcula su calificación, pide un análisis, recuerda el resultado y deja un borrador de primer mensaje. No envía nada.",
     steps: [
       { kind: "tool", tool: "contact.read", input: { contacto: "{contacto}" } },
       { kind: "tool", tool: "lead.score", input: { prospecto: "{contacto}" } },
       { kind: "think", purposeId: "lead.analyze", note: "Analiza al prospecto" },
-      { kind: "remember", key: "calificacion", value: "Calificación preparada para {contacto}", sensitivity: "business" },
-      { kind: "tool", tool: "message.draft", input: { contacto: "{contacto}", tema: "primer contacto" } },
-      { kind: "finish", result: "Prospecto {contacto} calificado y borrador de primer mensaje listo para aprobar." },
+      {
+        kind: "remember",
+        key: "calificacion",
+        value: "Calificación preparada para {contacto}",
+        sensitivity: "business",
+      },
+      {
+        kind: "tool",
+        tool: "message.draft",
+        input: { contacto: "{contacto}", tema: "primer contacto" },
+      },
+      {
+        kind: "finish",
+        result: "Prospecto {contacto} calificado y borrador de primer mensaje listo para aprobar.",
+      },
     ],
   },
   {
-    id: "followup.nudge", label: "Dar seguimiento a un contacto", workerId: "followup", params: ["contacto", "tema"],
-    summary: "Lee al contacto, redacta el seguimiento con ayuda de la IA y deja una tarea interna. No envía nada.",
+    id: "followup.nudge",
+    label: "Dar seguimiento a un contacto",
+    workerId: "followup",
+    params: ["contacto", "tema"],
+    summary:
+      "Lee al contacto, redacta el seguimiento con ayuda de la IA y deja una tarea interna. No envía nada.",
     steps: [
       { kind: "tool", tool: "contact.read", input: { contacto: "{contacto}" } },
       { kind: "think", purposeId: "message.draft", note: "Redacta el seguimiento" },
@@ -85,7 +142,10 @@ export const PLAYBOOKS: readonly Playbook[] = [
     ],
   },
   {
-    id: "reporter.daily", label: "Resumen del negocio", workerId: "reporter", params: ["tema"],
+    id: "reporter.daily",
+    label: "Resumen del negocio",
+    workerId: "reporter",
+    params: ["tema"],
     summary: "Prepara un resumen de un tema con ayuda de la IA.",
     steps: [
       { kind: "tool", tool: "summary.prepare", input: { tema: "{tema}" } },
@@ -94,14 +154,27 @@ export const PLAYBOOKS: readonly Playbook[] = [
     ],
   },
   {
-    id: "collections.reminder", label: "Recordatorio de cobro", workerId: "collections", params: ["contacto", "cliente", "monto"],
-    summary: "Prepara el recordatorio y pide un enlace de cobro. El enlace mueve dinero: siempre espera a una persona.",
+    id: "collections.reminder",
+    label: "Recordatorio de cobro",
+    workerId: "collections",
+    params: ["contacto", "cliente", "monto"],
+    summary:
+      "Prepara el recordatorio y pide un enlace de cobro. El enlace mueve dinero: siempre espera a una persona.",
     steps: [
       { kind: "tool", tool: "contact.read", input: { contacto: "{contacto}" } },
-      { kind: "tool", tool: "message.draft", input: { contacto: "{contacto}", tema: "recordatorio de pago" } },
-      { kind: "tool", tool: "payment.createLink", input: { cliente: "{cliente}", monto: "{monto}" } },
+      {
+        kind: "tool",
+        tool: "message.draft",
+        input: { contacto: "{contacto}", tema: "recordatorio de pago" },
+      },
+      {
+        kind: "tool",
+        tool: "payment.createLink",
+        input: { cliente: "{cliente}", monto: "{monto}" },
+      },
       { kind: "finish", result: "Recordatorio y enlace de cobro de {cliente} preparados." },
     ],
   },
 ];
-export const playbookById = (id: string): Playbook | undefined => PLAYBOOKS.find((item) => item.id === id);
+export const playbookById = (id: string): Playbook | undefined =>
+  PLAYBOOKS.find((item) => item.id === id);

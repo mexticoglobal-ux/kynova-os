@@ -6,20 +6,24 @@ description: Cierra cualquier tarea M o L de KYNOVA OS — verifica (typecheck, 
 # kyn-ship
 
 ## Propósito
+
 Convertir trabajo terminado en un cambio verificado, revisado, documentado y entregado de forma segura.
 
 ## Cuándo usarlo
+
 - Al finalizar cualquier tarea M o L.
 - Al cerrar `kyn-data`, `kyn-ai` o `kyn-module`.
 - Cuando se solicita commit, pull request o despliegue.
 - Al interrumpir una tarea que debe quedar registrada para retomarla.
 
 ## Cuándo NO usarlo
+
 - Tareas S: basta con la verificación de los hooks.
 - Investigación o análisis sin cambios (workflow W5).
 - Mientras haya verificaciones en rojo que no se han corregido.
 
 ## Entradas
+
 - Brief aprobado de la tarea: objetivo, alcance y criterios de terminado.
 - Cambios pendientes en el repositorio.
 - Resúmenes de cierre de los Skills aplicados.
@@ -27,6 +31,7 @@ Convertir trabajo terminado en un cambio verificado, revisado, documentado y ent
 - Destino solicitado: solo commit, pull request o despliegue (preview o producción).
 
 ## Procedimiento
+
 1. Revisar el estado de git y el diff completo.
 2. Confirmar que el diff se ajusta al alcance aprobado; revertir o separar lo que esté fuera de alcance.
 3. Confirmar que el diff no contiene secretos, archivos locales de entorno, artefactos de build ni archivos comprimidos.
@@ -50,6 +55,7 @@ Convertir trabajo terminado en un cambio verificado, revisado, documentado y ent
 16. Tras desplegar, verificar el entorno de destino y reportar el resultado.
 
 ## Checklist
+
 - [ ] Diff dentro del alcance aprobado.
 - [ ] Sin secretos ni artefactos en el diff.
 - [ ] Typecheck, lint, tests y build en verde.
@@ -64,13 +70,16 @@ Convertir trabajo terminado en un cambio verificado, revisado, documentado y ent
 - [ ] Despliegue solo con aprobación y en el orden establecido.
 
 ## Definición de terminado
+
 Verificaciones en verde o explícitamente reportadas como inexistentes, revisiones ejecutadas sin
 hallazgos altos o críticos abiertos, criterios del brief cumplidos, memoria del proyecto coherente con
 el código, cambios entregados en commit o pull request, y despliegue realizado y verificado solo
 cuando fue aprobado.
 
 ## Salida
+
 Informe de cierre con:
+
 - Objetivo y alcance entregado.
 - Resultado de cada verificación: verde, rojo u omitida con motivo.
 - Hallazgos de revisión resueltos y aceptados.

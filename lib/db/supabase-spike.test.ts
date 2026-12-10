@@ -16,7 +16,11 @@ describe("Supabase spike runtime config", () => {
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     vi.stubEnv("SPIKE_SECRET_CANARY", "never-return-this-test-value");
     const config = getSupabaseSpikeConfig();
-    expect(config).toEqual({ url: "https://kynova-test.supabase.co", publishableKey: "sb_publishable_test", canaryConfigured: true });
+    expect(config).toEqual({
+      url: "https://kynova-test.supabase.co",
+      publishableKey: "sb_publishable_test",
+      canaryConfigured: true,
+    });
     expect(JSON.stringify(config)).not.toContain("never-return-this-test-value");
   });
 

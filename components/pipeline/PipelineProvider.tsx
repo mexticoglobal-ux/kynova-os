@@ -1,11 +1,28 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Lead } from "@/lib/contracts/pipeline";
 import type { LeadDto, ServerDigest, TranscriptEntry } from "@/lib/contracts/backend";
 import { NOVA_DRAFT_PACK, type ClientPack } from "@/lib/audit-packs/nova-draft";
 import { apiFetch, errorMessage } from "@/lib/api/client";
-import { approveMeeting, digest, discardMeeting, leadFromHandoff, seedLeads, sortLeads, type Digest } from "@/lib/pipeline";
+import {
+  approveMeeting,
+  digest,
+  discardMeeting,
+  leadFromHandoff,
+  seedLeads,
+  sortLeads,
+  type Digest,
+} from "@/lib/pipeline";
 import { digestFromServer, leadFromDto } from "@/lib/modules/leads/map";
 import type { ChatState, Handoff } from "@/lib/guided-chat";
 import { useSession } from "@/components/session/SessionProvider";
@@ -43,9 +60,19 @@ type PipelineContextValue = {
 
 const PipelineContext = createContext<PipelineContextValue | null>(null);
 
-type Props = { children: ReactNode; pack?: ClientPack; seed?: boolean; backend?: { tenantId: string } };
+type Props = {
+  children: ReactNode;
+  pack?: ClientPack;
+  seed?: boolean;
+  backend?: { tenantId: string };
+};
 
-export function PipelineProvider({ children, pack = NOVA_DRAFT_PACK, seed = true, backend }: Props) {
+export function PipelineProvider({
+  children,
+  pack = NOVA_DRAFT_PACK,
+  seed = true,
+  backend,
+}: Props) {
   return backend ? (
     <BackendPipeline pack={pack} tenantId={backend.tenantId}>
       {children}
@@ -57,7 +84,15 @@ export function PipelineProvider({ children, pack = NOVA_DRAFT_PACK, seed = true
   );
 }
 
-function DemoPipeline({ children, pack, seed }: { children: ReactNode; pack: ClientPack; seed: boolean }) {
+function DemoPipeline({
+  children,
+  pack,
+  seed,
+}: {
+  children: ReactNode;
+  pack: ClientPack;
+  seed: boolean;
+}) {
   const [leads, setLeads] = useState<Lead[]>(() => (seed ? seedLeads(pack) : []));
   const [focusId, setFocusId] = useState<string | null>(null);
   const counter = useRef(1);
@@ -84,8 +119,18 @@ function DemoPipeline({ children, pack, seed }: { children: ReactNode; pack: Cli
       },
       approveMeeting: async (id) => setLeads((current) => approveMeeting(current, id)),
       discardMeeting: async (id) => setLeads((current) => discardMeeting(current, id)),
-      winLead: async (id) => setLeads((current) => current.map((lead) => (lead.id === id ? { ...lead, stage: "won", approval: null, nextAction: "Cliente: dar la bienvenida" } : lead))),
-      startFollowUp: async (id) => setLeads((current) => current.map((lead) => (lead.id === id ? { ...lead, inFollowUp: true } : lead))),
+      winLead: async (id) =>
+        setLeads((current) =>
+          current.map((lead) =>
+            lead.id === id
+              ? { ...lead, stage: "won", approval: null, nextAction: "Cliente: dar la bienvenida" }
+              : lead,
+          ),
+        ),
+      startFollowUp: async (id) =>
+        setLeads((current) =>
+          current.map((lead) => (lead.id === id ? { ...lead, inFollowUp: true } : lead)),
+        ),
       refresh: async () => undefined,
     }),
     [pack, leads, focusId],
@@ -94,7 +139,15 @@ function DemoPipeline({ children, pack, seed }: { children: ReactNode; pack: Cli
   return <PipelineContext.Provider value={value}>{children}</PipelineContext.Provider>;
 }
 
-function BackendPipeline({ children, pack, tenantId }: { children: ReactNode; pack: ClientPack; tenantId: string }) {
+function BackendPipeline({
+  children,
+  pack,
+  tenantId,
+}: {
+  children: ReactNode;
+  pack: ClientPack;
+  tenantId: string;
+}) {
   const session = useSession();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [server, setServer] = useState<ServerDigest | null>(null);
@@ -112,10 +165,17 @@ function BackendPipeline({ children, pack, tenantId }: { children: ReactNode; pa
     if (!leadsResult.ok) setError(errorMessage(leadsResult.error));
     else {
       setError(null);
-      setLeads(leadsResult.data.leads.map((dto) => leadFromDto(dto, pack, sessionStartedAt.current)));
+      setLeads(
+        leadsResult.data.leads.map((dto) => leadFromDto(dto, pack, sessionStartedAt.current)),
+      );
     }
     // The dashboard fetch also marks the visit; keep the first answer of a visit for "while you were away".
-    if (dashboardResult.ok) setServer((current) => (current ? { ...dashboardResult.data, since: current.since, sinceVisit: current.sinceVisit } : dashboardResult.data));
+    if (dashboardResult.ok)
+      setServer((current) =>
+        current
+          ? { ...dashboardResult.data, since: current.since, sinceVisit: current.sinceVisit }
+          : dashboardResult.data,
+      );
     setLoading(false);
   }, [tenantId, pack]);
 
@@ -145,7 +205,20 @@ function BackendPipeline({ children, pack, tenantId }: { children: ReactNode; pa
       pack,
       leads,
       sorted,
-      digest: server ? digestFromServer(server, leads) : { overnight: { analyzed: 0, hot: 0, awaitingApproval: 0, needFollowUp: 0, withMeeting: 0 }, session: [], approvals: [], total: 0 },
+      digest: server
+        ? digestFromServer(server, leads)
+        : {
+            overnight: {
+              analyzed: 0,
+              hot: 0,
+              awaitingApproval: 0,
+              needFollowUp: 0,
+              withMeeting: 0,
+            },
+            session: [],
+            approvals: [],
+            total: 0,
+          },
       activity: server?.activity ?? [],
       server,
       loading,
@@ -156,7 +229,9 @@ function BackendPipeline({ children, pack, tenantId }: { children: ReactNode; pa
       focus: setFocusId,
       receiveHandoff: async (_handoff, context) => {
         if (!context) return;
-        const result = await apiFetch<{ leadId: string }>("/api/v1/prospects", { body: { tenantId, state: context.state, transcript: context.transcript } });
+        const result = await apiFetch<{ leadId: string }>("/api/v1/prospects", {
+          body: { tenantId, state: context.state, transcript: context.transcript },
+        });
         if (!result.ok) {
           setError(errorMessage(result.error));
           return;
@@ -173,7 +248,8 @@ function BackendPipeline({ children, pack, tenantId }: { children: ReactNode; pa
         if (lead?.approvalId) await act(`/api/v1/approvals/${lead.approvalId}`, { approve: false });
       },
       winLead: async (id) => void (await act(`/api/v1/leads/${id}/win`, {})),
-      startFollowUp: async (id) => void (await act(`/api/v1/leads/${id}/status`, { status: "working" }, "PATCH")),
+      startFollowUp: async (id) =>
+        void (await act(`/api/v1/leads/${id}/status`, { status: "working" }, "PATCH")),
       refresh,
     };
   }, [pack, leads, server, loading, error, session, focusId, tenantId, refresh, act]);

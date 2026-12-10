@@ -2,7 +2,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ mode: "demo" as "demo" | "backend" }));
-vi.mock("@/components/session/SessionProvider", () => ({ useSession: () => ({ mode: session.mode }) }));
+vi.mock("@/components/session/SessionProvider", () => ({
+  useSession: () => ({ mode: session.mode }),
+}));
 
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { ModuleView } from "./ModuleView";
@@ -24,7 +26,11 @@ describe("ModuleView with real data", () => {
 
   it("signed in, hides the examples and says Sin información where there is no source", () => {
     session.mode = "backend";
-    show(<ModuleView moduleKey="sales" hideExamplesWhenConnected>real content</ModuleView>);
+    show(
+      <ModuleView moduleKey="sales" hideExamplesWhenConnected>
+        real content
+      </ModuleView>,
+    );
     expect(screen.getByText("real content")).toBeTruthy();
     expect(screen.queryByText("Valor del pipeline")).toBeNull();
     expect(screen.queryByText("Oportunidades recientes")).toBeNull();

@@ -8,7 +8,10 @@ import { BackendError, errorOf } from "./backend";
 export type IngestStatus = "accepted" | "duplicate" | "rejected";
 
 /** `signatureValid` is true only because the caller verified the provider's signature BEFORE calling: this file never decides that. */
-export async function ingestInboundEvent(client: SupabaseClient, input: { keyHash: string; provider: string; externalEventId: string; payload: unknown }): Promise<IngestStatus> {
+export async function ingestInboundEvent(
+  client: SupabaseClient,
+  input: { keyHash: string; provider: string; externalEventId: string; payload: unknown },
+): Promise<IngestStatus> {
   const { data, error } = await client.rpc("ingest_inbound_event", {
     p_key_hash: input.keyHash,
     p_provider: input.provider,

@@ -56,7 +56,10 @@ export function creatorReadiness(
       need: `Activación explícita para la empresa: ${CREATOR_ACTIVATION}.`,
     });
   if (!workersAiAvailable)
-    missing.push({ code: "workerBinding", need: "Binding de Cloudflare Workers AI en el Worker de Preview." });
+    missing.push({
+      code: "workerBinding",
+      need: "Binding de Cloudflare Workers AI en el Worker de Preview.",
+    });
   // only an ACTIVE prompt is handed out here: a draft never reaches a real person (rules/ai.md 4)
   if (!instructionsOf(CREATOR_SCRIPT_AI.promptId))
     missing.push({
@@ -110,7 +113,12 @@ export type CreatorScriptParams = {
   /** the user the server verified from the session */ requestedBy: string;
   input: ScriptRequest;
   env: EnvSource;
-  executor?: Partial<Pick<ExecutorDeps, "registry" | "fetchImpl" | "now" | "clock" | "sleep" | "workersAi" | "gatewayId">>;
+  executor?: Partial<
+    Pick<
+      ExecutorDeps,
+      "registry" | "fetchImpl" | "now" | "clock" | "sleep" | "workersAi" | "gatewayId"
+    >
+  >;
 };
 
 /** One script: blocked (nothing reserved or sent), completed, or failed with why. */

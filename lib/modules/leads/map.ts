@@ -25,12 +25,27 @@ function stageOf(dto: LeadDto, now: Date): Stage {
 
 // A lead as the database stores it, in the shape the pipeline screens already use.
 // `arrival` separates what came in this session from what was waiting when the user arrived.
-export function leadFromDto(dto: LeadDto, pack: ClientPack, sessionStartedAt: Date, now: Date = new Date()): Lead {
+export function leadFromDto(
+  dto: LeadDto,
+  pack: ClientPack,
+  sessionStartedAt: Date,
+  now: Date = new Date(),
+): Lead {
   const answers = dto.assessment ? parseAuditAnswers(dto.assessment.answers) : null;
-  const band = dto.assessment && (BANDS as readonly string[]).includes(dto.assessment.band) ? (dto.assessment.band as AuditBand) : null;
-  const infrastructure = dto.assessment && (INFRA as readonly string[]).includes(dto.assessment.infrastructure) ? (dto.assessment.infrastructure as Infrastructure) : null;
+  const band =
+    dto.assessment && (BANDS as readonly string[]).includes(dto.assessment.band)
+      ? (dto.assessment.band as AuditBand)
+      : null;
+  const infrastructure =
+    dto.assessment && (INFRA as readonly string[]).includes(dto.assessment.infrastructure)
+      ? (dto.assessment.infrastructure as Infrastructure)
+      : null;
   const grade = (dto.grade ?? "cold") as Grade;
-  const contact = dto.email ? { method: "email" as const, value: dto.email } : dto.phone ? { method: "phone" as const, value: dto.phone } : null;
+  const contact = dto.email
+    ? { method: "email" as const, value: dto.email }
+    : dto.phone
+      ? { method: "phone" as const, value: dto.phone }
+      : null;
   const draft = dto.approval?.draft?.text;
 
   return {
@@ -43,7 +58,13 @@ export function leadFromDto(dto: LeadDto, pack: ClientPack, sessionStartedAt: Da
     score: dto.assessment?.score ?? null,
     band,
     infrastructure,
-    status: answers ? scoreStatus(runAudit(answers), dto.qualification.treatment === "tu" ? "tu" : "usted", dto.company ?? undefined) : null,
+    status: answers
+      ? scoreStatus(
+          runAudit(answers),
+          dto.qualification.treatment === "tu" ? "tu" : "usted",
+          dto.company ?? undefined,
+        )
+      : null,
     grade,
     points: dto.points,
     reasons: dto.qualification.reasons ?? [],
@@ -55,7 +76,10 @@ export function leadFromDto(dto: LeadDto, pack: ClientPack, sessionStartedAt: Da
     stage: stageOf(dto, now),
     inFollowUp: followedUp(dto),
     // A lead stored before the rule existed may still say to call or write: without a contact it cannot be done.
-    nextAction: !contact && grade !== "human" ? NO_CONTACT_ACTION : (dto.nextActionText ?? "Decidir cómo continuar con este prospecto"),
+    nextAction:
+      !contact && grade !== "human"
+        ? NO_CONTACT_ACTION
+        : (dto.nextActionText ?? "Decidir cómo continuar con este prospecto"),
     owner: dto.ownerName ?? (grade === "hot" || grade === "human" ? OWNER_TEAM : OWNER_NEX),
     approval: dto.approval && draft ? { kind: "meeting", draft } : null,
     ...(dto.approval && draft ? { approvalId: dto.approval.id } : {}),

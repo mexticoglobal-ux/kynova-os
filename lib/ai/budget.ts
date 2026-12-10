@@ -4,7 +4,14 @@
 // What counts as billed is a decision to confirm against the provider's real invoices; today it is deliberately CONSERVATIVE (a call that may have been processed is counted at its
 // worst case rather than ignored), because a reservation that is not reconciled keeps counting against the limit anyway.
 
-import { MAX_ATTEMPTS_PER_RESERVATION, type AttemptRole, type BudgetAttemptRow, type BudgetStore, type ReserveRefusal, type SettleOutcome } from "@/lib/contracts/ai-budget";
+import {
+  MAX_ATTEMPTS_PER_RESERVATION,
+  type AttemptRole,
+  type BudgetAttemptRow,
+  type BudgetStore,
+  type ReserveRefusal,
+  type SettleOutcome,
+} from "@/lib/contracts/ai-budget";
 import { attemptsFor, type GatewayRequest } from "@/lib/contracts/platform/gateway-engine";
 import type { AttemptEvent } from "./executor";
 import { NATIVE_MODELS, costOfNative, type NativeModel } from "./providers";
@@ -32,14 +39,28 @@ export const BILLING_POLICY: Readonly<Record<string, BillingTreatment>> = {
 };
 
 /** An outcome the table does not know is counted at its worst case: never assume a call was free. */
-export const treatmentOf = (event: Pick<AttemptEvent, "outcome" | "errorKind">): BillingTreatment =>
-  event.outcome === "skipped" ? "none" : event.outcome === "ok" ? "actual" : (BILLING_POLICY[event.errorKind ?? (event.outcome === "rateLimited" ? "rateLimited" : "")] ?? "worst_case");
+export const treatmentOf = (
+  event: Pick<AttemptEvent, "outcome" | "errorKind">,
+): BillingTreatment =>
+  event.outcome === "skipped"
+    ? "none"
+    : event.outcome === "ok"
+      ? "actual"
+      : (BILLING_POLICY[
+          event.errorKind ?? (event.outcome === "rateLimited" ? "rateLimited" : "")
+        ] ?? "worst_case");
 
 /**
  * The most a call can cost, in micros of a dollar: every model of the chain, each tried as many times as the Gateway allows for the request's priority, at the largest input and
  * answer. This is what is reserved before the call, so retries and fallbacks are already covered. At least 1 (a reservation is never for nothing).
  */
-export function worstCaseMicros(request: Pick<GatewayRequest, "models" | "priority" | "limits" | "inputTokens" | "maxOutputTokens">, natives: Readonly<Record<string, NativeModel>> = NATIVE_MODELS): number {
+export function worstCaseMicros(
+  request: Pick<
+    GatewayRequest,
+    "models" | "priority" | "limits" | "inputTokens" | "maxOutputTokens"
+  >,
+  natives: Readonly<Record<string, NativeModel>> = NATIVE_MODELS,
+): number {
   const tries = attemptsFor(request.priority, request.limits);
   let total = 0;
   for (const modelId of request.models) {
@@ -56,16 +77,24 @@ export function rowsFromAttempts(
   call: { inputTokens: number; maxOutputTokens: number },
   natives: Readonly<Record<string, NativeModel>> = NATIVE_MODELS,
 ): { rows: BudgetAttemptRow[]; unpriced: string[] } {
-  const sent = events.filter((event) => event.outcome !== "skipped").slice(0, MAX_ATTEMPTS_PER_RESERVATION);
+  const sent = events
+    .filter((event) => event.outcome !== "skipped")
+    .slice(0, MAX_ATTEMPTS_PER_RESERVATION);
   const rows: BudgetAttemptRow[] = [];
   const unpriced: string[] = [];
   sent.forEach((event, index) => {
     const treatment = treatmentOf(event);
     const previous = sent[index - 1];
-    const role: AttemptRole = index === 0 ? "primary" : previous?.modelId === event.modelId ? "retry" : "fallback";
+    const role: AttemptRole =
+      index === 0 ? "primary" : previous?.modelId === event.modelId ? "retry" : "fallback";
     const native = natives[event.modelId];
     const inputTokens = treatment === "none" ? 0 : (event.inputTokens ?? call.inputTokens);
-    const outputTokens = treatment === "none" ? 0 : treatment === "worst_case" ? call.maxOutputTokens : (event.outputTokens ?? 0);
+    const outputTokens =
+      treatment === "none"
+        ? 0
+        : treatment === "worst_case"
+          ? call.maxOutputTokens
+          : (event.outputTokens ?? 0);
     if (treatment !== "none" && !native) unpriced.push(event.modelId);
     rows.push({
       attempt_no: index + 1,
@@ -74,7 +103,8 @@ export function rowsFromAttempts(
       model: event.modelId,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
-      cost_micros: treatment === "none" || !native ? 0 : costOfNative(native, inputTokens, outputTokens),
+      cost_micros:
+        treatment === "none" || !native ? 0 : costOfNative(native, inputTokens, outputTokens),
       billable: treatment !== "none",
     });
   });
@@ -85,7 +115,10 @@ export type BudgetGate = {
   /** Reserves the room in the company's budget. true only when it was granted: anything else (no budget, exceeded, store unreachable) is false and nothing is sent to a provider. */
   reserve(): Promise<boolean>;
   /** After the call: settles the reservation with every attempt the executor made, retries and fallbacks included. */
-  settle(events: readonly AttemptEvent[], call: { inputTokens: number; maxOutputTokens: number }): Promise<SettleOutcome | null>;
+  settle(
+    events: readonly AttemptEvent[],
+    call: { inputTokens: number; maxOutputTokens: number },
+  ): Promise<SettleOutcome | null>;
   /** Settles with attempt rows the caller already priced (from the provider's own report). null when it could not be recorded: the reservation then stays held. */
   settleRows(rows: readonly BudgetAttemptRow[]): Promise<SettleOutcome | null>;
   /** The call never reached a provider: gives the room back. */
@@ -95,18 +128,50 @@ export type BudgetGate = {
 };
 
 /** The gate for ONE call of a company. `idempotencyKey` identifies the request: a retry of the same request passes the same key, so it never reserves twice AND is never granted a second call (`refusal: "repeated"`). */
-export function createBudgetGate(store: BudgetStore, params: { tenantId: string; requestedBy: string; purposeId: string; idempotencyKey: string; estimateMicros: number; ttlSeconds?: number }): BudgetGate {
+export function createBudgetGate(
+  store: BudgetStore,
+  params: {
+    tenantId: string;
+    requestedBy: string;
+    purposeId: string;
+    idempotencyKey: string;
+    estimateMicros: number;
+    ttlSeconds?: number;
+  },
+): BudgetGate {
   let reservationId: string | undefined;
   let refusal: ReserveRefusal | "unavailable" | "repeated" | undefined;
   return {
-    get reservationId() { return reservationId; },
-    get refusal() { return refusal; },
+    get reservationId() {
+      return reservationId;
+    },
+    get refusal() {
+      return refusal;
+    },
     async reserve() {
-      const outcome = await store.reserve({ tenantId: params.tenantId, requestedBy: params.requestedBy, purposeId: params.purposeId, estimateMicros: params.estimateMicros, idempotencyKey: params.idempotencyKey, ...(params.ttlSeconds ? { ttlSeconds: params.ttlSeconds } : {}) }).catch(() => null);
-      if (!outcome) { refusal = "unavailable"; return false; }
-      if (!outcome.ok) { refusal = outcome.reason; return false; }
+      const outcome = await store
+        .reserve({
+          tenantId: params.tenantId,
+          requestedBy: params.requestedBy,
+          purposeId: params.purposeId,
+          estimateMicros: params.estimateMicros,
+          idempotencyKey: params.idempotencyKey,
+          ...(params.ttlSeconds ? { ttlSeconds: params.ttlSeconds } : {}),
+        })
+        .catch(() => null);
+      if (!outcome) {
+        refusal = "unavailable";
+        return false;
+      }
+      if (!outcome.ok) {
+        refusal = outcome.reason;
+        return false;
+      }
       // the key was reserved before: that request already has its call (made, in flight or pending). Granting it again would send a SECOND call under one reservation.
-      if (outcome.repeated) { refusal = "repeated"; return false; }
+      if (outcome.repeated) {
+        refusal = "repeated";
+        return false;
+      }
       reservationId = outcome.reservationId;
       return true;
     },

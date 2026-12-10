@@ -11,8 +11,10 @@
 export const isSessionCookie = (name: string): boolean => /^sb-.+-auth-token(?:\.\d+)?$/.test(name);
 
 /** A PKCE verifier of a sign-in in progress, in any of the library's forms (single, per flow, index of flows, chunked). */
-export const isVerifierCookie = (name: string): boolean => /^sb-.+-auth-token(?:-flows|-flow-[A-Za-z0-9]+)?-code-verifier(?:\.\d+)?$/.test(name);
+export const isVerifierCookie = (name: string): boolean =>
+  /^sb-.+-auth-token(?:-flows|-flow-[A-Za-z0-9]+)?-code-verifier(?:\.\d+)?$/.test(name);
 
 /** Rule 1: drops the removals of verifiers from a batch of cookie writes. Everything else (including the removal of a session) goes through. */
-export const keepPendingSignIn = <T extends { name: string; value: string }>(cookies: readonly T[]): T[] =>
-  cookies.filter((cookie) => !(isVerifierCookie(cookie.name) && cookie.value === ""));
+export const keepPendingSignIn = <T extends { name: string; value: string }>(
+  cookies: readonly T[],
+): T[] => cookies.filter((cookie) => !(isVerifierCookie(cookie.name) && cookie.value === ""));

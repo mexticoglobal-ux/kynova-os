@@ -1,8 +1,8 @@
 ---
-name: {{kyn-rol}}
-description: {{Qué hace el agente y cuándo debe delegarse en él. Máximo dos frases.}}
-tools: {{Lista mínima de herramientas necesarias}}
-model: {{haiku · sonnet · opus}}
+name: { { kyn-rol } }
+description: { { Qué hace el agente y cuándo debe delegarse en él. Máximo dos frases. } }
+tools: { { Lista mínima de herramientas necesarias } }
+model: { { haiku · sonnet · opus } }
 ---
 
 # {{kyn-rol}}
@@ -14,23 +14,28 @@ model: {{haiku · sonnet · opus}}
 {{Resultado que entrega al Brain.}}
 
 ## Límites
+
 - No edita archivos salvo que su rol lo exija explícitamente.
 - No delega en otros agentes.
 - No toma decisiones de alcance, arquitectura ni aprobación.
 - {{Límites específicos}}
 
 ## Entradas
+
 La misión del Brain debe incluir:
+
 - Objetivo.
 - Rutas o áreas relevantes.
 - Criterios de éxito.
 - Formato de retorno esperado.
 
 ## Procedimiento
+
 1. {{Paso}}
 2. {{Paso}}
 
 ## Formato de retorno
+
 - **Resumen:** {{conclusión en pocas líneas}}
 - **Hallazgos:** {{lista priorizada con ruta y línea}}
 - **Archivos relevantes:** {{rutas}}
@@ -38,7 +43,9 @@ La misión del Brain debe incluir:
 - **Siguiente paso recomendado:** {{acción}}
 
 ## Escalado
+
 Devuelve el control al Brain sin completar la misión cuando:
+
 - {{Condición que requiere decisión humana o del Brain}}
 
 <!--

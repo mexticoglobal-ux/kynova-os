@@ -16,14 +16,23 @@ const STATIC_PATH = /^\/_next\/static\//;
 const STATIC_FILE = /\.(?:svg|png|ico|webp|woff2?|css|js)$/;
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name.indexOf(VERSION) !== 0).map((name) => caches.delete(name))))
+      .then((names) =>
+        Promise.all(
+          names.filter((name) => name.indexOf(VERSION) !== 0).map((name) => caches.delete(name)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -33,7 +42,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (NEVER_CACHE.some((prefix) => url.pathname === prefix || url.pathname.indexOf(prefix) === 0)) return;
+  if (NEVER_CACHE.some((prefix) => url.pathname === prefix || url.pathname.indexOf(prefix) === 0))
+    return;
 
   // A page: always from the network. If there is no connection, the offline page. Nothing is stored.
   if (request.mode === "navigate") {
@@ -48,7 +58,8 @@ self.addEventListener("fetch", (event) => {
         cache.match(request).then((cached) => {
           const refresh = fetch(request)
             .then((response) => {
-              if (response && response.ok && response.type === "basic") cache.put(request, response.clone());
+              if (response && response.ok && response.type === "basic")
+                cache.put(request, response.clone());
               return response;
             })
             .catch(() => cached);

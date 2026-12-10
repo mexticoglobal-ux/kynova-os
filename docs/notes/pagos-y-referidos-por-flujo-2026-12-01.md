@@ -5,33 +5,33 @@
 
 ## Tres flujos separados
 
-| Flujo | Qué cubre | Estado |
-|---|---|---|
-| Suscripción KYNOVA | Cuota mensual que paga el cliente por KYNOVA | Precios en catálogo; pasarela y cobro real aún no conectados |
-| Partners de KYNOVA | Comisión recurrente por clientes que un Partner refiere a KYNOVA | Matriz aprobada y motor modelado; payout externo no conectado |
-| Referidos del cliente | Programa que una empresa cliente configura para sus propios productos/servicios | Módulo separado; no se mezcla con Partners de KYNOVA |
+| Flujo                 | Qué cubre                                                                       | Estado                                                        |
+| --------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Suscripción KYNOVA    | Cuota mensual que paga el cliente por KYNOVA                                    | Precios en catálogo; pasarela y cobro real aún no conectados  |
+| Partners de KYNOVA    | Comisión recurrente por clientes que un Partner refiere a KYNOVA                | Matriz aprobada y motor modelado; payout externo no conectado |
+| Referidos del cliente | Programa que una empresa cliente configura para sus propios productos/servicios | Módulo separado; no se mezcla con Partners de KYNOVA          |
 
 ## Precios vigentes de KYNOVA
 
-| Plan | Precio mensual |
-|---|---:|
-| Starter | US$249 |
-| Professional | US$599 |
-| Business | Desde US$1,500 |
-| Enterprise | Cotización personalizada |
+| Plan         |           Precio mensual |
+| ------------ | -----------------------: |
+| Starter      |                   US$249 |
+| Professional |                   US$599 |
+| Business     |           Desde US$1,500 |
+| Enterprise   | Cotización personalizada |
 
 Prueba de KYNOVA acordada: 2 días. El catálogo y el flujo de facturación siguen simulados; no hay un proveedor que cobre esas cuotas todavía.
 
 ## Programa recurrente de Partners
 
-| Nivel | Clientes referidos activos que pagan | Comisión mensual |
-|---|---:|---:|
-| Registered | 1–10 | 5 % |
-| Silver | 11–21 | 6 % |
-| Gold | 22–35 | 7 % |
-| Platinum | 36–75 | 8 % |
-| Diamond | 76–150 | 9 % |
-| Strategic | 151 o más | 10 % negociado |
+| Nivel      | Clientes referidos activos que pagan | Comisión mensual |
+| ---------- | -----------------------------------: | ---------------: |
+| Registered |                                 1–10 |              5 % |
+| Silver     |                                11–21 |              6 % |
+| Gold       |                                22–35 |              7 % |
+| Platinum   |                                36–75 |              8 % |
+| Diamond    |                               76–150 |              9 % |
+| Strategic  |                            151 o más |   10 % negociado |
 
 La base es la membresía efectivamente cobrada. La comisión dura hasta 12 meses por cliente; una pausa detiene pagos y tres meses sin pagar eliminan la elegibilidad permanentemente. Cada comisión se retiene 7 días. El retiro mínimo es US$100; solicitud, aprobación y registro del pago requieren personas distintas. Los payouts externos aún no están conectados.
 
@@ -44,10 +44,10 @@ Las demás categorías (ventas, implementación, consultoría, tecnología, inve
 - La tabla siguiente muestra solo la cuota y el monto equivalente al objetivo de 80 %. No demuestra que ese monto quede como ganancia: falta medir el costo real de servicio y definir formalmente si el objetivo se mide antes o después de la comisión de Partners.
 
 | Cuota mensual | 80 % objetivo KYNOVA | Partner por cliente/mes (5–10 %) |
-|---:|---:|---:|
-| US$249 | US$199.20 | US$12.45–US$24.90 |
-| US$599 | US$479.20 | US$29.95–US$59.90 |
-| US$1,500 | US$1,200.00 | US$75.00–US$150.00 |
+| ------------: | -------------------: | -------------------------------: |
+|        US$249 |            US$199.20 |                US$12.45–US$24.90 |
+|        US$599 |            US$479.20 |                US$29.95–US$59.90 |
+|      US$1,500 |          US$1,200.00 |               US$75.00–US$150.00 |
 
 La comisión se mueve según el nivel que el Partner alcance por cantidad de clientes activos que pagan; Strategic es negociado y no se asigna automáticamente.
 

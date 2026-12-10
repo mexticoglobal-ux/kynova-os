@@ -48,19 +48,57 @@ const es = {
     notForSale: "Este curso no está preparado para venderse.",
     refRequired: "Indique la referencia de la compra.",
   },
-  courseStatus: { draft: "Borrador", pendingReview: "En revisión", published: "Publicado", archived: "Archivado" },
+  courseStatus: {
+    draft: "Borrador",
+    pendingReview: "En revisión",
+    published: "Publicado",
+    archived: "Archivado",
+  },
   origin: { own: "De la empresa", official: "Oficial KYNOVA" },
   distribution: { internal: "Solo mi equipo", marketplace: "A la venta en el Marketplace" },
   lessonKind: { video: "Video", pdf: "PDF", file: "Archivo", text: "Lectura" },
-  mediaSource: { hosted: "Alojado en KYNOVA", youtubePrivate: "YouTube privado", premium: "Contenido premium" },
+  mediaSource: {
+    hosted: "Alojado en KYNOVA",
+    youtubePrivate: "YouTube privado",
+    premium: "Contenido premium",
+  },
   mediaState: { available: "Disponible", planned: "Preparado, aún no conectado" },
-  questionKind: { single: "Una respuesta", multiple: "Varias respuestas", trueFalse: "Verdadero o falso" },
+  questionKind: {
+    single: "Una respuesta",
+    multiple: "Varias respuestas",
+    trueFalse: "Verdadero o falso",
+  },
   attemptStatus: { inProgress: "En curso", graded: "Calificado", expired: "Vencido" },
-  tutorStatus: { pending: "Esperando respuesta", answered: "Respondida por NEX", escalated: "Enviada al instructor", instructorReplied: "Respondida por el instructor" },
+  tutorStatus: {
+    pending: "Esperando respuesta",
+    answered: "Respondida por NEX",
+    escalated: "Enviada al instructor",
+    instructorReplied: "Respondida por el instructor",
+  },
   certificateStatus: { valid: "Vigente", revoked: "Revocado" },
-  entitlementSource: { marketplace: "Compra en el Marketplace", grant: "Concedido por la empresa", plan: "Incluido en el plan" },
-  language: { es: "Español", en: "English", fr: "Français", de: "Deutsch", it: "Italiano", pt: "Português", ja: "日本語", zh: "中文" },
-  tabs: { catalog: "Catálogo", learning: "Mi aprendizaje", teach: "Enseñar", admin: "Oficiales", certificates: "Certificados", activity: "Actividad" },
+  entitlementSource: {
+    marketplace: "Compra en el Marketplace",
+    grant: "Concedido por la empresa",
+    plan: "Incluido en el plan",
+  },
+  language: {
+    es: "Español",
+    en: "English",
+    fr: "Français",
+    de: "Deutsch",
+    it: "Italiano",
+    pt: "Português",
+    ja: "日本語",
+    zh: "中文",
+  },
+  tabs: {
+    catalog: "Catálogo",
+    learning: "Mi aprendizaje",
+    teach: "Enseñar",
+    admin: "Oficiales",
+    certificates: "Certificados",
+    activity: "Actividad",
+  },
 } as const;
 
 const DICTIONARIES: Record<Locale, typeof es> = { es };
@@ -68,12 +106,20 @@ const DICTIONARIES: Record<Locale, typeof es> = { es };
 export type ErrorCode = keyof typeof es.errors;
 export type LabelGroup = Exclude<keyof typeof es, "errors">;
 
-export function message(code: ErrorCode, params: Record<string, string | number> = {}, locale: Locale = DEFAULT_LOCALE): string {
+export function message(
+  code: ErrorCode,
+  params: Record<string, string | number> = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const template: string = (DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE]).errors[code];
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? `{${key}}`));
 }
 
-export function label<G extends LabelGroup>(group: G, key: keyof (typeof es)[G] & string, locale: Locale = DEFAULT_LOCALE): string {
+export function label<G extends LabelGroup>(
+  group: G,
+  key: keyof (typeof es)[G] & string,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   return String((DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE])[group][key]);
 }
 

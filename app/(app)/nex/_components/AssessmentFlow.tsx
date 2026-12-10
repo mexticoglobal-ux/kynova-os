@@ -37,7 +37,8 @@ export function AssessmentFlow({ onExit }: { onExit: () => void }) {
   const total = ASSESSMENT_QUESTIONS.length;
   const question = ASSESSMENT_QUESTIONS[step];
 
-  const optionLabel = (q: AssessmentQuestion, option: string) => (copy.options[q] as Record<string, string>)[option] ?? option;
+  const optionLabel = (q: AssessmentQuestion, option: string) =>
+    (copy.options[q] as Record<string, string>)[option] ?? option;
 
   function choose(q: AssessmentQuestion, option: string) {
     setAnswers((current) => ({ ...current, [q]: option }));
@@ -61,7 +62,12 @@ export function AssessmentFlow({ onExit }: { onExit: () => void }) {
           </span>
           <h2 className="mt-3 text-2xl font-semibold">{copy.title}</h2>
         </div>
-        <button type="button" onClick={onExit} aria-label={copy.exit} className="rounded-xl p-2 text-ink-soft hover:bg-raised">
+        <button
+          type="button"
+          onClick={onExit}
+          aria-label={copy.exit}
+          className="rounded-xl p-2 text-ink-soft hover:bg-raised"
+        >
           <X aria-hidden className="h-4 w-4" />
         </button>
       </div>
@@ -72,7 +78,10 @@ export function AssessmentFlow({ onExit }: { onExit: () => void }) {
             {copy.progress.replace("{current}", String(step + 1)).replace("{total}", String(total))}
           </p>
           <div className="mt-2 h-1.5 rounded-full bg-raised">
-            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(step / total) * 100}%` }} />
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${(step / total) * 100}%` }}
+            />
           </div>
           <h3 className="mt-6 text-lg font-medium">{copy.questions[question]}</h3>
           <div className="mt-4 grid gap-2">
@@ -120,7 +129,12 @@ export function AssessmentFlow({ onExit }: { onExit: () => void }) {
                         <span className="block font-medium">{m.nav[module]}</span>
                         <span className="block text-xs text-ink-muted">
                           {copy.basedOn}{" "}
-                          {basedOn.map(({ question, option }) => `${copy.labels[question]}: ${optionLabel(question, option)}`).join(" · ")}
+                          {basedOn
+                            .map(
+                              ({ question, option }) =>
+                                `${copy.labels[question]}: ${optionLabel(question, option)}`,
+                            )
+                            .join(" · ")}
                         </span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1 text-sm text-primary-soft">
@@ -138,7 +152,12 @@ export function AssessmentFlow({ onExit }: { onExit: () => void }) {
       )}
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setStep((current) => Math.max(0, current - 1))} disabled={step === 0} className={secondaryButton}>
+        <button
+          type="button"
+          onClick={() => setStep((current) => Math.max(0, current - 1))}
+          disabled={step === 0}
+          className={secondaryButton}
+        >
           <ArrowLeft aria-hidden className="h-4 w-4" />
           {copy.back}
         </button>

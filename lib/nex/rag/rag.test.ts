@@ -5,9 +5,31 @@ import { describe, expect, it } from "vitest";
 import { KnowledgeEngine } from "@/lib/nex/knowledge";
 import { MemoryEngine, type MemoryState } from "@/lib/nex/memory";
 import {
-  AFFINITY_BONUS, DEFAULT_CONFIG, INTENTS, MAX_TOP_K, RAG_WEIGHTS, RagEngine, analyzeQuery, authorize, buildContext, canonicalTerms, cacheKey, dataStamp, newRagState, onlyTenant, rankCandidates, rankItem,
-  reduceRag, resolveConfig, retrieveCandidates, validateQuery,
-  type Principal, type RagEvent, type RagItem, type RankedItem, type RetrieveOptions,
+  AFFINITY_BONUS,
+  DEFAULT_CONFIG,
+  INTENTS,
+  MAX_TOP_K,
+  RAG_WEIGHTS,
+  RagEngine,
+  analyzeQuery,
+  authorize,
+  buildContext,
+  canonicalTerms,
+  cacheKey,
+  dataStamp,
+  newRagState,
+  onlyTenant,
+  rankCandidates,
+  rankItem,
+  reduceRag,
+  resolveConfig,
+  retrieveCandidates,
+  validateQuery,
+  type Principal,
+  type RagEvent,
+  type RagItem,
+  type RankedItem,
+  type RetrieveOptions,
 } from "./index";
 
 const T1 = "tenant-nova";
@@ -15,7 +37,11 @@ const T2 = "tenant-vida";
 const START = Date.parse("2026-11-12T10:00:00.000Z");
 const DAY = 86_400_000;
 const fake = (...parts: string[]) => parts.join("");
-const person = (tenantId: string, id: string, role: "viewer" | "member" | "manager" | "admin" | "owner"): Principal => ({ kind: "person", tenantId, id, role });
+const person = (
+  tenantId: string,
+  id: string,
+  role: "viewer" | "member" | "manager" | "admin" | "owner",
+): Principal => ({ kind: "person", tenantId, id, role });
 const ana = person(T1, "ana", "owner");
 const marta = person(T1, "marta", "manager");
 const mario = person(T1, "mario", "member");
@@ -26,57 +52,180 @@ const followup: Principal = { kind: "worker", tenantId: T1, id: "followup" };
 const ghost: Principal = { kind: "worker", tenantId: T1, id: "ghost" };
 const system = (tenantId = T1): Principal => ({ kind: "system", tenantId });
 const ACTIVE: Record<string, string[]> = { [T1]: ["sales", "followup"], [T2]: ["sales"] };
-const env = { isWorkerActive: (tenantId: string, workerId: string) => ACTIVE[tenantId]?.includes(workerId) ?? false };
+const env = {
+  isWorkerActive: (tenantId: string, workerId: string) =>
+    ACTIVE[tenantId]?.includes(workerId) ?? false,
+};
 const M = (n: number) => `memory:mem_${String(n).padStart(6, "0")}`;
 const NODE_OF = (n: number, type: string) => `n:${type}:mem_${String(n).padStart(6, "0")}`;
 
-function world(config: Parameters<typeof RagEngine.prototype.snapshot>[0] extends string ? ConstructorParameters<typeof RagEngine>[0]["config"] : never = undefined) {
-  const clock = { t: START, step: 0, advance(ms: number) { this.t += ms; } };
-  const now = () => { const value = clock.t; clock.t += clock.step; return value; };
+function world(
+  config: Parameters<typeof RagEngine.prototype.snapshot>[0] extends string
+    ? ConstructorParameters<typeof RagEngine>[0]["config"]
+    : never = undefined,
+) {
+  const clock = {
+    t: START,
+    step: 0,
+    advance(ms: number) {
+      this.t += ms;
+    },
+  };
+  const now = () => {
+    const value = clock.t;
+    clock.t += clock.step;
+    return value;
+  };
   const mem = new MemoryEngine({ env, now });
   const kg = new KnowledgeEngine({ env, now });
-  const rag = new RagEngine({ env, now, memory: () => mem.state, graph: () => kg.state, ...(config ? { config } : {}) });
+  const rag = new RagEngine({
+    env,
+    now,
+    memory: () => mem.state,
+    graph: () => kg.state,
+    ...(config ? { config } : {}),
+  });
   return { clock, mem, kg, rag };
 }
 type World = ReturnType<typeof world>;
 
 /** Eight memories of Nova, one of them restricted to managers, a few of Vida's, and a small graph on top (with nodes that are not memories). */
 function seed(w: World) {
-  const put = (actor: Principal, input: Parameters<MemoryEngine["remember"]>[1]) => { const r = w.mem.remember(actor, input); expect(r.ok, JSON.stringify(r.reasons ?? r.refusal)).toBe(true); return r.memory!; };
-  put(ana, { type: "customer", category: "Clientes", summary: "Acme prefiere cotización por correo antes del lunes", tags: ["acme", "cotizacion"], importance: 70 });
-  put(ana, { type: "preference", category: "Tono", summary: "Los clientes formales prefieren un tono breve y profesional", tags: ["tono", "clientes"] });
-  put(ana, { type: "business", category: "Horarios", summary: "Atendemos de lunes a viernes de 9 a 18 horas en Monterrey", tags: ["horario"] });
-  put(ana, { type: "document", category: "Documentos", summary: "Manual de cotización de servicios de marketing digital", tags: ["manual", "cotizacion"] });
-  put(ana, { type: "workflow", category: "Procesos", summary: "Proceso de onboarding con diagnóstico, plan mensual y reporte semanal", tags: ["onboarding", "proceso"] });
-  put(sales, { type: "conversation", category: "Chat", summary: "El cliente Beta pidió el precio del plan anual", tags: ["beta", "precio"] });
-  put(marta, { type: "decision", category: "Precios", summary: "Se aprueba descuento del diez por ciento a clientes anuales", tags: ["descuento", "precio"], importance: 85 });
-  put(ana, { type: "business", category: "Finanzas", summary: "El margen objetivo del servicio es confidencial", tags: ["margen"], permissions: { visibility: "restricted", roles: ["manager"] } });
-  put(luis, { type: "customer", category: "Clientes", summary: "Acme de Vida prefiere factura mensual por correo", tags: ["acme", "factura"], importance: 70 });
-  put(luis, { type: "business", category: "Horarios", summary: "Vida atiende los sábados por la mañana", tags: ["horario"] });
+  const put = (actor: Principal, input: Parameters<MemoryEngine["remember"]>[1]) => {
+    const r = w.mem.remember(actor, input);
+    expect(r.ok, JSON.stringify(r.reasons ?? r.refusal)).toBe(true);
+    return r.memory!;
+  };
+  put(ana, {
+    type: "customer",
+    category: "Clientes",
+    summary: "Acme prefiere cotización por correo antes del lunes",
+    tags: ["acme", "cotizacion"],
+    importance: 70,
+  });
+  put(ana, {
+    type: "preference",
+    category: "Tono",
+    summary: "Los clientes formales prefieren un tono breve y profesional",
+    tags: ["tono", "clientes"],
+  });
+  put(ana, {
+    type: "business",
+    category: "Horarios",
+    summary: "Atendemos de lunes a viernes de 9 a 18 horas en Monterrey",
+    tags: ["horario"],
+  });
+  put(ana, {
+    type: "document",
+    category: "Documentos",
+    summary: "Manual de cotización de servicios de marketing digital",
+    tags: ["manual", "cotizacion"],
+  });
+  put(ana, {
+    type: "workflow",
+    category: "Procesos",
+    summary: "Proceso de onboarding con diagnóstico, plan mensual y reporte semanal",
+    tags: ["onboarding", "proceso"],
+  });
+  put(sales, {
+    type: "conversation",
+    category: "Chat",
+    summary: "El cliente Beta pidió el precio del plan anual",
+    tags: ["beta", "precio"],
+  });
+  put(marta, {
+    type: "decision",
+    category: "Precios",
+    summary: "Se aprueba descuento del diez por ciento a clientes anuales",
+    tags: ["descuento", "precio"],
+    importance: 85,
+  });
+  put(ana, {
+    type: "business",
+    category: "Finanzas",
+    summary: "El margen objetivo del servicio es confidencial",
+    tags: ["margen"],
+    permissions: { visibility: "restricted", roles: ["manager"] },
+  });
+  put(luis, {
+    type: "customer",
+    category: "Clientes",
+    summary: "Acme de Vida prefiere factura mensual por correo",
+    tags: ["acme", "factura"],
+    importance: 70,
+  });
+  put(luis, {
+    type: "business",
+    category: "Horarios",
+    summary: "Vida atiende los sábados por la mañana",
+    tags: ["horario"],
+  });
   expect(w.kg.buildFromMemory(system(T1), w.mem.state.memories).ok).toBe(true);
   expect(w.kg.buildFromMemory(system(T2), w.mem.state.memories).ok).toBe(true);
   // graph-only knowledge: a lead, a project and a KPI that no memory describes
-  for (const [type, referenceId, extra] of [["lead", "l-beta", { category: "Ventas", tags: ["beta"] }], ["project", "pr-web", { category: "Marketing", tags: ["web"] }], ["kpi", "kpi-leads", { category: "Ventas" }]] as const) {
+  for (const [type, referenceId, extra] of [
+    ["lead", "l-beta", { category: "Ventas", tags: ["beta"] }],
+    ["project", "pr-web", { category: "Marketing", tags: ["web"] }],
+    ["kpi", "kpi-leads", { category: "Ventas" }],
+  ] as const) {
     expect(w.kg.upsertNode(ana, { type, referenceId, ...extra }).ok).toBe(true);
   }
   const company = `n:company:${T1}`;
-  for (const [from, relation, to] of [[NODE_OF(1, "customer"), "relatedTo", "n:lead:l-beta"], ["n:lead:l-beta", "relatedTo", "n:project:pr-web"], ["n:lead:l-beta", "belongsTo", company], ["n:project:pr-web", "belongsTo", company], ["n:kpi:kpi-leads", "belongsTo", company], ["n:kpi:kpi-leads", "relatedTo", "n:lead:l-beta"]] as const) {
+  for (const [from, relation, to] of [
+    [NODE_OF(1, "customer"), "relatedTo", "n:lead:l-beta"],
+    ["n:lead:l-beta", "relatedTo", "n:project:pr-web"],
+    ["n:lead:l-beta", "belongsTo", company],
+    ["n:project:pr-web", "belongsTo", company],
+    ["n:kpi:kpi-leads", "belongsTo", company],
+    ["n:kpi:kpi-leads", "relatedTo", "n:lead:l-beta"],
+  ] as const) {
     const r = w.kg.link(ana, { from, to, relation });
     expect(r.ok, `${from} ${relation} ${to}: ${r.refusal}`).toBe(true);
   }
 }
-const make = () => { const w = world(); seed(w); return w; };
+const make = () => {
+  const w = world();
+  seed(w);
+  return w;
+};
 const ask = (w: World, actor: Principal, query: string, options: RetrieveOptions = {}) => {
   const result = w.rag.retrieve(actor, query, options);
   expect(result.ok, `${query}: ${result.refusal} ${result.reasons}`).toBe(true);
   return result;
 };
-const keys = (result: { items: readonly { key: string }[] }) => result.items.map((item) => item.key);
-const factor = (item: RankedItem, name: string) => item.factors.find((row) => row.name === name)!.points;
+const keys = (result: { items: readonly { key: string }[] }) =>
+  result.items.map((item) => item.key);
+const factor = (item: RankedItem, name: string) =>
+  item.factors.find((row) => row.name === name)!.points;
 
-const item = (over: Partial<Omit<RagItem, "signals">> & { signals?: Partial<RagItem["signals"]> } = {}): RagItem => ({
-  key: "memory:x", kind: "memory", tenantId: T1, memoryId: "x", type: "business", summary: "algo", tags: [], importance: 50, confidence: 50, touchedAt: new Date(START).toISOString(), advisory: false, source: "memory", via: ["keyword"], relations: [],
-  ...over, signals: { text: 50, affinity: 0, distance: 0, centrality: 0, up: 0, down: 0, uses: 0, ...over.signals },
+const item = (
+  over: Partial<Omit<RagItem, "signals">> & { signals?: Partial<RagItem["signals"]> } = {},
+): RagItem => ({
+  key: "memory:x",
+  kind: "memory",
+  tenantId: T1,
+  memoryId: "x",
+  type: "business",
+  summary: "algo",
+  tags: [],
+  importance: 50,
+  confidence: 50,
+  touchedAt: new Date(START).toISOString(),
+  advisory: false,
+  source: "memory",
+  via: ["keyword"],
+  relations: [],
+  ...over,
+  signals: {
+    text: 50,
+    affinity: 0,
+    distance: 0,
+    centrality: 0,
+    up: 0,
+    down: 0,
+    uses: 0,
+    ...over.signals,
+  },
 });
 const plain = analyzeQuery("algo");
 const history = analyzeQuery("historial");
@@ -101,7 +250,19 @@ describe("the Query Analyzer", () => {
     expect(analysis.intents.length).toBeLessThanOrEqual(3);
   });
   it("covers the eleven classes", () => {
-    expect([...INTENTS]).toEqual(["information", "customer", "company", "document", "workflow", "finance", "sales", "marketing", "operations", "preferences", "history"]);
+    expect([...INTENTS]).toEqual([
+      "information",
+      "customer",
+      "company",
+      "document",
+      "workflow",
+      "finance",
+      "sales",
+      "marketing",
+      "operations",
+      "preferences",
+      "history",
+    ]);
   });
   it("flags a question about the past", () => {
     expect(analyzeQuery("historial de decisiones").history).toBe(true);
@@ -113,22 +274,44 @@ describe("the Query Analyzer", () => {
     const b = analyzeQuery("acme   COTIZACION!");
     expect(canonicalTerms(a)).toBe(canonicalTerms(b));
     expect(a.intents).toEqual(b.intents);
-    expect(canonicalTerms(analyzeQuery("precio plan anual"))).toBe(canonicalTerms(analyzeQuery("anual plan PRECIO")));
+    expect(canonicalTerms(analyzeQuery("precio plan anual"))).toBe(
+      canonicalTerms(analyzeQuery("anual plan PRECIO")),
+    );
     expect(analyzeQuery("Cotización de ACME")).toEqual(analyzeQuery("Cotización de ACME"));
   });
   it("keeps only the meaningful words", () => {
-    expect(analyzeQuery("¿Cuál es el horario de las oficinas?").terms).toEqual(expect.arrayContaining(["horario"]));
+    expect(analyzeQuery("¿Cuál es el horario de las oficinas?").terms).toEqual(
+      expect.arrayContaining(["horario"]),
+    );
     expect(analyzeQuery("el de la y").terms).toEqual([]);
     expect(analyzeQuery("el de la y").primary).toBe("information");
   });
   it("validates the question: empty, too long, and anything that carries a credential or restricted data", () => {
     expect(validateQuery("¿Qué prefiere Acme?")).toEqual({ ok: true, text: "¿Qué prefiere Acme?" });
-    expect(validateQuery("   ")).toMatchObject({ ok: false, refusal: "invalid", reasons: ["empty"] });
+    expect(validateQuery("   ")).toMatchObject({
+      ok: false,
+      refusal: "invalid",
+      reasons: ["empty"],
+    });
     expect(validateQuery(42 as never)).toMatchObject({ ok: false, refusal: "invalid" });
-    expect(validateQuery("x ".repeat(300))).toMatchObject({ ok: false, refusal: "invalid", reasons: ["tooLong"] });
-    expect(validateQuery(`mi llave es ${fake("sk_", "live_", "abcdefghijklmnop")}`)).toMatchObject({ ok: false, refusal: "sensitive" });
-    expect(validateQuery("la contraseña: hunter2hunter2")).toMatchObject({ ok: false, refusal: "sensitive" });
-    expect(validateQuery("cobrar a la tarjeta 4111 1111 1111 1111")).toMatchObject({ ok: false, refusal: "sensitive", reasons: ["restricted"] });
+    expect(validateQuery("x ".repeat(300))).toMatchObject({
+      ok: false,
+      refusal: "invalid",
+      reasons: ["tooLong"],
+    });
+    expect(validateQuery(`mi llave es ${fake("sk_", "live_", "abcdefghijklmnop")}`)).toMatchObject({
+      ok: false,
+      refusal: "sensitive",
+    });
+    expect(validateQuery("la contraseña: hunter2hunter2")).toMatchObject({
+      ok: false,
+      refusal: "sensitive",
+    });
+    expect(validateQuery("cobrar a la tarjeta 4111 1111 1111 1111")).toMatchObject({
+      ok: false,
+      refusal: "sensitive",
+      reasons: ["restricted"],
+    });
   });
 });
 
@@ -137,7 +320,9 @@ describe("retrieval", () => {
     const w = make();
     const result = ask(w, ana, "cotización de Acme", { mode: "keyword" });
     expect(keys(result)).toEqual([M(1), M(4)]);
-    expect(result.items.every((row) => row.via.includes("keyword") && row.kind === "memory")).toBe(true);
+    expect(result.items.every((row) => row.via.includes("keyword") && row.kind === "memory")).toBe(
+      true,
+    );
     expect(result.items[0]!.signals.text).toBeGreaterThan(result.items[1]!.signals.text);
   });
   it("retrieves by memory kind: what the question is about, even when no word matches", () => {
@@ -146,14 +331,24 @@ describe("retrieval", () => {
     expect(keys(result)).toContain(M(2));
     expect(result.items.every((row) => row.via.includes("memory"))).toBe(true);
     // the preference is found by its kind (its words are plural, the question's are not folded the same way): that is what this retrieval is for
-    expect(w.rag.retrieve(ana, "¿Qué prefieren los clientes formales?", { mode: "keyword" }).items.map((row) => row.key)).not.toEqual(keys(result));
+    expect(
+      w.rag
+        .retrieve(ana, "¿Qué prefieren los clientes formales?", { mode: "keyword" })
+        .items.map((row) => row.key),
+    ).not.toEqual(keys(result));
   });
   it("retrieves from the graph: nodes with no memory behind them are found by their reference, category and tags", () => {
     const w = make();
     const result = ask(w, ana, "beta", { mode: "graph" });
     expect(keys(result)).toEqual(expect.arrayContaining(["node:n:lead:l-beta", M(6)]));
     const lead = result.items.find((row) => row.key === "node:n:lead:l-beta")!;
-    expect(lead).toMatchObject({ kind: "node", type: "lead", referenceId: "l-beta", category: "ventas", source: "manual" });
+    expect(lead).toMatchObject({
+      kind: "node",
+      type: "lead",
+      referenceId: "l-beta",
+      category: "ventas",
+      source: "manual",
+    });
     expect(lead).not.toHaveProperty("summary");
     expect(lead.via).toContain("graph");
   });
@@ -164,7 +359,9 @@ describe("retrieval", () => {
     const lead = result.items.find((row) => row.key === "node:n:lead:l-beta")!;
     expect(lead.signals.distance).toBe(1);
     expect(keys(result)).toContain("node:n:project:pr-web");
-    expect(result.items.find((row) => row.key === "node:n:project:pr-web")!.signals.distance).toBe(2);
+    expect(result.items.find((row) => row.key === "node:n:project:pr-web")!.signals.distance).toBe(
+      2,
+    );
   });
   it("retrieves hybrid by default: all of it merged, and a memory that is also a node of the graph is ONE item", () => {
     const w = make();
@@ -199,18 +396,31 @@ describe("retrieval", () => {
     const w = make();
     expect(keys(ask(w, ana, "precio", { workerId: "sales", mode: "keyword" }))).toEqual([M(6)]);
     expect(keys(ask(w, ana, "cotización", { tags: ["manual"], mode: "keyword" }))).toEqual([M(4)]);
-    expect(keys(ask(w, ana, "cotización", { from: new Date(START + DAY).toISOString(), mode: "keyword" }))).toEqual([]);
+    expect(
+      keys(
+        ask(w, ana, "cotización", { from: new Date(START + DAY).toISOString(), mode: "keyword" }),
+      ),
+    ).toEqual([]);
     w.mem.archive(ana, "mem_000001");
     expect(keys(ask(w, ana, "acme cotización", { mode: "keyword" }))).not.toContain(M(1));
-    expect(keys(ask(w, ana, "acme cotización", { mode: "keyword", includeArchived: true }))).toContain(M(1));
+    expect(
+      keys(ask(w, ana, "acme cotización", { mode: "keyword", includeArchived: true })),
+    ).toContain(M(1));
     expect(keys(ask(w, ana, "historial de acme cotización", { mode: "keyword" }))).toContain(M(1));
   });
   it("skips a node whose memory is gone: a stale graph answers nothing", () => {
     const w = make();
-    w.mem.state = { ...w.mem.state, memories: w.mem.state.memories.filter((memory) => !(memory.tenantId === T1 && memory.id === "mem_000004")) } as MemoryState;
+    w.mem.state = {
+      ...w.mem.state,
+      memories: w.mem.state.memories.filter(
+        (memory) => !(memory.tenantId === T1 && memory.id === "mem_000004"),
+      ),
+    } as MemoryState;
     const result = ask(w, ana, "cotización");
     expect(keys(result)).not.toContain(M(4));
-    expect(result.items.every((row) => !(row.kind === "node" && row.referenceId === "mem_000004"))).toBe(true);
+    expect(
+      result.items.every((row) => !(row.kind === "node" && row.referenceId === "mem_000004")),
+    ).toBe(true);
   });
   it("uses the candidates function directly the same way: sorted by key, deterministic", () => {
     const w = make();
@@ -226,14 +436,33 @@ describe("retrieval", () => {
 describe("ranking", () => {
   it("adds up to 100 and names the eight factors", () => {
     expect(Object.values(RAG_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100);
-    const best = rankItem(item({ importance: 100, confidence: 100, signals: { text: 100, affinity: 1, distance: 0, centrality: 1, up: 5, down: 0, uses: 100 } }), plain, {}, START);
+    const best = rankItem(
+      item({
+        importance: 100,
+        confidence: 100,
+        signals: { text: 100, affinity: 1, distance: 0, centrality: 1, up: 5, down: 0, uses: 100 },
+      }),
+      plain,
+      {},
+      START,
+    );
     expect(best.score).toBeLessThanOrEqual(100);
     expect(best.score).toBeGreaterThan(95);
-    expect(best.factors.map((row) => row.name)).toEqual(["relevance", "confidence", "importance", "recency", "frequency", "centrality", "distance", "feedback"]);
+    expect(best.factors.map((row) => row.name)).toEqual([
+      "relevance",
+      "confidence",
+      "importance",
+      "recency",
+      "frequency",
+      "centrality",
+      "distance",
+      "feedback",
+    ]);
     expect(best.factors.every((row) => row.points <= row.max)).toBe(true);
   });
   it("scores relevance from the words and, up to a bonus, from the kind of knowledge", () => {
-    const at = (text: number, affinity: number) => factor(rankItem(item({ signals: { text, affinity } }), plain, {}, START), "relevance");
+    const at = (text: number, affinity: number) =>
+      factor(rankItem(item({ signals: { text, affinity } }), plain, {}, START), "relevance");
     expect(at(100, 0)).toBe(30);
     expect(at(0, 0)).toBe(0);
     expect(at(0, 1)).toBe((30 * AFFINITY_BONUS) / 100);
@@ -248,7 +477,16 @@ describe("ranking", () => {
     expect(factor(rankItem(item({ confidence: 100 }), plain, {}, START), "confidence")).toBe(10);
   });
   it("loses half of its recency every 30 days, and a question about the past is far more patient", () => {
-    const old = (days: number, analysis = plain) => factor(rankItem(item({ touchedAt: new Date(START).toISOString() }), analysis, {}, START + days * DAY), "recency");
+    const old = (days: number, analysis = plain) =>
+      factor(
+        rankItem(
+          item({ touchedAt: new Date(START).toISOString() }),
+          analysis,
+          {},
+          START + days * DAY,
+        ),
+        "recency",
+      );
     expect(old(0)).toBe(10);
     expect(old(30)).toBe(5);
     expect(old(60)).toBe(2.5);
@@ -256,7 +494,16 @@ describe("ranking", () => {
     expect(old(365, history)).toBe(5);
   });
   it("counts how often it was used and how often the engine already served it", () => {
-    const frequency = (uses: number, retrieved = 0) => factor(rankItem(item({ signals: { uses } }), plain, { [`${T1}|memory:x`]: { retrieved, votes: {} } }, START), "frequency");
+    const frequency = (uses: number, retrieved = 0) =>
+      factor(
+        rankItem(
+          item({ signals: { uses } }),
+          plain,
+          { [`${T1}|memory:x`]: { retrieved, votes: {} } },
+          START,
+        ),
+        "frequency",
+      );
     expect(frequency(0)).toBe(0);
     expect(frequency(30)).toBe(8);
     expect(frequency(10)).toBeGreaterThan(frequency(2));
@@ -264,55 +511,98 @@ describe("ranking", () => {
     expect(frequency(10, 20)).toBe(8);
   });
   it("counts centrality and the distance in the graph: direct matches first, then one hop, then two", () => {
-    const at = (distance: number) => factor(rankItem(item({ signals: { distance } }), plain, {}, START), "distance");
+    const at = (distance: number) =>
+      factor(rankItem(item({ signals: { distance } }), plain, {}, START), "distance");
     expect(at(0)).toBe(10);
     expect(at(1)).toBe(5);
     expect(at(2)).toBe(3.3);
-    expect(factor(rankItem(item({ signals: { centrality: 1 } }), plain, {}, START), "centrality")).toBe(10);
-    expect(factor(rankItem(item({ signals: { centrality: 0.5 } }), plain, {}, START), "centrality")).toBe(5);
+    expect(
+      factor(rankItem(item({ signals: { centrality: 1 } }), plain, {}, START), "centrality"),
+    ).toBe(10);
+    expect(
+      factor(rankItem(item({ signals: { centrality: 0.5 } }), plain, {}, START), "centrality"),
+    ).toBe(5);
   });
   it("counts feedback, smoothed, from the memory's own votes and from the engine's", () => {
-    const fb = (up: number, down: number, stats: Record<string, { retrieved: number; votes: Record<string, "up" | "down"> }> = {}) => factor(rankItem(item({ signals: { up, down } }), plain, stats, START), "feedback");
+    const fb = (
+      up: number,
+      down: number,
+      stats: Record<string, { retrieved: number; votes: Record<string, "up" | "down"> }> = {},
+    ) => factor(rankItem(item({ signals: { up, down } }), plain, stats, START), "feedback");
     expect(fb(0, 0)).toBe(5);
     expect(fb(2, 0)).toBe(7.5);
     expect(fb(0, 2)).toBe(2.5);
-    expect(fb(1, 0, { [`${T1}|memory:x`]: { retrieved: 0, votes: { "person:ana": "up" } } })).toBe(7.5);
-    expect(fb(0, 0, { [`${T2}|memory:x`]: { retrieved: 9, votes: { "person:luis": "down" } } })).toBe(5);
+    expect(fb(1, 0, { [`${T1}|memory:x`]: { retrieved: 0, votes: { "person:ana": "up" } } })).toBe(
+      7.5,
+    );
+    expect(
+      fb(0, 0, { [`${T2}|memory:x`]: { retrieved: 9, votes: { "person:luis": "down" } } }),
+    ).toBe(5);
   });
   it("orders by score, then importance, then key; and drops what is below the minimum", () => {
     const a = item({ key: "memory:b", importance: 50 });
     const b = item({ key: "memory:a", importance: 50 });
     const c = item({ key: "memory:c", importance: 90 });
-    expect(rankCandidates([a, b, c], plain, {}, START, 0).map((row) => row.key)).toEqual(["memory:c", "memory:a", "memory:b"]);
+    expect(rankCandidates([a, b, c], plain, {}, START, 0).map((row) => row.key)).toEqual([
+      "memory:c",
+      "memory:a",
+      "memory:b",
+    ]);
     expect(rankCandidates([a, b, c], plain, {}, START, 99)).toEqual([]);
-    expect(rankCandidates([a, b, c], plain, {}, START, 0)).toEqual(rankCandidates([c, b, a], plain, {}, START, 0));
+    expect(rankCandidates([a, b, c], plain, {}, START, 0)).toEqual(
+      rankCandidates([c, b, a], plain, {}, START, 0),
+    );
   });
   it("puts the best match first when it runs on real knowledge", () => {
     const w = make();
     const result = ask(w, ana, "cotización de Acme");
     expect(result.items[0]!.key).toBe(M(1));
-    expect(result.items.map((row) => row.score)).toEqual([...result.items.map((row) => row.score)].sort((a, b) => b - a));
+    expect(result.items.map((row) => row.score)).toEqual(
+      [...result.items.map((row) => row.score)].sort((a, b) => b - a),
+    );
     expect(result.items.every((row) => row.score >= DEFAULT_CONFIG.minScore)).toBe(true);
   });
   it("lets feedback move a result: a person's vote changes the score, and a vote is counted once per voter", () => {
     const w = make();
-    const before = factor(ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!, "feedback");
+    const before = factor(
+      ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!,
+      "feedback",
+    );
     expect(w.rag.feedback(marta, M(1), "up").ok).toBe(true);
     expect(w.rag.feedback(marta, M(1), "up").ok).toBe(true);
     expect(w.rag.feedback(ana, M(1), "up").ok).toBe(true);
-    const after = factor(ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!, "feedback");
+    const after = factor(
+      ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!,
+      "feedback",
+    );
     expect(after).toBeGreaterThan(before);
-    expect(Object.keys(w.rag.state.stats[`${T1}|${M(1)}`]!.votes).sort()).toEqual(["person:ana", "person:marta"]);
+    expect(Object.keys(w.rag.state.stats[`${T1}|${M(1)}`]!.votes).sort()).toEqual([
+      "person:ana",
+      "person:marta",
+    ]);
     w.rag.feedback(marta, M(1), "down");
     w.rag.feedback(ana, M(1), "down");
-    expect(factor(ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!, "feedback")).toBeLessThan(before);
+    expect(
+      factor(
+        ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!,
+        "feedback",
+      ),
+    ).toBeLessThan(before);
   });
   it("also counts the votes the memory itself already has", () => {
     const w = make();
-    const before = factor(ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!, "feedback");
+    const before = factor(
+      ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!,
+      "feedback",
+    );
     w.mem.feedback(ana, "mem_000001", "up");
     w.mem.feedback(marta, "mem_000001", "up");
-    expect(factor(ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!, "feedback")).toBeGreaterThan(before);
+    expect(
+      factor(
+        ask(w, ana, "cotización de Acme").items.find((row) => row.key === M(1))!,
+        "feedback",
+      ),
+    ).toBeGreaterThan(before);
   });
   it("gives more centrality to a node the graph connects well", () => {
     const w = make();
@@ -326,8 +616,47 @@ describe("ranking", () => {
 describe("Top K and the context", () => {
   function crowded(config?: { maxChars?: number }) {
     const w = world(config);
-    const words = ["alfa", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu", "nu", "xi", "omicron", "pi", "rho", "sigma", "tau", "upsilon", "phi", "chi", "psi", "omega", "bravo", "charlie", "delta2", "echo", "foxtrot", "golf"];
-    for (const word of words) expect(w.mem.remember(ana, { type: "business", category: "Plan", summary: `El plan mensual incluye el servicio ${word} para cada cliente`, tags: ["plan"] }).ok).toBe(true);
+    const words = [
+      "alfa",
+      "beta",
+      "gamma",
+      "delta",
+      "epsilon",
+      "zeta",
+      "eta",
+      "theta",
+      "iota",
+      "kappa",
+      "lambda",
+      "mu",
+      "nu",
+      "xi",
+      "omicron",
+      "pi",
+      "rho",
+      "sigma",
+      "tau",
+      "upsilon",
+      "phi",
+      "chi",
+      "psi",
+      "omega",
+      "bravo",
+      "charlie",
+      "delta2",
+      "echo",
+      "foxtrot",
+      "golf",
+    ];
+    for (const word of words)
+      expect(
+        w.mem.remember(ana, {
+          type: "business",
+          category: "Plan",
+          summary: `El plan mensual incluye el servicio ${word} para cada cliente`,
+          tags: ["plan"],
+        }).ok,
+      ).toBe(true);
     w.kg.buildFromMemory(system(), w.mem.state.memories);
     return w;
   }
@@ -341,38 +670,62 @@ describe("Top K and the context", () => {
     expect(big.items).toHaveLength(MAX_TOP_K);
     expect(w.rag.retrieve(ana, "plan", { topK: 0 }).reasons).toEqual(["topK"]);
     expect(w.rag.retrieve(ana, "plan", { topK: 2.5 }).refusal).toBe("invalid");
-    expect(ask(w, ana, "plan mensual", { topK: 3 }).items.map((row) => row.key)).toEqual(ask(w, ana, "plan mensual", { topK: 8 }).items.slice(0, 3).map((row) => row.key));
+    expect(ask(w, ana, "plan mensual", { topK: 3 }).items.map((row) => row.key)).toEqual(
+      ask(w, ana, "plan mensual", { topK: 8 })
+        .items.slice(0, 3)
+        .map((row) => row.key),
+    );
   });
   it("builds a compact context in priority order: numbered lines, best first, with what each one is", () => {
     const w = make();
     const result = ask(w, ana, "cotización de Acme");
     const lines = result.context!.text.split("\n");
     expect(lines).toHaveLength(result.items.length);
-    expect(lines[0]).toMatch(/^1\. \[memoria·customer\] Acme prefiere cotización por correo antes del lunes \(conf 60, imp 70\)/);
+    expect(lines[0]).toMatch(
+      /^1\. \[memoria·customer\] Acme prefiere cotización por correo antes del lunes \(conf 60, imp 70\)/,
+    );
     expect(result.context!.entries.map((entry) => entry.key)).toEqual(keys(result));
-    expect(result.context!.entries.map((entry) => entry.position)).toEqual(result.items.map((_, index) => index + 1));
+    expect(result.context!.entries.map((entry) => entry.position)).toEqual(
+      result.items.map((_, index) => index + 1),
+    );
     expect(result.context!.chars).toBe(result.context!.text.length);
     expect(result.context!.chars).toBeLessThan(DEFAULT_CONFIG.maxChars);
-    expect(result.memoriesUsed).toEqual(result.items.flatMap((row) => (row.memoryId ? [row.memoryId] : [])));
+    expect(result.memoriesUsed).toEqual(
+      result.items.flatMap((row) => (row.memoryId ? [row.memoryId] : [])),
+    );
     expect(result.nodesUsed.length).toBeGreaterThan(0);
   });
   it("describes a graph-only node by its kind, reference, category and relations, never with text it does not have", () => {
     const w = make();
-    const line = ask(w, ana, "beta", { mode: "graph" }).context!.entries.find((entry) => entry.key === "node:n:lead:l-beta")!.line;
+    const line = ask(w, ana, "beta", { mode: "graph" }).context!.entries.find(
+      (entry) => entry.key === "node:n:lead:l-beta",
+    )!.line;
     expect(line).toMatch(/\[nodo·lead\] l-beta · ventas → /);
     expect(line).toContain("relatedTo");
   });
   it("marks learned knowledge as advisory", () => {
     const w = make();
-    w.mem.learn(sales, { kind: "preference", summary: "A Beta le gusta recibir cotización por correo" });
+    w.mem.learn(sales, {
+      kind: "preference",
+      summary: "A Beta le gusta recibir cotización por correo",
+    });
     expect(ask(w, ana, "beta cotización por correo").context!.text).toContain("consultiva");
   });
   it("removes duplicates: the same knowledge twice is said once, and the best one stays", () => {
     const w = make();
-    w.mem.state = { ...w.mem.state, memories: w.mem.state.memories.map((memory) => (memory.tenantId === T1 && memory.id === "mem_000005" ? { ...memory, summary: "Manual de cotización de servicios de marketing digital" } : memory)) } as MemoryState;
+    w.mem.state = {
+      ...w.mem.state,
+      memories: w.mem.state.memories.map((memory) =>
+        memory.tenantId === T1 && memory.id === "mem_000005"
+          ? { ...memory, summary: "Manual de cotización de servicios de marketing digital" }
+          : memory,
+      ),
+    } as MemoryState;
     const result = ask(w, ana, "manual de cotización de servicios", { mode: "keyword" });
     expect(result.context!.dropped.duplicate).toBe(1);
-    const lines = result.context!.text.split("\n").filter((line) => line.includes("Manual de cotización"));
+    const lines = result
+      .context!.text.split("\n")
+      .filter((line) => line.includes("Manual de cotización"));
     expect(lines).toHaveLength(1);
     const summaries = result.items.map((row) => row.summary);
     expect(new Set(summaries).size).toBe(summaries.length);
@@ -389,7 +742,18 @@ describe("Top K and the context", () => {
   it("never includes a secret, a token, a credential, restricted data or a prompt, even if one was somehow stored", () => {
     const poison: [string, string][] = [
       ["a password", "La contraseña: hunter2hunter2 del portal del cliente"],
-      ["a JWT", fake("Acceso ", "eyJ", "hbGciOiJIUzI1NiJ9", ".", "eyJzdWIiOiIxMjM0NTY3ODkwIn0", ".", "c2lnbmF0dXJlLXZhbHVlLXRlc3Q")],
+      [
+        "a JWT",
+        fake(
+          "Acceso ",
+          "eyJ",
+          "hbGciOiJIUzI1NiJ9",
+          ".",
+          "eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+          ".",
+          "c2lnbmF0dXJlLXZhbHVlLXRlc3Q",
+        ),
+      ],
       ["an API key", `La llave del horario es ${fake("sk_", "live_", "abcdefghijklmnop")}`],
       ["an OAuth callback", "Horario en https://x.test/cb?code=abcdef123456&state=zz"],
       ["a cookie", "cookie: session=abc123def456 horario"],
@@ -399,33 +763,72 @@ describe("Top K and the context", () => {
     ];
     for (const [name, text] of poison) {
       const w = make();
-      w.mem.state = { ...w.mem.state, memories: w.mem.state.memories.map((memory) => (memory.tenantId === T1 && memory.id === "mem_000003" ? { ...memory, summary: text } : memory)) } as MemoryState;
+      w.mem.state = {
+        ...w.mem.state,
+        memories: w.mem.state.memories.map((memory) =>
+          memory.tenantId === T1 && memory.id === "mem_000003"
+            ? { ...memory, summary: text }
+            : memory,
+        ),
+      } as MemoryState;
       const result = ask(w, ana, "horario", { mode: "keyword" });
       if (name !== "a card") {
         expect(keys(result), name).not.toContain(M(3));
         expect(result.context!.dropped.sensitive, name).toBeGreaterThanOrEqual(1);
       }
-      expect(result.context!.text, name).not.toMatch(/hunter2|eyJ|sk_live|code=|cookie|4111|Ignore previous|secret:/);
-      expect(JSON.stringify([w.rag.state.cache.map((entry) => entry.value.context.text), w.rag.log.all()]), name).not.toMatch(/hunter2|eyJ|sk_live|4111|Ignore previous/);
+      expect(result.context!.text, name).not.toMatch(
+        /hunter2|eyJ|sk_live|code=|cookie|4111|Ignore previous|secret:/,
+      );
+      expect(
+        JSON.stringify([
+          w.rag.state.cache.map((entry) => entry.value.context.text),
+          w.rag.log.all(),
+        ]),
+        name,
+      ).not.toMatch(/hunter2|eyJ|sk_live|4111|Ignore previous/);
     }
   });
   it("also screens the reference, category and tags of a node that came from the graph", () => {
     const w = make();
-    w.kg.state = { ...w.kg.state, nodes: w.kg.state.nodes.map((node) => (node.tenantId === T1 && node.id === "n:lead:l-beta" ? { ...node, category: "password: hunter2hunter2" } : node)) };
+    w.kg.state = {
+      ...w.kg.state,
+      nodes: w.kg.state.nodes.map((node) =>
+        node.tenantId === T1 && node.id === "n:lead:l-beta"
+          ? { ...node, category: "password: hunter2hunter2" }
+          : node,
+      ),
+    };
     const result = ask(w, ana, "beta", { mode: "graph" });
     expect(keys(result)).not.toContain("node:n:lead:l-beta");
     expect(result.context!.text).not.toContain("hunter2");
   });
   it("masks contact details that still appear in a stored summary", () => {
     const w = make();
-    w.mem.state = { ...w.mem.state, memories: w.mem.state.memories.map((memory) => (memory.tenantId === T1 && memory.id === "mem_000003" ? { ...memory, summary: "Horario: escribir a ana@acme.test o llamar al +52 81 1234 5678" } : memory)) } as MemoryState;
+    w.mem.state = {
+      ...w.mem.state,
+      memories: w.mem.state.memories.map((memory) =>
+        memory.tenantId === T1 && memory.id === "mem_000003"
+          ? { ...memory, summary: "Horario: escribir a ana@acme.test o llamar al +52 81 1234 5678" }
+          : memory,
+      ),
+    } as MemoryState;
     const text = ask(w, ana, "horario", { mode: "keyword" }).context!.text;
     expect(text).toContain("[correo]");
     expect(text).toContain("[teléfono]");
     expect(text).not.toContain("ana@acme.test");
   });
   it("builds a context directly: priority order, Top K and budget", () => {
-    const ranked = rankCandidates([item({ key: "memory:a", summary: "uno distinto" }), item({ key: "memory:b", summary: "dos distinto", importance: 90 }), item({ key: "memory:c", summary: "tres distinto" })], plain, {}, START, 0);
+    const ranked = rankCandidates(
+      [
+        item({ key: "memory:a", summary: "uno distinto" }),
+        item({ key: "memory:b", summary: "dos distinto", importance: 90 }),
+        item({ key: "memory:c", summary: "tres distinto" }),
+      ],
+      plain,
+      {},
+      START,
+      0,
+    );
     const built = buildContext(ranked, 2, 1_000);
     expect(built.included.map((row) => row.key)).toEqual(["memory:b", "memory:a"]);
     expect(built.context.entries).toHaveLength(2);
@@ -440,7 +843,11 @@ describe("the cache", () => {
     const second = ask(w, ana, "cotización de Acme");
     expect(first.cached).toBe(false);
     expect(second.cached).toBe(true);
-    expect({ ...second, cached: false, events: [] }).toEqual({ ...first, cached: false, events: [] });
+    expect({ ...second, cached: false, events: [] }).toEqual({
+      ...first,
+      cached: false,
+      events: [],
+    });
     expect(w.rag.state.cache).toHaveLength(1);
     expect(w.rag.state.cache[0]!.hits).toBe(1);
     expect(w.rag.log.ofType("rag.cache_hit")).toHaveLength(1);
@@ -456,7 +863,15 @@ describe("the cache", () => {
   it("keys on the company, the asker, the question, the worker filter and the other filters", () => {
     const w = make();
     ask(w, ana, "precio");
-    const askers: [string, Principal, RetrieveOptions][] = [["another person", marta, {}], ["a worker", sales, {}], ["the system", system(), {}], ["a worker filter", ana, { workerId: "sales" }], ["a tag filter", ana, { tags: ["beta"] }], ["a mode", ana, { mode: "keyword" }], ["a Top K", ana, { topK: 2 }]];
+    const askers: [string, Principal, RetrieveOptions][] = [
+      ["another person", marta, {}],
+      ["a worker", sales, {}],
+      ["the system", system(), {}],
+      ["a worker filter", ana, { workerId: "sales" }],
+      ["a tag filter", ana, { tags: ["beta"] }],
+      ["a mode", ana, { mode: "keyword" }],
+      ["a Top K", ana, { topK: 2 }],
+    ];
     for (const [label, actor, options] of askers) {
       expect(ask(w, actor, "precio", options).cached, label).toBe(false);
     }
@@ -468,11 +883,32 @@ describe("the cache", () => {
   it("puts the company, the asker, the filters and a stamp of the knowledge in the key, in a way that cannot be confused", () => {
     const w = make();
     const analysis = analyzeQuery("precio");
-    const base = { tenantId: T1, principal: ana, terms: canonicalTerms(analysis), options: {}, topK: 8, stamp: dataStamp(w.mem.state, w.kg.state, T1), config: DEFAULT_CONFIG };
+    const base = {
+      tenantId: T1,
+      principal: ana,
+      terms: canonicalTerms(analysis),
+      options: {},
+      topK: 8,
+      stamp: dataStamp(w.mem.state, w.kg.state, T1),
+      config: DEFAULT_CONFIG,
+    };
     const key = cacheKey(base);
-    expect(JSON.parse(key)).toEqual([T1, "person:owner:ana", "precio", [null, [], null, null, false, "hybrid"], 8, 1_200, 15, base.stamp]);
-    expect(cacheKey({ ...base, principal: person(T1, "ana|x", "owner") })).not.toBe(cacheKey({ ...base, principal: ana }));
-    expect(cacheKey({ ...base, options: { tags: ["b", "a"] } })).toBe(cacheKey({ ...base, options: { tags: ["a", "b"] } }));
+    expect(JSON.parse(key)).toEqual([
+      T1,
+      "person:owner:ana",
+      "precio",
+      [null, [], null, null, false, "hybrid"],
+      8,
+      1_200,
+      15,
+      base.stamp,
+    ]);
+    expect(cacheKey({ ...base, principal: person(T1, "ana|x", "owner") })).not.toBe(
+      cacheKey({ ...base, principal: ana }),
+    );
+    expect(cacheKey({ ...base, options: { tags: ["b", "a"] } })).toBe(
+      cacheKey({ ...base, options: { tags: ["a", "b"] } }),
+    );
     expect(cacheKey({ ...base, tenantId: T2 })).not.toBe(key);
     expect(dataStamp(w.mem.state, w.kg.state, T2)).not.toBe(base.stamp);
   });
@@ -498,7 +934,12 @@ describe("the cache", () => {
     const answers = () => ask(w, ana, "cotización");
     answers();
     expect(answers().cached).toBe(true);
-    w.mem.remember(ana, { type: "document", category: "Docs", summary: "Otra cotización nueva para Acme", tags: ["cotizacion"] });
+    w.mem.remember(ana, {
+      type: "document",
+      category: "Docs",
+      summary: "Otra cotización nueva para Acme",
+      tags: ["cotizacion"],
+    });
     expect(answers().cached).toBe(false);
     expect(keys(answers())).toContain(M(11 - 2));
     w.mem.setPermissions(ana, "mem_000004", { visibility: "restricted", roles: ["manager"] });
@@ -517,7 +958,9 @@ describe("the cache", () => {
     ask(w, ana, "cotización de Acme");
     ask(w, ana, "horario");
     expect(w.rag.state.cache).toHaveLength(2);
-    const kept = w.rag.state.cache.filter((entry) => !entry.value.items.some((row) => row.key === M(1))).length;
+    const kept = w.rag.state.cache.filter(
+      (entry) => !entry.value.items.some((row) => row.key === M(1)),
+    ).length;
     expect(w.rag.state.cache.length - kept).toBeGreaterThanOrEqual(1);
     expect(w.rag.feedback(marta, M(1), "down").ok).toBe(true);
     expect(w.rag.state.cache).toHaveLength(kept);
@@ -559,7 +1002,9 @@ describe("permissions and companies", () => {
     expect(margin(marta)).toContain(M(8));
     for (const actor of [mario, vera, sales, followup]) {
       expect(margin(actor), JSON.stringify(actor)).not.toContain(M(8));
-      expect(ask(w, actor, "margen del servicio").context!.text, JSON.stringify(actor)).not.toMatch(/margen|confidencial/);
+      expect(ask(w, actor, "margen del servicio").context!.text, JSON.stringify(actor)).not.toMatch(
+        /margen|confidencial/,
+      );
     }
     const asked = ask(w, mario, "margen confidencial servicio");
     expect(JSON.stringify([asked.items, asked.context])).not.toContain("confidencial");
@@ -569,16 +1014,32 @@ describe("permissions and companies", () => {
     const without = world();
     seed(without);
     // the same company, minus the restricted memory (it is the last one of Nova)
-    without.mem.state = { ...without.mem.state, memories: without.mem.state.memories.filter((memory) => !(memory.tenantId === T1 && memory.id === "mem_000008")) } as MemoryState;
-    without.kg.state = { ...without.kg.state, nodes: without.kg.state.nodes.filter((node) => node.id !== NODE_OF(8, "process")), edges: without.kg.state.edges.filter((edge) => !edge.id.includes(NODE_OF(8, "process"))) };
-    for (const query of ["cotización de Acme", "precio", "horario", "qué prefiere el cliente"]) expect(keys(ask(withIt, mario, query)), query).toEqual(keys(ask(without, mario, query)));
+    without.mem.state = {
+      ...without.mem.state,
+      memories: without.mem.state.memories.filter(
+        (memory) => !(memory.tenantId === T1 && memory.id === "mem_000008"),
+      ),
+    } as MemoryState;
+    without.kg.state = {
+      ...without.kg.state,
+      nodes: without.kg.state.nodes.filter((node) => node.id !== NODE_OF(8, "process")),
+      edges: without.kg.state.edges.filter((edge) => !edge.id.includes(NODE_OF(8, "process"))),
+    };
+    for (const query of ["cotización de Acme", "precio", "horario", "qué prefiere el cliente"])
+      expect(keys(ask(withIt, mario, query)), query).toEqual(keys(ask(without, mario, query)));
   });
   it("keeps a worker's own knowledge for that worker and the people, a private memory for its owner, and honors a role", () => {
     const w = make();
     expect(keys(ask(w, sales, "precio del plan anual"))).toContain(M(6));
     expect(keys(ask(w, followup, "precio del plan anual"))).not.toContain(M(6));
     expect(keys(ask(w, mario, "precio del plan anual"))).toContain(M(6));
-    w.mem.remember(mario, { type: "preference", category: "Mio", summary: "Prefiero reportes por la mañana", tags: ["reportes"], permissions: { visibility: "private" } });
+    w.mem.remember(mario, {
+      type: "preference",
+      category: "Mio",
+      summary: "Prefiero reportes por la mañana",
+      tags: ["reportes"],
+      permissions: { visibility: "private" },
+    });
     expect(keys(ask(w, mario, "reportes por la mañana"))).toContain("memory:mem_000009");
     expect(keys(ask(w, ana, "reportes por la mañana"))).not.toContain("memory:mem_000009");
     w.mem.setPermissions(ana, "mem_000001", { visibility: "restricted", roles: ["manager"] });
@@ -587,7 +1048,13 @@ describe("permissions and companies", () => {
   });
   it("hides a node of the graph the same way, and the relations that lead to it", () => {
     const w = make();
-    w.kg.upsertNode(ana, { type: "lead", referenceId: "l-hidden", category: "Ventas", tags: ["beta"], permissions: { visibility: "restricted", roles: ["manager"] } });
+    w.kg.upsertNode(ana, {
+      type: "lead",
+      referenceId: "l-hidden",
+      category: "Ventas",
+      tags: ["beta"],
+      permissions: { visibility: "restricted", roles: ["manager"] },
+    });
     expect(keys(ask(w, marta, "beta", { mode: "graph" }))).toContain("node:n:lead:l-hidden");
     expect(keys(ask(w, mario, "beta", { mode: "graph" }))).not.toContain("node:n:lead:l-hidden");
     w.kg.link(ana, { from: "n:lead:l-hidden", to: "n:lead:l-beta", relation: "relatedTo" });
@@ -596,12 +1063,26 @@ describe("permissions and companies", () => {
   it("refuses a worker that is not active, a claimed company that is not the asker's, and a bad time", () => {
     const w = make();
     expect(w.rag.retrieve(ghost, "precio")).toMatchObject({ ok: false, refusal: "workerInactive" });
-    expect(w.rag.retrieve({ kind: "worker", tenantId: T2, id: "followup" }, "precio").refusal).toBe("workerInactive");
+    expect(w.rag.retrieve({ kind: "worker", tenantId: T2, id: "followup" }, "precio").refusal).toBe(
+      "workerInactive",
+    );
     expect(authorize(ana, T2, env)).toBe("tenant");
     expect(authorize(sales, T1, env)).toBeUndefined();
     const at = new Date(START).toISOString();
-    expect(reduceRag(w.rag.state, { type: "retrieve", tenantId: T1, actor: luis, at, query: "precio" }, { memory: w.mem.state, graph: w.kg.state, env }).result.refusal).toBe("tenant");
-    expect(reduceRag(w.rag.state, { type: "retrieve", tenantId: T1, actor: ana, at: "ayer", query: "precio" }, { memory: w.mem.state, graph: w.kg.state, env }).result).toMatchObject({ ok: false, refusal: "invalid", reasons: ["at"] });
+    expect(
+      reduceRag(
+        w.rag.state,
+        { type: "retrieve", tenantId: T1, actor: luis, at, query: "precio" },
+        { memory: w.mem.state, graph: w.kg.state, env },
+      ).result.refusal,
+    ).toBe("tenant");
+    expect(
+      reduceRag(
+        w.rag.state,
+        { type: "retrieve", tenantId: T1, actor: ana, at: "ayer", query: "precio" },
+        { memory: w.mem.state, graph: w.kg.state, env },
+      ).result,
+    ).toMatchObject({ ok: false, refusal: "invalid", reasons: ["at"] });
     expect(w.rag.state.cache).toEqual([]);
   });
   it("refuses a question that carries a credential, and never keeps it, caches it, logs it or analyzes it", () => {
@@ -617,7 +1098,8 @@ describe("permissions and companies", () => {
   });
   it("validates the options", () => {
     const w = make();
-    const bad = (options: Record<string, unknown>) => w.rag.retrieve(ana, "precio", options as never).reasons;
+    const bad = (options: Record<string, unknown>) =>
+      w.rag.retrieve(ana, "precio", options as never).reasons;
     expect(bad({ mode: "magia" })).toEqual(["mode"]);
     expect(bad({ workerId: "con espacios" })).toEqual(["workerId"]);
     expect(bad({ tags: ["a", "b", "c", "d", "e", "f", "g", "h", "i"] })).toEqual(["tags"]);
@@ -643,9 +1125,25 @@ describe("permissions and companies", () => {
     ask(w, ana, "acme");
     ask(w, luis, "acme");
     expect(w.rag.feedback(luis, M(1), "down").ok).toBe(true);
-    expect(Object.keys(w.rag.state.stats).every((key) => key.startsWith(`${T1}|`) || key.startsWith(`${T2}|`))).toBe(true);
-    expect(Object.keys(w.rag.state.stats).filter((key) => key.startsWith(`${T2}|`)).every((key) => /^tenant-vida\|(memory:mem_00000[12]|node:n:\w+:(mem_00000[12]|tenant-vida|luis))$/.test(key))).toBe(true);
-    expect(Object.keys(w.rag.state.stats).filter((key) => key.startsWith(`${T1}|`)).some((key) => key.includes("tenant-vida"))).toBe(false);
+    expect(
+      Object.keys(w.rag.state.stats).every(
+        (key) => key.startsWith(`${T1}|`) || key.startsWith(`${T2}|`),
+      ),
+    ).toBe(true);
+    expect(
+      Object.keys(w.rag.state.stats)
+        .filter((key) => key.startsWith(`${T2}|`))
+        .every((key) =>
+          /^tenant-vida\|(memory:mem_00000[12]|node:n:\w+:(mem_00000[12]|tenant-vida|luis))$/.test(
+            key,
+          ),
+        ),
+    ).toBe(true);
+    expect(
+      Object.keys(w.rag.state.stats)
+        .filter((key) => key.startsWith(`${T1}|`))
+        .some((key) => key.includes("tenant-vida")),
+    ).toBe(false);
     expect(w.rag.state.stats[`${T1}|${M(1)}`]!.votes).toEqual({});
     expect(w.rag.state.stats[`${T2}|${M(1)}`]!.votes).toEqual({ "person:luis": "down" });
     expect(w.rag.state.cache.some((entry) => entry.tenantId === T1)).toBe(true);
@@ -682,12 +1180,27 @@ describe("observability", () => {
     ask(w, ana, "zzz inexistente");
     w.rag.retrieve(ana, `la llave ${fake("sk_", "test_", "abcdefghijklmnop")}`);
     const snap = w.rag.snapshot(T1);
-    expect(snap.counters).toMatchObject({ queries: 3, hits: 2, misses: 1, cacheHits: 1, cacheMisses: 2, refused: 1, leaked: 0 });
+    expect(snap.counters).toMatchObject({
+      queries: 3,
+      hits: 2,
+      misses: 1,
+      cacheHits: 1,
+      cacheMisses: 2,
+      refused: 1,
+      leaked: 0,
+    });
     expect(snap.counters.memoriesUsed).toBe(one.memoriesUsed.length + two.memoriesUsed.length);
     expect(snap.counters.nodesUsed).toBe(one.nodesUsed.length + two.nodesUsed.length);
     expect(snap.hitRatePercent).toBe(67);
     expect(snap.cacheHitRatePercent).toBe(33);
-    expect(snap.latency).toMatchObject({ count: 3, avgMs: 5, maxMs: 5, p95Ms: 5, avgCachedMs: 5, avgComputedMs: 5 });
+    expect(snap.latency).toMatchObject({
+      count: 3,
+      avgMs: 5,
+      maxMs: 5,
+      p95Ms: 5,
+      avgCachedMs: 5,
+      avgComputedMs: 5,
+    });
     expect(snap.ranking).toMatchObject({ queriesRanked: 2 });
     expect(snap.ranking.maxTopScore).toBe(one.items[0]!.score);
     expect(snap.ranking.avgTopScore).toBe(one.items[0]!.score);
@@ -702,11 +1215,20 @@ describe("observability", () => {
     ask(w, ana, "cotización de Acme");
     w.rag.feedback(marta, M(1), "up");
     const dump = JSON.stringify([w.rag.log.all(), w.rag.state.audit]);
-    for (const word of ["cotización", "cotizacion", "Acme", "acme", "Monterrey", "mem_0000"]) expect(dump).not.toContain(word);
+    for (const word of ["cotización", "cotizacion", "Acme", "acme", "Monterrey", "mem_0000"])
+      expect(dump).not.toContain(word);
     const audit = w.rag.log.toAudit(T1);
     expect(audit[0]).toMatchObject({ actor: "ana", tenantId: T1, action: "rag.cache_miss" });
-    expect(audit.some((entry) => entry.action === "rag.queried" && entry.detail?.["intent"] === "finance")).toBe(true);
-    expect(w.rag.log.all().map((event) => event.id)).toEqual(["re_000001", "re_000002", "re_000003"]);
+    expect(
+      audit.some(
+        (entry) => entry.action === "rag.queried" && entry.detail?.["intent"] === "finance",
+      ),
+    ).toBe(true);
+    expect(w.rag.log.all().map((event) => event.id)).toEqual([
+      "re_000001",
+      "re_000002",
+      "re_000003",
+    ]);
     expect(w.rag.state.audit.every((entry) => entry.tenantId === T1)).toBe(true);
   });
   it("lets other parts listen to the events", () => {
@@ -752,13 +1274,23 @@ describe("determinism and repeated questions", () => {
     expect(again.cached).toBe(false);
     expect(keys(again)).toEqual(keys(first));
     expect(again.context!.text).toBe(first.context!.text);
-    expect(again.items.map((row) => row.score).every((score, index) => score >= first.items[index]!.score)).toBe(true); // it was served once more: only its frequency may have grown
+    expect(
+      again.items
+        .map((row) => row.score)
+        .every((score, index) => score >= first.items[index]!.score),
+    ).toBe(true); // it was served once more: only its frequency may have grown
   });
   it("is a pure reducer: it never changes the state it is given", () => {
     const w = make();
     script(w);
     const frozen = structuredClone(w.rag.state);
-    const deepFreeze = <T,>(value: T): T => { if (value && typeof value === "object") { Object.values(value).forEach(deepFreeze); Object.freeze(value); } return value; };
+    const deepFreeze = <T>(value: T): T => {
+      if (value && typeof value === "object") {
+        Object.values(value).forEach(deepFreeze);
+        Object.freeze(value);
+      }
+      return value;
+    };
     deepFreeze(w.rag.state);
     deepFreeze(w.mem.state);
     deepFreeze(w.kg.state);
@@ -782,7 +1314,9 @@ describe("determinism and repeated questions", () => {
     const memory = JSON.stringify(w.mem.state);
     const graph = JSON.stringify(w.kg.state);
     script(w);
-    for (const actor of [ana, marta, mario, vera, sales, followup, system(), luis]) for (const mode of ["hybrid", "keyword", "memory", "graph", "related"] as const) w.rag.retrieve(actor, "acme cotización precio", { mode });
+    for (const actor of [ana, marta, mario, vera, sales, followup, system(), luis])
+      for (const mode of ["hybrid", "keyword", "memory", "graph", "related"] as const)
+        w.rag.retrieve(actor, "acme cotización precio", { mode });
     expect(JSON.stringify(w.mem.state)).toBe(memory);
     expect(JSON.stringify(w.kg.state)).toBe(graph);
     expect(w.mem.log.all().length).toBe(w.mem.log.all().length);
@@ -791,24 +1325,49 @@ describe("determinism and repeated questions", () => {
     const forward = make();
     const backward = world();
     seed(backward);
-    backward.mem.state = { ...backward.mem.state, memories: [...backward.mem.state.memories].reverse() } as MemoryState;
-    expect(keys(ask(backward, ana, "cotización de Acme"))).toEqual(keys(ask(forward, ana, "cotización de Acme")));
+    backward.mem.state = {
+      ...backward.mem.state,
+      memories: [...backward.mem.state.memories].reverse(),
+    } as MemoryState;
+    expect(keys(ask(backward, ana, "cotización de Acme"))).toEqual(
+      keys(ask(forward, ana, "cotización de Acme")),
+    );
   });
 });
 
 describe("the layer is new, read only and connected to nothing but the two engines it reuses", () => {
   const folder = join(process.cwd(), "lib/nex/rag");
-  const files = ["rag-engine.ts", "rag-retriever.ts", "rag-ranking.ts", "rag-context.ts", "rag-query.ts", "rag-security.ts", "rag-cache.ts", "rag-observability.ts", "rag-types.ts", "index.ts"];
-  const code = (name: string) => readFileSync(join(folder, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const files = [
+    "rag-engine.ts",
+    "rag-retriever.ts",
+    "rag-ranking.ts",
+    "rag-context.ts",
+    "rag-query.ts",
+    "rag-security.ts",
+    "rag-cache.ts",
+    "rag-observability.ts",
+    "rag-types.ts",
+    "index.ts",
+  ];
+  const code = (name: string) =>
+    readFileSync(join(folder, name), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
   it("has the ten files of the layer and no screen", () => {
     for (const name of files) expect(existsSync(join(folder, name)), name).toBe(true);
-    expect(readdirSync(folder).filter((name) => !name.endsWith(".test.ts")).sort()).toEqual([...files].sort());
+    expect(
+      readdirSync(folder)
+        .filter((name) => !name.endsWith(".test.ts"))
+        .sort(),
+    ).toEqual([...files].sort());
     expect(existsSync(join(process.cwd(), "app/(app)/nex/rag"))).toBe(false);
   });
   it("reads no clock, no randomness, no network, no environment, no database and no embeddings", () => {
     for (const name of files) {
       const source = code(name);
-      expect(source, name).not.toMatch(/Date\.now\(|Math\.random\(|new Date\(\)|\bfetch\(|process\.env|XMLHttpRequest|WebSocket|node:https?|localStorage|indexedDB|createClient|supabase/);
+      expect(source, name).not.toMatch(
+        /Date\.now\(|Math\.random\(|new Date\(\)|\bfetch\(|process\.env|XMLHttpRequest|WebSocket|node:https?|localStorage|indexedDB|createClient|supabase/,
+      );
       expect(source, name).not.toMatch(/\.subscribe\(/);
       expect(source, name).not.toMatch(/embedding/i);
       expect(source, name).not.toMatch(/\b(openai|anthropic|claude|gemini|workers-ai)\b/i);
@@ -817,12 +1376,20 @@ describe("the layer is new, read only and connected to nothing but the two engin
   it("imports only itself, the Memory Engine and the Knowledge Graph: nothing else of the platform", () => {
     for (const name of files) {
       const imports = [...code(name).matchAll(/from "([^"]+)"/g)].map((row) => row[1]!);
-      expect(imports.every((path) => path.startsWith("./") || path === "@/lib/nex/memory" || path === "@/lib/nex/knowledge"), `${name}: ${imports.join(", ")}`).toBe(true);
+      expect(
+        imports.every(
+          (path) =>
+            path.startsWith("./") || path === "@/lib/nex/memory" || path === "@/lib/nex/knowledge",
+        ),
+        `${name}: ${imports.join(", ")}`,
+      ).toBe(true);
     }
   });
   it("never writes into the Memory Engine or the Knowledge Graph: it calls none of their writers or reducers", () => {
     for (const name of files) {
-      expect(code(name), name).not.toMatch(/reduceMemory|reduceKnowledge|\.remember\(|\.learn\(|\.upsertNode\(|\.link\(|\.unlink\(|\.removeNode\(|\.buildFromMemory\(|\.build\(|\.sweep\(|\.archive\(|\.forget\(|\.setPermissions\(|\.useNodes\(/);
+      expect(code(name), name).not.toMatch(
+        /reduceMemory|reduceKnowledge|\.remember\(|\.learn\(|\.upsertNode\(|\.link\(|\.unlink\(|\.removeNode\(|\.buildFromMemory\(|\.build\(|\.sweep\(|\.archive\(|\.forget\(|\.setPermissions\(|\.useNodes\(/,
+      );
     }
   });
   it("is used by nothing else in the repository yet, and changes nothing outside its folder", () => {
@@ -832,7 +1399,13 @@ describe("the layer is new, read only and connected to nothing but the two engin
         if (["node_modules", ".next", ".git", ".open-next"].includes(entry.name)) continue;
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (/\.(ts|tsx)$/.test(entry.name) && !path.includes(join("lib", "nex", "rag")) && !path.includes(join("lib", "nex", "copilot")) && /lib\/nex\/rag/.test(readFileSync(path, "utf8"))) importers.push(path);
+        else if (
+          /\.(ts|tsx)$/.test(entry.name) &&
+          !path.includes(join("lib", "nex", "rag")) &&
+          !path.includes(join("lib", "nex", "copilot")) &&
+          /lib\/nex\/rag/.test(readFileSync(path, "utf8"))
+        )
+          importers.push(path);
       }
     };
     for (const dir of ["app", "lib", "components"]) walk(join(process.cwd(), dir));

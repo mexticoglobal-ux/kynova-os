@@ -5,8 +5,10 @@ import { PaymentsCenter } from "./PaymentsCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const loadSample = () => fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
-const pick = (name: string, value: string) => fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
+const loadSample = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
+const pick = (name: string, value: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
 const card = (text: string) => screen.getByText(new RegExp(text)).closest("li") as HTMLElement;
 
 describe("PaymentsCenter", () => {
@@ -22,7 +24,10 @@ describe("PaymentsCenter", () => {
     expect(screen.getByText("1 reembolsos por aprobar")).toBeTruthy();
     expect(screen.getByText("2 líneas por conciliar")).toBeTruthy();
     expect(screen.getByText("1 facturas vencidas")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Cargar datos de ejemplo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Cargar datos de ejemplo" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 
   it("refuses a charge on a method that is not active", () => {
@@ -47,14 +52,18 @@ describe("PaymentsCenter", () => {
     tab("Pagos");
     fireEvent.click(within(card("pay_0001 ·")).getByRole("button", { name: "Reembolsar…" }));
     fireEvent.change(screen.getByLabelText("Monto del reembolso"), { target: { value: "10" } });
-    fireEvent.change(screen.getByLabelText("Motivo del reembolso"), { target: { value: "Duplicado" } });
+    fireEvent.change(screen.getByLabelText("Motivo del reembolso"), {
+      target: { value: "Duplicado" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Solicitar reembolso" }));
 
     tab("Reembolsos");
     fireEvent.click(within(card("ref_0011")).getByRole("button", { name: "Aprobar" }));
     expect(screen.getByRole("alert").textContent).toContain("no puede aprobarlo");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: "bruno" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+      target: { value: "bruno" },
+    });
     fireEvent.click(within(card("ref_0011")).getByRole("button", { name: "Aprobar" }));
     expect(within(card("ref_0011")).getByText("Completado")).toBeTruthy();
   });
@@ -89,7 +98,9 @@ describe("PaymentsCenter", () => {
     expect(screen.getByText("Reservado")).toBeTruthy();
     fireEvent.click(within(card("^Criptomonedas")).getByRole("button", { name: "Administrar" }));
     const panel = screen.getByRole("region", { name: /Administrar Criptomonedas/ });
-    expect((within(panel).getByRole("button", { name: "Activar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (within(panel).getByRole("button", { name: "Activar" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
     expect(within(panel).getByText(/documentación técnica/)).toBeTruthy();
   });
 });

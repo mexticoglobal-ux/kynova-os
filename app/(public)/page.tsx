@@ -5,7 +5,9 @@ import { PLANS as BILLING_PLANS } from "@/lib/contracts/platform/billing-catalog
 import { LandingHero } from "./_components/LandingHero";
 
 // Below-the-fold sections ship in their own chunk (code splitting); they are still server-rendered.
-const LandingSections = dynamic(() => import("./_components/LandingSections").then((mod) => mod.LandingSections));
+const LandingSections = dynamic(() =>
+  import("./_components/LandingSections").then((mod) => mod.LandingSections),
+);
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -43,7 +45,10 @@ const structuredData = {
 export default function LandingPage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <LandingHero />
       <LandingSections />
     </>

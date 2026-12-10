@@ -1,6 +1,18 @@
 import { runAudit, qualifyLead } from "@/lib/audit";
-import { AUDIT_DIMENSIONS, type AuditAnswers, type MaturityLevel, type QualificationInput } from "@/lib/contracts/audit";
-import { PRIORITIES, type ContactMethod, type Grade, type Lead, type Priority, type Stage } from "@/lib/contracts/pipeline";
+import {
+  AUDIT_DIMENSIONS,
+  type AuditAnswers,
+  type MaturityLevel,
+  type QualificationInput,
+} from "@/lib/contracts/audit";
+import {
+  PRIORITIES,
+  type ContactMethod,
+  type Grade,
+  type Lead,
+  type Priority,
+  type Stage,
+} from "@/lib/contracts/pipeline";
 import { pick, type Treatment } from "@/lib/audit-copy";
 import { buildSummary, scoreStatus } from "@/lib/audit-summary";
 import type { ClientPack } from "@/lib/audit-packs/nova-draft";
@@ -9,12 +21,22 @@ import { NO_CONTACT_ACTION, type Handoff } from "@/lib/guided-chat";
 // Pure pipeline logic: turns a conversation's handoff into a lead, moves leads through stages, and summarises the day.
 // Everything here is deterministic and in memory (demo mode, no persistence).
 
-const PRIORITY_BY_GRADE: Record<Grade, Priority> = { hot: "high", human: "high", warm: "medium", cold: "low" };
+const PRIORITY_BY_GRADE: Record<Grade, Priority> = {
+  hot: "high",
+  human: "high",
+  warm: "medium",
+  cold: "low",
+};
 
 export const OWNER_NEX = "NEX";
 export const OWNER_TEAM = "Equipo de Nova";
 
-export function meetingDraft(pack: ClientPack, name: string, serviceName: string | undefined, treatment: Treatment): string {
+export function meetingDraft(
+  pack: ClientPack,
+  name: string,
+  serviceName: string | undefined,
+  treatment: Treatment,
+): string {
   const t = (usted: string, tu: string) => pick(treatment, [usted, tu]);
   const topic = serviceName ? ` (${serviceName})` : "";
   return t(
@@ -38,14 +60,18 @@ export function leadFromHandoff(handoff: Handoff, pack: ClientPack, id: string):
   const grade: Grade = handoff.route;
   const canRequestMeeting = hasContact && (grade === "hot" || grade === "warm");
   const firstService = handoff.services[0] ? pack.services[handoff.services[0]]?.name : undefined;
-  const status = handoff.audit ? scoreStatus(runAudit(handoff.audit.answers), handoff.treatment, handoff.business.name) : null;
+  const status = handoff.audit
+    ? scoreStatus(runAudit(handoff.audit.answers), handoff.treatment, handoff.business.name)
+    : null;
   return {
     id,
     channel: "webChat",
     arrival: "session",
     company: handoff.business.name?.trim() || name,
     contactName: name,
-    contact: handoff.contact ? { method: handoff.contact.method, value: handoff.contact.value } : null,
+    contact: handoff.contact
+      ? { method: handoff.contact.method, value: handoff.contact.value }
+      : null,
     score: handoff.audit?.score ?? null,
     band: handoff.audit?.band ?? null,
     infrastructure: handoff.audit?.infrastructure ?? null,
@@ -61,35 +87,63 @@ export function leadFromHandoff(handoff: Handoff, pack: ClientPack, id: string):
     stage: "new",
     nextAction: nextActionFor(grade, hasContact),
     owner: grade === "hot" || grade === "human" ? OWNER_TEAM : OWNER_NEX,
-    approval: canRequestMeeting ? { kind: "meeting", draft: meetingDraft(pack, name, firstService, handoff.treatment) } : null,
+    approval: canRequestMeeting
+      ? { kind: "meeting", draft: meetingDraft(pack, name, firstService, handoff.treatment) }
+      : null,
   };
 }
 
 // The owner approves the drafted meeting request: from now on the lead is waiting for the prospect's answer.
 export function approveMeeting(leads: readonly Lead[], id: string): Lead[] {
   return leads.map((lead) =>
-    lead.id === id && lead.approval ? { ...lead, approval: null, stage: "meetingRequested", nextAction: "Esperar la respuesta del prospecto y confirmar la fecha" } : lead,
+    lead.id === id && lead.approval
+      ? {
+          ...lead,
+          approval: null,
+          stage: "meetingRequested",
+          nextAction: "Esperar la respuesta del prospecto y confirmar la fecha",
+        }
+      : lead,
   );
 }
 
 export function discardMeeting(leads: readonly Lead[], id: string): Lead[] {
   return leads.map((lead) =>
-    lead.id === id && lead.approval ? { ...lead, approval: null, nextAction: "Decidir cómo continuar con este prospecto" } : lead,
+    lead.id === id && lead.approval
+      ? { ...lead, approval: null, nextAction: "Decidir cómo continuar con este prospecto" }
+      : lead,
   );
 }
 
 // Highest priority first, then the ones that need a person before the ones already moving, then newest first.
 export function sortLeads(leads: readonly Lead[]): Lead[] {
-  const rank = (lead: Lead) => PRIORITIES.indexOf(lead.priority) * 10 + (lead.approval ? 0 : 1) + (lead.stage === "meetingRequested" ? 3 : 0);
+  const rank = (lead: Lead) =>
+    PRIORITIES.indexOf(lead.priority) * 10 +
+    (lead.approval ? 0 : 1) +
+    (lead.stage === "meetingRequested" ? 3 : 0);
   return leads
     .map((lead, index) => ({ lead, index }))
-    .sort((a, b) => rank(a.lead) - rank(b.lead) || (a.lead.arrival === b.lead.arrival ? b.index - a.index : a.lead.arrival === "session" ? -1 : 1))
+    .sort(
+      (a, b) =>
+        rank(a.lead) - rank(b.lead) ||
+        (a.lead.arrival === b.lead.arrival
+          ? b.index - a.index
+          : a.lead.arrival === "session"
+            ? -1
+            : 1),
+    )
     .map(({ lead }) => lead);
 }
 
 export type Digest = {
   // What happened while the owner was away (the demo's overnight leads).
-  overnight: { analyzed: number; hot: number; awaitingApproval: number; needFollowUp: number; withMeeting: number };
+  overnight: {
+    analyzed: number;
+    hot: number;
+    awaitingApproval: number;
+    needFollowUp: number;
+    withMeeting: number;
+  };
   // What arrived while the owner was using the app, newest first.
   session: Lead[];
   // Every meeting request waiting for approval, whichever way it arrived.
@@ -119,18 +173,32 @@ export type ExecutiveSummary = { headline: string; rows: [string, string][] };
 // The one-page brief for a lead: who it is, how the business is doing, why it was graded so, what to offer and what to do.
 export function executiveSummary(lead: Lead, pack: ClientPack): ExecutiveSummary {
   const rows: [string, string][] = [];
-  if (lead.score !== null && lead.status) rows.push(["Cómo está el negocio", `${lead.status} (Business Score ${lead.score} / 100)`]);
+  if (lead.score !== null && lead.status)
+    rows.push(["Cómo está el negocio", `${lead.status} (Business Score ${lead.score} / 100)`]);
   if (lead.challenge) rows.push(["Su prioridad", lead.challenge]);
   if (lead.question) rows.push(["Lo que preguntó", lead.question]);
   rows.push(["Clasificación", lead.reasons.join(" ")]);
-  if (lead.services.length > 0) rows.push(["Servicios recomendados", lead.services.map((id) => pack.services[id]?.name ?? id).join(", ")]);
-  rows.push(["Qué recomienda NEX", !lead.contact && lead.grade !== "human" ? NO_CONTACT_ACTION : lead.nextAction]);
-  rows.push(["Contacto", lead.contact ? `${lead.contactName} · ${lead.contact.value}` : "No dejó un medio de contacto"]);
+  if (lead.services.length > 0)
+    rows.push([
+      "Servicios recomendados",
+      lead.services.map((id) => pack.services[id]?.name ?? id).join(", "),
+    ]);
+  rows.push([
+    "Qué recomienda NEX",
+    !lead.contact && lead.grade !== "human" ? NO_CONTACT_ACTION : lead.nextAction,
+  ]);
+  rows.push([
+    "Contacto",
+    lead.contact ? `${lead.contactName} · ${lead.contact.value}` : "No dejó un medio de contacto",
+  ]);
   const headline =
-    lead.grade === "hot" ? `${lead.company}: oportunidad caliente`
-    : lead.grade === "warm" ? `${lead.company}: oportunidad con interés`
-    : lead.grade === "cold" ? `${lead.company}: interés bajo por ahora`
-    : `${lead.company}: pidió atención de una persona`;
+    lead.grade === "hot"
+      ? `${lead.company}: oportunidad caliente`
+      : lead.grade === "warm"
+        ? `${lead.company}: oportunidad con interés`
+        : lead.grade === "cold"
+          ? `${lead.company}: interés bajo por ahora`
+          : `${lead.company}: pidió atención de una persona`;
   return { headline, rows };
 }
 
@@ -149,17 +217,95 @@ type SeedSpec = {
   nextAction?: string;
 };
 
-const answers = (levels: [MaturityLevel, MaturityLevel, MaturityLevel, MaturityLevel, MaturityLevel, MaturityLevel, MaturityLevel, MaturityLevel]): AuditAnswers =>
-  Object.fromEntries(AUDIT_DIMENSIONS.map((dimension, index) => [dimension, levels[index]])) as AuditAnswers;
+const answers = (
+  levels: [
+    MaturityLevel,
+    MaturityLevel,
+    MaturityLevel,
+    MaturityLevel,
+    MaturityLevel,
+    MaturityLevel,
+    MaturityLevel,
+    MaturityLevel,
+  ],
+): AuditAnswers =>
+  Object.fromEntries(
+    AUDIT_DIMENSIONS.map((dimension, index) => [dimension, levels[index]]),
+  ) as AuditAnswers;
 
 // Order: web, social, capture, followUp, automation, analytics, advertising, ai
 const SEEDS: SeedSpec[] = [
-  { company: "Panadería La Espiga", contactName: "Marisol Vargas", contact: { method: "email", value: "marisol@laespiga.example" }, answers: answers(["none", "adHoc", "adHoc", "none", "none", "none", "none", "none"]), qualification: { budget: "high", timeline: "now", decisionRole: "owner" }, challenge: "Conseguir más clientes", stage: "new", approval: true },
-  { company: "Estudio Lumen", contactName: "Diego Quesada", contact: { method: "whatsapp", value: "+506 8000 0001" }, answers: answers(["optimized", "defined", "defined", "defined", "adHoc", "adHoc", "defined", "none"]), qualification: { budget: "high", timeline: "now", decisionRole: "owner" }, challenge: "Venderle más a los clientes que ya tengo", stage: "meetingRequested", approval: false, nextAction: "Esperar la respuesta del prospecto y confirmar la fecha" },
-  { company: "Clínica Dental Sonrisa", contactName: "Andrés Mora", contact: { method: "email", value: "andres@sonrisa.example" }, answers: answers(["defined", "adHoc", "adHoc", "adHoc", "none", "adHoc", "adHoc", "none"]), qualification: { budget: "medium", timeline: "soon", decisionRole: "influencer" }, challenge: "Ahorrar tiempo en tareas repetitivas", stage: "needsFollowUp", approval: true },
-  { company: "Viajes Pacífico", contactName: "Lucía Rojas", contact: { method: "phone", value: "+506 8000 0003" }, answers: answers(["adHoc", "defined", "adHoc", "none", "none", "none", "adHoc", "adHoc"]), qualification: { budget: "medium", timeline: "soon", decisionRole: "influencer" }, challenge: "Conseguir más clientes", stage: "needsFollowUp", approval: false, nextAction: "Enviar información y proponer una llamada" },
-  { company: "Taller Hernández", contactName: "Pablo Hernández", contact: { method: "email", value: "pablo@taller.example" }, answers: answers(["none", "none", "adHoc", "none", "none", "none", "none", "none"]), qualification: { budget: "low", timeline: "exploring", decisionRole: "none" }, challenge: "Todavía no lo tengo claro", stage: "new", approval: false },
-  { company: "Ferretería El Tornillo", contactName: "Rosa Alfaro", contact: null, answers: answers(["adHoc", "none", "adHoc", "adHoc", "none", "none", "none", "none"]), qualification: { budget: "unknown", timeline: "later", decisionRole: "influencer" }, challenge: "Organizar mejor el negocio", stage: "new", approval: false },
+  {
+    company: "Panadería La Espiga",
+    contactName: "Marisol Vargas",
+    contact: { method: "email", value: "marisol@laespiga.example" },
+    answers: answers(["none", "adHoc", "adHoc", "none", "none", "none", "none", "none"]),
+    qualification: { budget: "high", timeline: "now", decisionRole: "owner" },
+    challenge: "Conseguir más clientes",
+    stage: "new",
+    approval: true,
+  },
+  {
+    company: "Estudio Lumen",
+    contactName: "Diego Quesada",
+    contact: { method: "whatsapp", value: "+506 8000 0001" },
+    answers: answers([
+      "optimized",
+      "defined",
+      "defined",
+      "defined",
+      "adHoc",
+      "adHoc",
+      "defined",
+      "none",
+    ]),
+    qualification: { budget: "high", timeline: "now", decisionRole: "owner" },
+    challenge: "Venderle más a los clientes que ya tengo",
+    stage: "meetingRequested",
+    approval: false,
+    nextAction: "Esperar la respuesta del prospecto y confirmar la fecha",
+  },
+  {
+    company: "Clínica Dental Sonrisa",
+    contactName: "Andrés Mora",
+    contact: { method: "email", value: "andres@sonrisa.example" },
+    answers: answers(["defined", "adHoc", "adHoc", "adHoc", "none", "adHoc", "adHoc", "none"]),
+    qualification: { budget: "medium", timeline: "soon", decisionRole: "influencer" },
+    challenge: "Ahorrar tiempo en tareas repetitivas",
+    stage: "needsFollowUp",
+    approval: true,
+  },
+  {
+    company: "Viajes Pacífico",
+    contactName: "Lucía Rojas",
+    contact: { method: "phone", value: "+506 8000 0003" },
+    answers: answers(["adHoc", "defined", "adHoc", "none", "none", "none", "adHoc", "adHoc"]),
+    qualification: { budget: "medium", timeline: "soon", decisionRole: "influencer" },
+    challenge: "Conseguir más clientes",
+    stage: "needsFollowUp",
+    approval: false,
+    nextAction: "Enviar información y proponer una llamada",
+  },
+  {
+    company: "Taller Hernández",
+    contactName: "Pablo Hernández",
+    contact: { method: "email", value: "pablo@taller.example" },
+    answers: answers(["none", "none", "adHoc", "none", "none", "none", "none", "none"]),
+    qualification: { budget: "low", timeline: "exploring", decisionRole: "none" },
+    challenge: "Todavía no lo tengo claro",
+    stage: "new",
+    approval: false,
+  },
+  {
+    company: "Ferretería El Tornillo",
+    contactName: "Rosa Alfaro",
+    contact: null,
+    answers: answers(["adHoc", "none", "adHoc", "adHoc", "none", "none", "none", "none"]),
+    qualification: { budget: "unknown", timeline: "later", decisionRole: "influencer" },
+    challenge: "Organizar mejor el negocio",
+    stage: "new",
+    approval: false,
+  },
 ];
 
 export function seedLeads(pack: ClientPack): Lead[] {
@@ -167,8 +313,14 @@ export function seedLeads(pack: ClientPack): Lead[] {
     const result = runAudit(seed.answers);
     const qualification = qualifyLead({ ...seed.qualification, hasContact: seed.contact !== null });
     const grade: Grade = qualification.grade;
-    const summary = buildSummary(result, { catalog: pack.catalog, treatment: pack.defaultTreatment, businessName: seed.company });
-    const firstService = summary.services[0] ? pack.services[summary.services[0].serviceId]?.name : undefined;
+    const summary = buildSummary(result, {
+      catalog: pack.catalog,
+      treatment: pack.defaultTreatment,
+      businessName: seed.company,
+    });
+    const firstService = summary.services[0]
+      ? pack.services[summary.services[0].serviceId]?.name
+      : undefined;
     return {
       id: `demo-${index + 1}`,
       channel: "webChat",
@@ -182,7 +334,10 @@ export function seedLeads(pack: ClientPack): Lead[] {
       status: summary.status,
       grade,
       points: qualification.points,
-      reasons: [`Prospecto ${{ hot: "caliente", warm: "tibio", cold: "frío", human: "" }[grade]} (${qualification.points} puntos).`, ...(seed.contact ? [] : ["No dejó un medio de contacto: no se le puede escribir."])],
+      reasons: [
+        `Prospecto ${{ hot: "caliente", warm: "tibio", cold: "frío", human: "" }[grade]} (${qualification.points} puntos).`,
+        ...(seed.contact ? [] : ["No dejó un medio de contacto: no se le puede escribir."]),
+      ],
       priority: PRIORITY_BY_GRADE[grade],
       services: summary.services.map((service) => service.serviceId),
       topGaps: result.gaps.slice(0, 3).map((gap) => gap.dimension),
@@ -190,7 +345,18 @@ export function seedLeads(pack: ClientPack): Lead[] {
       stage: seed.stage,
       nextAction: seed.nextAction ?? nextActionFor(grade, seed.contact !== null),
       owner: grade === "hot" ? OWNER_TEAM : OWNER_NEX,
-      approval: seed.approval && seed.contact ? { kind: "meeting", draft: meetingDraft(pack, seed.contactName.split(" ")[0], firstService, pack.defaultTreatment) } : null,
+      approval:
+        seed.approval && seed.contact
+          ? {
+              kind: "meeting",
+              draft: meetingDraft(
+                pack,
+                seed.contactName.split(" ")[0],
+                firstService,
+                pack.defaultTreatment,
+              ),
+            }
+          : null,
     } satisfies Lead;
   });
 }

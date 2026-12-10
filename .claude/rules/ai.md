@@ -8,12 +8,15 @@ paths:
 # Regla IA
 
 ## Propósito
+
 Garantizar que NEX y toda capacidad de IA sean seguras, intercambiables entre proveedores, medibles y controladas en coste.
 
 ## Cuándo se activa
+
 Al crear o modificar la capa de IA (`lib/ai/`), prompts de producto (`prompts/`), sus evals o la API de NEX.
 
 ## Reglas obligatorias
+
 1. Ningún SDK de proveedor se importa fuera de `lib/ai/`.
 2. Modelos y parámetros se definen en el registro de configuración de `lib/ai/`, no en el código que los consume.
 3. Los prompts viven en `prompts/`, versionados; sin prompts de producto embebidos en el código.
@@ -32,6 +35,7 @@ Al crear o modificar la capa de IA (`lib/ai/`), prompts de producto (`prompts/`)
 16. Caché del gateway solo para peticiones deterministas y sin datos privados.
 
 ## Checklist
+
 - [ ] Modelo tomado del registro de configuración.
 - [ ] Prompt versionado en `prompts/` con evals actualizados y en verde.
 - [ ] Datos de usuario separados de las instrucciones.
@@ -41,10 +45,12 @@ Al crear o modificar la capa de IA (`lib/ai/`), prompts de producto (`prompts/`)
 - [ ] Timeouts, respaldo, límites de tokens y registro de uso configurados.
 
 ## Definición de terminado
+
 Verificación de `AGENTS.md` §7.9 y evals en verde con el proveedor principal y el de respaldo, checklist
 completo y `/security-review` ejecutado si se añaden herramientas o acciones con efectos.
 
 ## Referencias
+
 - Acceso a modelos vía `lib/ai/` y AI Gateway: `AGENTS.md` §7.2.
 - NEX en el dominio: `docs/DOMAIN.md` §3.
 - Selección de modelos, versionado de prompts, evals y autonomía: `framework/standards/ai.md`.

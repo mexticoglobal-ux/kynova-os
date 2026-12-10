@@ -9,7 +9,12 @@ import { NexChat } from "./NexChat";
 vi.mock("@/lib/nex", () => ({ askNex: vi.fn() }));
 
 const KEY = "kynova.nex.conversations";
-const conversation = (id: string, title: string, text: string) => ({ id, title, updatedAt: 1, messages: [{ role: "nex", text }] });
+const conversation = (id: string, title: string, text: string) => ({
+  id,
+  title,
+  updatedAt: 1,
+  messages: [{ role: "nex", text }],
+});
 
 function renderChat() {
   return render(
@@ -24,7 +29,13 @@ function renderChat() {
 beforeEach(() => {
   window.localStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
-  window.matchMedia ??= vi.fn().mockReturnValue({ matches: false, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia ??= vi.fn().mockReturnValue({
+    matches: false,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
 });
 
 describe("NexChat · first work", () => {
@@ -32,8 +43,16 @@ describe("NexChat · first work", () => {
     window.localStorage.setItem(
       KEY,
       JSON.stringify([
-        conversation("a", "Borrador: primera prioridad", `${DRAFT_MARK}Propuesta de mensaje y presentación\nresto`),
-        conversation("b", "Borrador: primera prioridad", `${DRAFT_MARK}Seguimiento preparado\nresto`),
+        conversation(
+          "a",
+          "Borrador: primera prioridad",
+          `${DRAFT_MARK}Propuesta de mensaje y presentación\nresto`,
+        ),
+        conversation(
+          "b",
+          "Borrador: primera prioridad",
+          `${DRAFT_MARK}Seguimiento preparado\nresto`,
+        ),
         conversation("c", "Una consulta", "Hola"),
       ]),
     );

@@ -16,7 +16,12 @@ export type ProviderState = {
 
 export const PROVIDER_STATES: readonly ProviderState[] = [
   {
-    id: "makapay", code: "built", checkout: "payment_link", webhook: "implemented", recurring: false, source: "https://makapay.io/es/integrations/api/",
+    id: "makapay",
+    code: "built",
+    checkout: "payment_link",
+    webhook: "implemented",
+    recurring: false,
+    source: "https://makapay.io/es/integrations/api/",
     requirements: [
       "Cuenta de comercio MakaPay a nombre de KYNOVA, con términos aceptados y billetera receptora verificada.",
       "Red y token aprobados; confirmar que es una moneda estable en USD (el precio se cobra 1:1) y registrar esa decisión.",
@@ -27,7 +32,12 @@ export const PROVIDER_STATES: readonly ProviderState[] = [
     ],
   },
   {
-    id: "paypal", code: "built", checkout: "orders", webhook: "implemented", recurring: false, source: "https://developer.paypal.com/api/rest/webhooks/rest",
+    id: "paypal",
+    code: "built",
+    checkout: "orders",
+    webhook: "implemented",
+    recurring: false,
+    source: "https://developer.paypal.com/api/rest/webhooks/rest",
     requirements: [
       "Cuenta PayPal Business de KYNOVA verificada; confirmar con PayPal que en Costa Rica puede recibir, usar Checkout y, si se quiere, Subscriptions (no confirmado en su documentación pública).",
       "App REST (sandbox y live) con client id y secreto; webhook creado y su webhook id.",
@@ -37,7 +47,12 @@ export const PROVIDER_STATES: readonly ProviderState[] = [
     ],
   },
   {
-    id: "tilopay", code: "disabled", checkout: "none", webhook: "blocked", recurring: false, source: "https://tilopay.com/en/developers/api/webhooks",
+    id: "tilopay",
+    code: "disabled",
+    checkout: "none",
+    webhook: "blocked",
+    recurring: false,
+    source: "https://tilopay.com/en/developers/api/webhooks",
     requirements: [
       "Contrato de comercio con Tilopay y cuenta de pruebas (registro en su portal de desarrolladores).",
       "Pedir a soporte el algoritmo de verificación del webhook de adquirencia (orderHash no es público) y la especificación del webhook de processPayment.",
@@ -46,7 +61,12 @@ export const PROVIDER_STATES: readonly ProviderState[] = [
     ],
   },
   {
-    id: "dlocal", code: "disabled", checkout: "none", webhook: "blocked", recurring: false, source: "https://docs.dlocal.com/reference/verifications-notifications",
+    id: "dlocal",
+    code: "disabled",
+    checkout: "none",
+    webhook: "blocked",
+    recurring: false,
+    source: "https://docs.dlocal.com/reference/verifications-notifications",
     requirements: [
       "Contrato comercial con dLocal y confirmación de que cubre cobros de KYNOVA desde Costa Rica y los países objetivo.",
       "Credenciales de sandbox (x-login, llaves) y la fórmula exacta de firma de las notificaciones DE PAGO (no quedó documentada en lo leído).",

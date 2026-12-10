@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_THEME, THEMES, THEME_COLOR, THEME_INIT_SCRIPT, THEME_LABEL, THEME_STORAGE_KEY, applyTheme, isTheme, readStoredTheme } from "./theme";
+import {
+  DEFAULT_THEME,
+  THEMES,
+  THEME_COLOR,
+  THEME_INIT_SCRIPT,
+  THEME_LABEL,
+  THEME_STORAGE_KEY,
+  applyTheme,
+  isTheme,
+  readStoredTheme,
+} from "./theme";
 
 beforeEach(() => {
   document.head.innerHTML = '<meta name="theme-color" content="#000000">';
@@ -20,7 +30,9 @@ describe("themes", () => {
   it("applies a theme to the document and the browser bar, and remembers it", () => {
     applyTheme("nova-light");
     expect(document.documentElement.getAttribute("data-theme")).toBe("nova-light");
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(THEME_COLOR["nova-light"]);
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(
+      THEME_COLOR["nova-light"],
+    );
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("nova-light");
     expect(readStoredTheme()).toBe("nova-light");
   });
@@ -33,8 +45,12 @@ describe("themes", () => {
   });
 
   it("still applies the theme when the storage is blocked", () => {
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
     expect(() => applyTheme("nova-light")).not.toThrow();
     expect(document.documentElement.getAttribute("data-theme")).toBe("nova-light");
     expect(readStoredTheme()).toBeNull();

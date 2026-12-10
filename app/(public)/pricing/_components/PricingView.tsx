@@ -21,7 +21,6 @@ const PLANS = PLAN_KEYS.map((key) => {
   return { key, price: !plan || plan.custom ? null : plan.monthlyMicros / 1_000_000 };
 });
 
-
 const FEATURE_ORDER: readonly FeatureKey[] = [
   "ai",
   "crm",
@@ -36,27 +35,82 @@ const FEATURE_ORDER: readonly FeatureKey[] = [
 ];
 
 const MATRIX: Record<FeatureKey, Record<PlanKey, Cell>> = {
-  ai: { starter: { value: "essential" }, professional: { value: "advanced" }, business: { value: "full" }, enterprise: { value: "custom" } },
-  crm: { starter: { value: "essential" }, professional: { value: "advanced" }, business: { value: "full" }, enterprise: { value: "full" } },
-  seo: { starter: { value: "essential" }, professional: { value: "advanced" }, business: { value: "full" }, enterprise: { value: "full" } },
-  marketing: { starter: { value: "essential" }, professional: { value: "advanced" }, business: { value: "full" }, enterprise: { value: "full" } },
-  automation: { starter: { runs: 500 }, professional: { runs: 5000 }, business: { runs: 50000 }, enterprise: { value: "unlimited" } },
-  analytics: { starter: { value: "essential" }, professional: { value: "advanced" }, business: { value: "full" }, enterprise: { value: "full" } },
-  academy: { starter: { value: "essential" }, professional: { value: "full" }, business: { value: "full" }, enterprise: { value: "full" } },
-  marketplace: { starter: { value: "notIncluded" }, professional: { value: "advanced" }, business: { value: "full" }, enterprise: { value: "full" } },
-  storage: { starter: { text: "10 GB" }, professional: { text: "100 GB" }, business: { text: "1 TB" }, enterprise: { value: "custom" } },
-  support: { starter: { value: "email" }, professional: { value: "chat" }, business: { value: "priority" }, enterprise: { value: "dedicated" } },
+  ai: {
+    starter: { value: "essential" },
+    professional: { value: "advanced" },
+    business: { value: "full" },
+    enterprise: { value: "custom" },
+  },
+  crm: {
+    starter: { value: "essential" },
+    professional: { value: "advanced" },
+    business: { value: "full" },
+    enterprise: { value: "full" },
+  },
+  seo: {
+    starter: { value: "essential" },
+    professional: { value: "advanced" },
+    business: { value: "full" },
+    enterprise: { value: "full" },
+  },
+  marketing: {
+    starter: { value: "essential" },
+    professional: { value: "advanced" },
+    business: { value: "full" },
+    enterprise: { value: "full" },
+  },
+  automation: {
+    starter: { runs: 500 },
+    professional: { runs: 5000 },
+    business: { runs: 50000 },
+    enterprise: { value: "unlimited" },
+  },
+  analytics: {
+    starter: { value: "essential" },
+    professional: { value: "advanced" },
+    business: { value: "full" },
+    enterprise: { value: "full" },
+  },
+  academy: {
+    starter: { value: "essential" },
+    professional: { value: "full" },
+    business: { value: "full" },
+    enterprise: { value: "full" },
+  },
+  marketplace: {
+    starter: { value: "notIncluded" },
+    professional: { value: "advanced" },
+    business: { value: "full" },
+    enterprise: { value: "full" },
+  },
+  storage: {
+    starter: { text: "10 GB" },
+    professional: { text: "100 GB" },
+    business: { text: "1 TB" },
+    enterprise: { value: "custom" },
+  },
+  support: {
+    starter: { value: "email" },
+    professional: { value: "chat" },
+    business: { value: "priority" },
+    enterprise: { value: "dedicated" },
+  },
 };
 
 const CARD_FEATURES: readonly FeatureKey[] = ["ai", "crm", "automation", "storage", "support"];
 
 export function PricingView() {
   const { m, tag } = useI18n();
-  const currency = new Intl.NumberFormat(tag, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const currency = new Intl.NumberFormat(tag, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
 
   function cellLabel(cell: Cell): string {
     if ("text" in cell) return cell.text;
-    if ("runs" in cell) return `${new Intl.NumberFormat(tag).format(cell.runs)} ${m.pricing.values.perMonthRuns}`;
+    if ("runs" in cell)
+      return `${new Intl.NumberFormat(tag).format(cell.runs)} ${m.pricing.values.perMonthRuns}`;
     return m.pricing.values[cell.value];
   }
 
@@ -89,14 +143,25 @@ export function PricingView() {
             <article
               key={plan.key}
               style={{ animationDelay: `${index * 60}ms` }}
-              className={clsx("card relative flex animate-fade-up flex-col p-6", featured && "border-primary/60 ring-1 ring-primary/40")}
+              className={clsx(
+                "card relative flex animate-fade-up flex-col p-6",
+                featured && "border-primary/60 ring-1 ring-primary/40",
+              )}
             >
               {featured && (
-                <Badge tone="accent" className="absolute -top-3 left-6">{m.pricing.popular}</Badge>
+                <Badge tone="accent" className="absolute -top-3 left-6">
+                  {m.pricing.popular}
+                </Badge>
               )}
               <h2 className="text-lg font-semibold">{m.pricing.plans[plan.key].name}</h2>
-              <p className="mt-2 min-h-10 text-sm text-ink-muted">{m.pricing.plans[plan.key].description}</p>
-              <p className="mt-6 text-4xl font-semibold tabular-nums">{price === null ? m.pricing.custom : `${plan.key === "business" ? `${m.pricing.startingAt} ` : ""}${currency.format(price)}`}</p>
+              <p className="mt-2 min-h-10 text-sm text-ink-muted">
+                {m.pricing.plans[plan.key].description}
+              </p>
+              <p className="mt-6 text-4xl font-semibold tabular-nums">
+                {price === null
+                  ? m.pricing.custom
+                  : `${plan.key === "business" ? `${m.pricing.startingAt} ` : ""}${currency.format(price)}`}
+              </p>
               <p className="mt-1 h-5 text-sm text-ink-muted">
                 {price === null ? "" : m.pricing.perMonth}
               </p>
@@ -115,7 +180,9 @@ export function PricingView() {
                 href={plan.price === null ? "/contact" : "/dashboard"}
                 className={clsx(
                   "mt-6 rounded-full px-4 py-2.5 text-center text-sm font-medium transition",
-                  featured ? "bg-primary hover:bg-primary/90" : "border border-line bg-raised hover:bg-raised-strong",
+                  featured
+                    ? "bg-primary hover:bg-primary/90"
+                    : "border border-line bg-raised hover:bg-raised-strong",
                 )}
               >
                 {plan.price === null ? m.pricing.contact : m.pricing.start}

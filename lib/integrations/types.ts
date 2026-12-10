@@ -9,11 +9,23 @@ export type NormalizedInbound = {
   integrationAccountId: string;
   externalEventId: string;
   externalThreadId?: string;
-  sender: { kind: "email" | "phone" | "whatsapp" | "facebook_psid" | "instagram_igsid" | "web_visitor"; providerScopedId: string; displayName?: string; locale?: string };
+  sender: {
+    kind: "email" | "phone" | "whatsapp" | "facebook_psid" | "instagram_igsid" | "web_visitor";
+    providerScopedId: string;
+    displayName?: string;
+    locale?: string;
+  };
   receivedAt: string;
   sentAt?: string;
-  content: { type: "text" | "media" | "choice" | "event"; text?: string; payload?: Record<string, unknown> };
-  consent?: { purpose: "data_processing" | "marketing_email" | "whatsapp_optin"; noticeVersion: string };
+  content: {
+    type: "text" | "media" | "choice" | "event";
+    text?: string;
+    payload?: Record<string, unknown>;
+  };
+  consent?: {
+    purpose: "data_processing" | "marketing_email" | "whatsapp_optin";
+    noticeVersion: string;
+  };
 };
 
 // Sending needs cover: an approval or an active authorization. The outbox refuses anything else.
@@ -57,5 +69,10 @@ export interface PaymentAdapter {
   verify(request: InboundRequest): Promise<boolean>;
   parse(request: InboundRequest): Promise<NormalizedPayment[]>;
   /** Creating a charge or a payment link is a financial action: it always waits for a person's approval. */
-  createCharge(input: { amountMinor: number; currency: string; reference: string; idempotencyKey: string }): Promise<{ url: string; providerPaymentId: string }>;
+  createCharge(input: {
+    amountMinor: number;
+    currency: string;
+    reference: string;
+    idempotencyKey: string;
+  }): Promise<{ url: string; providerPaymentId: string }>;
 }

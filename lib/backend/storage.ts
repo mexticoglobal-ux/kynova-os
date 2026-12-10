@@ -2,7 +2,14 @@
 // alone says whose it is and a company can never reach another's file. Nothing here talks to a storage service: an adapter is only an interface.
 import type { ModuleId } from "./events";
 
-export const BUCKET_IDS = ["documents", "images", "videos", "avatars", "academy", "marketplace"] as const;
+export const BUCKET_IDS = [
+  "documents",
+  "images",
+  "videos",
+  "avatars",
+  "academy",
+  "marketplace",
+] as const;
 export type BucketId = (typeof BUCKET_IDS)[number];
 
 export type BucketSpec = {
@@ -21,21 +28,93 @@ export type BucketSpec = {
 
 const MB = 1024 * 1024;
 export const BUCKETS: Record<BucketId, BucketSpec> = {
-  documents: { id: "documents", module: "organizations", description: "Documentos de la empresa: contratos, facturas, reportes.", visibility: "private", maxBytes: 25 * MB, mime: ["application/pdf", "text/plain", "text/csv", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], folder: "documents", scan: true },
-  images: { id: "images", module: "organizations", description: "Imágenes de la empresa.", visibility: "private", maxBytes: 10 * MB, mime: ["image/png", "image/jpeg", "image/webp"], folder: "images", scan: true },
-  videos: { id: "videos", module: "academy", description: "Videos de trabajo y de cursos.", visibility: "private", maxBytes: 512 * MB, mime: ["video/mp4", "video/webm"], folder: "videos", scan: true },
-  avatars: { id: "avatars", module: "users", description: "Fotos de perfil de las personas.", visibility: "public", maxBytes: 2 * MB, mime: ["image/png", "image/jpeg", "image/webp"], folder: "avatars", scan: true },
-  academy: { id: "academy", module: "academy", description: "Archivos de los cursos: materiales y certificados.", visibility: "private", maxBytes: 100 * MB, mime: ["application/pdf", "image/png", "image/jpeg", "video/mp4", "text/plain"], folder: "academy", scan: true },
-  marketplace: { id: "marketplace", module: "marketplace", description: "Archivos de lo que se ofrece en el Marketplace.", visibility: "public", maxBytes: 50 * MB, mime: ["image/png", "image/jpeg", "image/webp", "application/pdf", "application/zip"], folder: "marketplace", scan: true },
+  documents: {
+    id: "documents",
+    module: "organizations",
+    description: "Documentos de la empresa: contratos, facturas, reportes.",
+    visibility: "private",
+    maxBytes: 25 * MB,
+    mime: [
+      "application/pdf",
+      "text/plain",
+      "text/csv",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ],
+    folder: "documents",
+    scan: true,
+  },
+  images: {
+    id: "images",
+    module: "organizations",
+    description: "Imágenes de la empresa.",
+    visibility: "private",
+    maxBytes: 10 * MB,
+    mime: ["image/png", "image/jpeg", "image/webp"],
+    folder: "images",
+    scan: true,
+  },
+  videos: {
+    id: "videos",
+    module: "academy",
+    description: "Videos de trabajo y de cursos.",
+    visibility: "private",
+    maxBytes: 512 * MB,
+    mime: ["video/mp4", "video/webm"],
+    folder: "videos",
+    scan: true,
+  },
+  avatars: {
+    id: "avatars",
+    module: "users",
+    description: "Fotos de perfil de las personas.",
+    visibility: "public",
+    maxBytes: 2 * MB,
+    mime: ["image/png", "image/jpeg", "image/webp"],
+    folder: "avatars",
+    scan: true,
+  },
+  academy: {
+    id: "academy",
+    module: "academy",
+    description: "Archivos de los cursos: materiales y certificados.",
+    visibility: "private",
+    maxBytes: 100 * MB,
+    mime: ["application/pdf", "image/png", "image/jpeg", "video/mp4", "text/plain"],
+    folder: "academy",
+    scan: true,
+  },
+  marketplace: {
+    id: "marketplace",
+    module: "marketplace",
+    description: "Archivos de lo que se ofrece en el Marketplace.",
+    visibility: "public",
+    maxBytes: 50 * MB,
+    mime: ["image/png", "image/jpeg", "image/webp", "application/pdf", "application/zip"],
+    folder: "marketplace",
+    scan: true,
+  },
 };
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const TENANT = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 /** The object path of a file: `<company>/<folder>/<owner>/<name>`. Any segment that could climb out of the folder is refused. */
-export function storagePath(input: { bucket: BucketId; tenantId: string; owner: string; name: string }): string | null {
+export function storagePath(input: {
+  bucket: BucketId;
+  tenantId: string;
+  owner: string;
+  name: string;
+}): string | null {
   const spec = BUCKETS[input.bucket];
-  if (!spec || !TENANT.test(input.tenantId) || !SEGMENT.test(input.owner) || !SEGMENT.test(input.name) || input.name.includes("..")) return null;
+  if (
+    !spec ||
+    !TENANT.test(input.tenantId) ||
+    !SEGMENT.test(input.owner) ||
+    !SEGMENT.test(input.name) ||
+    input.name.includes("..")
+  )
+    return null;
   return `${input.tenantId}/${spec.folder}/${input.owner}/${input.name}`;
 }
 
@@ -45,27 +124,50 @@ export function parseStoragePath(path: string): ParsedPath | null {
   if (parts.length !== 4) return null;
   const [tenantId, folder, owner, name] = parts as [string, string, string, string];
   const bucket = BUCKET_IDS.find((id) => BUCKETS[id].folder === folder);
-  if (!bucket || !TENANT.test(tenantId) || !SEGMENT.test(owner) || !SEGMENT.test(name) || name.includes("..")) return null;
+  if (
+    !bucket ||
+    !TENANT.test(tenantId) ||
+    !SEGMENT.test(owner) ||
+    !SEGMENT.test(name) ||
+    name.includes("..")
+  )
+    return null;
   return { tenantId, bucket, owner, name };
 }
 
 /** A company may reach an object only when the first folder of its path is that company. */
-export const canAccessPath = (tenantId: string, path: string): boolean => parseStoragePath(path)?.tenantId === tenantId;
+export const canAccessPath = (tenantId: string, path: string): boolean =>
+  parseStoragePath(path)?.tenantId === tenantId;
 
 export type UploadCheck = { ok: true } | { ok: false; reason: string };
-export function validateUpload(input: { bucket: BucketId; mime: string; bytes: number; name: string }): UploadCheck {
+export function validateUpload(input: {
+  bucket: BucketId;
+  mime: string;
+  bytes: number;
+  name: string;
+}): UploadCheck {
   const spec = BUCKETS[input.bucket];
   if (!spec) return { ok: false, reason: "No existe ese espacio de archivos." };
-  if (!Number.isInteger(input.bytes) || input.bytes < 1) return { ok: false, reason: "El archivo está vacío." };
-  if (input.bytes > spec.maxBytes) return { ok: false, reason: `El archivo supera el máximo de ${Math.floor(spec.maxBytes / MB)} MB de ${spec.id}.` };
-  if (!spec.mime.includes(input.mime)) return { ok: false, reason: `El tipo ${input.mime} no se acepta en ${spec.id}.` };
-  if (!SEGMENT.test(input.name) || input.name.includes("..")) return { ok: false, reason: "El nombre del archivo no es válido." };
+  if (!Number.isInteger(input.bytes) || input.bytes < 1)
+    return { ok: false, reason: "El archivo está vacío." };
+  if (input.bytes > spec.maxBytes)
+    return {
+      ok: false,
+      reason: `El archivo supera el máximo de ${Math.floor(spec.maxBytes / MB)} MB de ${spec.id}.`,
+    };
+  if (!spec.mime.includes(input.mime))
+    return { ok: false, reason: `El tipo ${input.mime} no se acepta en ${spec.id}.` };
+  if (!SEGMENT.test(input.name) || input.name.includes(".."))
+    return { ok: false, reason: "El nombre del archivo no es válido." };
   return { ok: true };
 }
 
 /** How long a signed address of a private object lasts. */
 export const SIGNED_URL_TTL_SECONDS = { default: 300, max: 3_600 } as const;
-export const signedUrlTtl = (requested?: number): number => (requested === undefined ? SIGNED_URL_TTL_SECONDS.default : Math.min(Math.max(Math.floor(requested), 30), SIGNED_URL_TTL_SECONDS.max));
+export const signedUrlTtl = (requested?: number): number =>
+  requested === undefined
+    ? SIGNED_URL_TTL_SECONDS.default
+    : Math.min(Math.max(Math.floor(requested), 30), SIGNED_URL_TTL_SECONDS.max);
 
 /** What a real storage service must offer. Declared only: nothing implements it yet. Deleting is not part of it: a file is retired, not erased, until a retention rule says so. */
 export interface StorageAdapter {

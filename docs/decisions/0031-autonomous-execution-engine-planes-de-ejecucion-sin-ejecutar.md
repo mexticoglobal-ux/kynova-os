@@ -1,18 +1,20 @@
 # ADR-0031: Autonomous Execution Engine, planes de ejecución completos sin ejecutar nada
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-12 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · ejecución · planes · dag · aprobación humana · rollback · multiempresa · determinismo |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                                                   |
+| **Fecha**          | 2026-11-12                                                                                  |
+| **Decisores**      | Jeffrey Hernandez                                                                           |
+| **Etiquetas**      | nex · ejecución · planes · dag · aprobación humana · rollback · multiempresa · determinismo |
+| **Sustituye a**    | —                                                                                           |
+| **Sustituido por** | —                                                                                           |
 
 ## Contexto
+
 El Copilot (ADR-0030) ya recomienda y sugiere acciones, pero cada acción es una pieza suelta. Para que una persona pueda aprobar con criterio, y para que más adelante un runtime pueda actuar con barreras, hace falta convertir cada recomendación en un **plan de ejecución** completo: pasos ordenados, quién los haría, qué autorización pide cada uno, qué conector usarían, cómo se deshacen, cuánto cuestan y cuánto tardan. Este sprint construye **una capa nueva**, `lib/nex/execution/`, sin modificar el Backend Core, el Runtime, KOE, Workers, Connectors, el Copilot, el RAG, la Memoria, el Knowledge Graph, el Integration Hub ni el AI Gateway. **No ejecuta nada**: no llama al Runtime, a un Worker ni a un Conector.
 
 ## Decisión
+
 1. **Pipeline:** Copilot → RAG → Memoria → Knowledge → KOE → Execution Engine → Execution Plan. El motor recibe lo que el Copilot ya produjo (sus recomendaciones y las acciones sugeridas) y lee, como datos planos, el roster de workers de la empresa, los conectores conectados y las autorizaciones permanentes. No llama a ninguno de ellos.
 2. **Un plan por recomendación**, con id determinista `xp:<hallazgo>` (y `#n` en revisiones posteriores), objetivo, prioridad (de la severidad), severidad, impacto esperado, riesgo, beneficio esperado, módulos, workers requeridos, conectores requeridos, autorizaciones requeridas, dependencias entre planes, pasos, rollback, costo de IA y de API estimados, tiempo estimado (el camino crítico del DAG), estado, `createdAt`, `expiresAt` e historial de cambios de estado.
 3. **Pasos y DAG:** cada acción del catálogo de la plataforma es un paso con `action`, módulo, worker, nivel de autorización, timeout, reintentos, política de rollback, acción de compensación y estado. Los pasos se ordenan por nivel (preparar antes que actuar): un paso depende de los del nivel inferior más cercano y de sus prerrequisitos conocidos, así que **no puede salir un ciclo**; cualquier arista añadida después se verifica (`addDependency` rechaza ciclos, bucles y ids desconocidos). Los planes también se esperan entre sí (por ejemplo, retención espera a soporte) con un mapa estático y acíclico.
@@ -27,6 +29,7 @@ El Copilot (ADR-0030) ya recomienda y sugiere acciones, pero cada acción es una
 12. **Observabilidad solo con ids y métricas:** los eventos nunca llevan prompts, respuestas, contexto, correos, teléfonos, tokens, secretos ni contenido; el texto libre se descarta antes de guardarse y un plan se nombra por su id.
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con el Copilot real generando las recomendaciones y acciones de entrada, y con rosters, conectores y autorizaciones de ejemplo. Los costos, tiempos, límites de tiempo y reintentos por nivel, y las dependencias entre planes son **valores de partida míos**.
 - **«Running» y «Completed» son bookkeeping:** hoy nada los produce salvo un llamador con rol de sistema. El día que exista un runtime, deberá reportar por este motor, y conectarlo (KOE decide, con autorización vigente y límites, si actúa) es un paso posterior con aprobación propia.
 - **Las compensaciones no están en el catálogo:** `<acción>.undo` y `<acción>.manual-review` son nombres propios de esta capa y, si algún día se ejecutan, serán nivel 3 por fallar cerrado.
@@ -36,4 +39,5 @@ El Copilot (ADR-0030) ya recomienda y sugiere acciones, pero cada acción es una
 - **No hecho a propósito:** ninguna ejecución de acciones, llamada a Runtime, Workers o Connectors, base de datos, red, IA, pantalla, migración ni despliegue.
 
 ## Referencias
+
 ADR-0006, ADR-0009, ADR-0027, ADR-0028, ADR-0029, ADR-0030, `lib/nex/execution/execution.test.ts`.

@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { AUDIT_DIMENSIONS } from "@/lib/contracts/audit";
 import { NOVA_DRAFT_PACK as pack } from "@/lib/audit-packs/nova-draft";
-import { advance, buildHandoff, greeting, initialState, parseChatState, promptFor, validate, type ChatState, type Say } from "./guided-chat";
+import {
+  advance,
+  buildHandoff,
+  greeting,
+  initialState,
+  parseChatState,
+  promptFor,
+  validate,
+  type ChatState,
+  type Say,
+} from "./guided-chat";
 
 function run(inputs: string[], treatment: "usted" | "tu" = "usted") {
   let state: ChatState = initialState(treatment);
@@ -15,7 +25,8 @@ function run(inputs: string[], treatment: "usted" | "tu" = "usted") {
 }
 
 const auditInputs = (level: string) => AUDIT_DIMENSIONS.map(() => level);
-const handoffOf = (said: Say[]) => said.flatMap((s) => (s.kind === "handoff" ? [s.handoff] : []))[0];
+const handoffOf = (said: Say[]) =>
+  said.flatMap((s) => (s.kind === "handoff" ? [s.handoff] : []))[0];
 
 describe("guided chat", () => {
   it("introduces itself as an automated assistant of the client and says nothing is stored", () => {
@@ -27,11 +38,24 @@ describe("guided chat", () => {
   });
 
   it("runs the whole path: discover, audit, result, qualify, contact, handoff", () => {
-    const { state, said } = run(["audit", "Ana", "Café Sol", "moreClients", ...auditInputs("none"), "email", "ana@cafesol.com"]);
+    const { state, said } = run([
+      "audit",
+      "Ana",
+      "Café Sol",
+      "moreClients",
+      ...auditInputs("none"),
+      "email",
+      "ana@cafesol.com",
+    ]);
     expect(state.step).toBe("end");
     expect(promptFor(state).kind).toBe("end");
     const result = said.find((s) => s.kind === "result");
-    expect(result).toMatchObject({ kind: "result", score: 0, band: "initial", infrastructure: "none" });
+    expect(result).toMatchObject({
+      kind: "result",
+      score: 0,
+      band: "initial",
+      infrastructure: "none",
+    });
     const handoff = handoffOf(said);
     expect(handoff.route).toBe("warm");
     expect(handoff.contact).toEqual({ name: "Ana", method: "email", value: "ana@cafesol.com" });
@@ -49,7 +73,13 @@ describe("guided chat", () => {
   });
 
   it("asks nothing about budget, timing or who decides: after the diagnosis it gives a concrete next step and offers an OPTIONAL contact", () => {
-    const { state, said } = run(["audit", "Ana", "Café Sol", "moreClients", ...auditInputs("none")]);
+    const { state, said } = run([
+      "audit",
+      "Ana",
+      "Café Sol",
+      "moreClients",
+      ...auditInputs("none"),
+    ]);
     expect(state.step).toBe("contactMethod");
     const texts = said.map((s) => (s.kind === "text" ? s.text : "")).join(" ");
     expect(texts).toMatch(/Su siguiente paso:/);
@@ -58,12 +88,24 @@ describe("guided chat", () => {
     expect(texts).not.toMatch(/tres preguntas|presupuesto|para cuándo|qué papel|decisión/i);
     // the contact step is offered with a way out, and leaving it ends the conversation without blocking
     const options = promptFor(state);
-    expect(options.kind === "choice" ? options.options.map((o) => o.label) : []).toContain("Prefiero no dejar mi contacto");
-    expect(run(["audit", "Ana", "Café Sol", "moreClients", ...auditInputs("none"), "none"]).state.step).toBe("end");
+    expect(options.kind === "choice" ? options.options.map((o) => o.label) : []).toContain(
+      "Prefiero no dejar mi contacto",
+    );
+    expect(
+      run(["audit", "Ana", "Café Sol", "moreClients", ...auditInputs("none"), "none"]).state.step,
+    ).toBe("end");
   });
 
   it("does not penalise a prospect for what was never asked: a diagnosis with or without a contact is warm, with no points and no invented answers", () => {
-    const withContact = run(["audit", "Ana", "", "unsure", ...auditInputs("defined"), "phone", "+506 8888 7777"]);
+    const withContact = run([
+      "audit",
+      "Ana",
+      "",
+      "unsure",
+      ...auditInputs("defined"),
+      "phone",
+      "+506 8888 7777",
+    ]);
     const without = run(["audit", "Ana", "", "unsure", ...auditInputs("optimized"), "none"]);
     for (const result of [withContact, without]) {
       const handoff = handoffOf(result.said);
@@ -74,34 +116,57 @@ describe("guided chat", () => {
       expect(result.state.role).toBeUndefined();
       expect(handoff.reasons.join(" ")).toContain("no se usaron para clasificarlo");
     }
-    expect(handoffOf(without.said).nextStep).toBe("Sin medio de contacto: esperar a que el prospecto vuelva a escribir");
+    expect(handoffOf(without.said).nextStep).toBe(
+      "Sin medio de contacto: esperar a que el prospecto vuelva a escribir",
+    );
     expect(handoffOf(withContact.said).nextStep).toMatch(/^Contactar y proponer una llamada/);
-    const texts = [...withContact.said, ...without.said].map((s) => (s.kind === "text" ? s.text : "")).join(" ");
+    const texts = [...withContact.said, ...without.said]
+      .map((s) => (s.kind === "text" ? s.text : ""))
+      .join(" ");
     expect(texts).toContain("no se envió nada");
     expect(texts).not.toMatch(/ya compart[íi]|enviado al equipo/i);
   });
 
   it("history is kept: a conversation that already carries the old answers keeps its old score, and one saved at a retired step continues at the contact", () => {
-    const old = { ...run(["audit", "Ana", "", "unsure", ...auditInputs("none"), "email", "ana@cafesol.com"]).state, budget: "high", timeline: "now", role: "owner" } as const;
+    const old = {
+      ...run(["audit", "Ana", "", "unsure", ...auditInputs("none"), "email", "ana@cafesol.com"])
+        .state,
+      budget: "high",
+      timeline: "now",
+      role: "owner",
+    } as const;
     const handoff = buildHandoff(old, pack);
     expect(handoff.route).toBe("hot");
     expect(handoff.qualification?.points).toBe(9);
     for (const step of ["qualBudget", "qualTimeline", "qualRole"]) {
-      expect(parseChatState({ step, treatment: "usted", auditIndex: 8, answers: {} })?.step).toBe("contactMethod");
+      expect(parseChatState({ step, treatment: "usted", auditIndex: 8, answers: {} })?.step).toBe(
+        "contactMethod",
+      );
     }
   });
 
   it("hands a question to a person without inventing an answer", () => {
-    const { said } = run(["question", "¿Cuánto cuesta una campaña?", "Luis", "whatsapp", "+506 8888 7777"]);
+    const { said } = run([
+      "question",
+      "¿Cuánto cuesta una campaña?",
+      "Luis",
+      "whatsapp",
+      "+506 8888 7777",
+    ]);
     const handoff = handoffOf(said);
     expect(handoff.route).toBe("human");
     expect(handoff.question).toBe("¿Cuánto cuesta una campaña?");
     expect(handoff.audit).toBeUndefined();
-    expect(said.some((s) => s.kind === "text" && s.text.includes("no voy a inventar una respuesta"))).toBe(true);
+    expect(
+      said.some((s) => s.kind === "text" && s.text.includes("no voy a inventar una respuesta")),
+    ).toBe(true);
   });
 
   it("routes current clients and requests for a person to a human, with or without contact", () => {
-    expect(handoffOf(run(["client", "Marta", "none"]).said)).toMatchObject({ route: "human", contact: null });
+    expect(handoffOf(run(["client", "Marta", "none"]).said)).toMatchObject({
+      route: "human",
+      contact: null,
+    });
     const person = handoffOf(run(["human", "Pedro", "none"]).said);
     expect(person.reasons.join(" ")).toContain("pidió hablar con una persona");
     expect(person.reasons.join(" ")).toContain("No dejó un medio de contacto");
@@ -130,7 +195,9 @@ describe("guided chat", () => {
 
   it("speaks in tú when asked and offers the same choices", () => {
     const { said } = run(["audit"], "tu");
-    expect(said.map((s) => (s.kind === "text" ? s.text : "")).join(" ")).toContain("¿Cómo te llamas?");
+    expect(said.map((s) => (s.kind === "text" ? s.text : "")).join(" ")).toContain(
+      "¿Cómo te llamas?",
+    );
     expect(promptFor(initialState("tu"))).toEqual(promptFor(initialState("usted")));
   });
 });

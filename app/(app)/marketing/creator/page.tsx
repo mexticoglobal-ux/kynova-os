@@ -3,7 +3,8 @@ import { GuidedCreator } from "./_components/GuidedCreator";
 
 export const metadata = pageMetadata({
   title: "Plan de canal con NEX",
-  description: "Prototipo de demostración: del punto de partida a un paquete de canal revisado, en este navegador.",
+  description:
+    "Prototipo de demostración: del punto de partida a un paquete de canal revisado, en este navegador.",
   path: "/marketing/creator",
 });
 

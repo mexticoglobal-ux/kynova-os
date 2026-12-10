@@ -13,7 +13,8 @@ const noStore = (response: NextResponse) => {
   return response;
 };
 
-const isAppPath = (pathname: string) => APP_PATHS.some((prefix) => pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`));
+const isAppPath = (pathname: string) =>
+  APP_PATHS.some((prefix) => pathname === `/${prefix}` || pathname.startsWith(`/${prefix}/`));
 
 export async function middleware(request: NextRequest) {
   let response = noStore(NextResponse.next({ request }));
@@ -23,7 +24,12 @@ export async function middleware(request: NextRequest) {
   if (!config) return response;
 
   const supabase = createServerClient(config.url, config.publishableKey, {
-    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" },
+    cookieOptions: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(batch) {
@@ -31,7 +37,9 @@ export async function middleware(request: NextRequest) {
         const cookiesToSet = keepPendingSignIn(batch);
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = noStore(NextResponse.next({ request }));
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options),
+        );
       },
     },
   });
@@ -53,7 +61,8 @@ export async function middleware(request: NextRequest) {
     return target;
   };
 
-  if (!signedIn && isAppPath(pathname)) return redirect(`/login?next=${encodeURIComponent(pathname)}`);
+  if (!signedIn && isAppPath(pathname))
+    return redirect(`/login?next=${encodeURIComponent(pathname)}`);
   if (signedIn && pathname === "/login") return redirect("/dashboard");
   return response;
 }

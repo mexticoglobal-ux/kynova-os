@@ -28,7 +28,12 @@ export function createNexChatCall(params: {
   requestId: string;
   messages: readonly NexChatTurn[];
   env: EnvSource;
-  executor: Partial<Pick<ExecutorDeps, "registry" | "fetchImpl" | "now" | "clock" | "sleep" | "workersAi" | "gatewayId">>;
+  executor: Partial<
+    Pick<
+      ExecutorDeps,
+      "registry" | "fetchImpl" | "now" | "clock" | "sleep" | "workersAi" | "gatewayId"
+    >
+  >;
 }) {
   // The runtime never serves an unevaluated draft prompt. Eval tooling may load drafts explicitly.
   const instructions = instructionsOf(NEX_CHAT_AI.promptId);

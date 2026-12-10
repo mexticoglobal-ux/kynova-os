@@ -3,7 +3,15 @@
 
 import type { FacelessFormat } from "./creator";
 
-export const INTERESTS = ["technology", "business", "productivity", "finance", "history", "science", "food"] as const;
+export const INTERESTS = [
+  "technology",
+  "business",
+  "productivity",
+  "finance",
+  "history",
+  "science",
+  "food",
+] as const;
 export type Interest = (typeof INTERESTS)[number];
 
 // A faceless channel starts with a synthetic voice. Every niche works with it or with on-screen text; the client's own voice
@@ -20,7 +28,14 @@ export const REVENUE_PATHS = ["ads", "sponsorships", "affiliates", "referrals"] 
 export type RevenuePath = (typeof REVENUE_PATHS)[number];
 
 // The work NEX would have to do to produce a video. None of it exists in the demo.
-export const NEX_JOBS = ["research", "factCheck", "narration", "video", "thumbnail", "editing"] as const;
+export const NEX_JOBS = [
+  "research",
+  "factCheck",
+  "narration",
+  "video",
+  "thumbnail",
+  "editing",
+] as const;
 export type NexJob = (typeof NEX_JOBS)[number];
 
 export const WEEKLY_HOURS = [3, 6, 10] as const;
@@ -63,7 +78,14 @@ export type NicheChoice = {
 };
 
 // The parts of a video the client can approve one by one.
-export const VIDEO_PARTS = ["idea", "title", "description", "script", "thumbnail", "production"] as const;
+export const VIDEO_PARTS = [
+  "idea",
+  "title",
+  "description",
+  "script",
+  "thumbnail",
+  "production",
+] as const;
 export type VideoPart = (typeof VIDEO_PARTS)[number];
 
 export type PlanVideo = {

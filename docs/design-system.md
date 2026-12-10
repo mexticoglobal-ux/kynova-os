@@ -20,33 +20,33 @@
 
 ## Tokens
 
-| Grupo | Tokens |
-|-------|--------|
+| Grupo       | Tokens                                                                                                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Superficies | `canvas` (página), `surface` (menús y superficies sólidas), `glass` (tinte de las tarjetas), `raised` y `raised-strong` (controles, hover), `shade` (campos, barras de pestañas), `scrim` |
-| Líneas | `line`, `line-soft`, `line-strong` |
-| Texto | `ink`, `ink-soft`, `ink-muted` |
-| Marca | `primary` (dorado principal), `primary-deep` (fin profundo del degradado), `primary-soft` (texto e iconos), `accent` (dorado claro), `accent-soft`, `on-primary`, `on-accent` |
-| Estado | `success`, `warning`, `danger`, `danger-soft` |
-| Luz | `aurora-a`, `aurora-b`, `aurora-strength` |
-| Sombras | `shadow-card`, `shadow-raised`, `shadow-glow` |
+| Líneas      | `line`, `line-soft`, `line-strong`                                                                                                                                                        |
+| Texto       | `ink`, `ink-soft`, `ink-muted`                                                                                                                                                            |
+| Marca       | `primary` (dorado principal), `primary-deep` (fin profundo del degradado), `primary-soft` (texto e iconos), `accent` (dorado claro), `accent-soft`, `on-primary`, `on-accent`             |
+| Estado      | `success`, `warning`, `danger`, `danger-soft`                                                                                                                                             |
+| Luz         | `aurora-a`, `aurora-b`, `aurora-strength`                                                                                                                                                 |
+| Sombras     | `shadow-card`, `shadow-raised`, `shadow-glow`                                                                                                                                             |
 
 ## Piezas compartidas
 
-| Pieza | Qué es |
-|-------|--------|
-| `.card` / `Card` | **Vidrio:** tinte translúcido con desenfoque y borde suave. Sólida donde no hay `backdrop-filter` o la persona pide menos transparencia |
-| `Button` / `buttonClass` | `primary` (degradado dorado con brillo), `secondary` (vidrio), `accent` (dorado), `ghost`; tamaños `sm`, `md`, `lg`; esquinas de 14 px |
-| `.field`, `.field-sm`, `form.ts` | Campos con hueco interior y anillo dorado de 3 px al enfocar |
-| `Badge` | Seis tonos con relleno suave y borde interior fino; `dot` añade una luz de estado. `StatusBadge` la usa siempre |
-| `Tabs` | Barra segmentada; la pestaña activa lleva el degradado |
-| `Table` | Marco con borde, encabezado discreto, separadores, cebra suave y resalte al pasar |
-| `Stat` / `KpiCard` | Etiqueta tenue, cifra grande en la tipografía de títulos y una línea de luz arriba |
-| `PageHeader` | Encabezado de cada módulo sobre una tarjeta con luz dorada |
-| Navegación (`.nav-item`) | Barra lateral y menú móvil comparten un ítem; el actual lleva una barra de luz y un baño dorado. Barra superior de vidrio (`.app-header`) |
-| `EmptyState` | Halo que respira despacio detrás del icono |
-| `Skeleton`, `SkeletonPage` | Brillo dorado suave mientras carga |
-| `IconBadge`, `ProductMark`, `Brand` | Iconos y marcas con baño eléctrico y borde fino |
-| `Dialog` | Tarjeta de vidrio sobre un velo desenfocado; atrapa el foco |
+| Pieza                               | Qué es                                                                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `.card` / `Card`                    | **Vidrio:** tinte translúcido con desenfoque y borde suave. Sólida donde no hay `backdrop-filter` o la persona pide menos transparencia   |
+| `Button` / `buttonClass`            | `primary` (degradado dorado con brillo), `secondary` (vidrio), `accent` (dorado), `ghost`; tamaños `sm`, `md`, `lg`; esquinas de 14 px    |
+| `.field`, `.field-sm`, `form.ts`    | Campos con hueco interior y anillo dorado de 3 px al enfocar                                                                              |
+| `Badge`                             | Seis tonos con relleno suave y borde interior fino; `dot` añade una luz de estado. `StatusBadge` la usa siempre                           |
+| `Tabs`                              | Barra segmentada; la pestaña activa lleva el degradado                                                                                    |
+| `Table`                             | Marco con borde, encabezado discreto, separadores, cebra suave y resalte al pasar                                                         |
+| `Stat` / `KpiCard`                  | Etiqueta tenue, cifra grande en la tipografía de títulos y una línea de luz arriba                                                        |
+| `PageHeader`                        | Encabezado de cada módulo sobre una tarjeta con luz dorada                                                                                |
+| Navegación (`.nav-item`)            | Barra lateral y menú móvil comparten un ítem; el actual lleva una barra de luz y un baño dorado. Barra superior de vidrio (`.app-header`) |
+| `EmptyState`                        | Halo que respira despacio detrás del icono                                                                                                |
+| `Skeleton`, `SkeletonPage`          | Brillo dorado suave mientras carga                                                                                                        |
+| `IconBadge`, `ProductMark`, `Brand` | Iconos y marcas con baño eléctrico y borde fino                                                                                           |
+| `Dialog`                            | Tarjeta de vidrio sobre un velo desenfocado; atrapa el foco                                                                               |
 
 ## Tipografía
 

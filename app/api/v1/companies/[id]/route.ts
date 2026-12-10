@@ -15,7 +15,10 @@ export const PATCH = api<{ id: string }>(async ({ db, request }, { id }) => {
 export const DELETE = api<{ id: string }>(async ({ db, request }, { id }) => {
   const tenantId = parseTenantId(id);
   const body = await readBody(request);
-  const confirmName = typeof body === "object" && body !== null ? (body as { confirmName?: unknown }).confirmName : null;
+  const confirmName =
+    typeof body === "object" && body !== null
+      ? (body as { confirmName?: unknown }).confirmName
+      : null;
   if (!tenantId || typeof confirmName !== "string") return invalid();
   await db.deleteCompany(tenantId, confirmName);
   return ok();

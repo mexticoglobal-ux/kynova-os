@@ -10,7 +10,10 @@ export interface SecretsProvider {
 
 /** Reads secrets from a source of variables (the Worker bindings), and only the names in the allow-list. */
 export class EnvSecretsProvider implements SecretsProvider {
-  constructor(private readonly source: EnvSource, private readonly allowed: readonly string[] = SECRET_NAMES) {}
+  constructor(
+    private readonly source: EnvSource,
+    private readonly allowed: readonly string[] = SECRET_NAMES,
+  ) {}
   get(name: string): string | undefined {
     if (!this.allowed.includes(name)) return undefined;
     const value = this.source[name]?.trim();
@@ -34,7 +37,9 @@ export class MemorySecretsProvider implements SecretsProvider {
 
 export class SecretMissingError extends Error {
   constructor(readonly secretName: string) {
-    super(`Falta el secreto ${secretName}. Configúrelo en los secretos de Wrangler o de GitHub, nunca en el código.`);
+    super(
+      `Falta el secreto ${secretName}. Configúrelo en los secretos de Wrangler o de GitHub, nunca en el código.`,
+    );
     this.name = "SecretMissingError";
   }
 }
@@ -43,14 +48,21 @@ export type SecretAccess = { name: string; at: string; purpose: string };
 
 export class SecretsManager {
   private readonly accesses: SecretAccess[] = [];
-  constructor(private readonly provider: SecretsProvider, private readonly clock: () => string = () => new Date().toISOString()) {}
+  constructor(
+    private readonly provider: SecretsProvider,
+    private readonly clock: () => string = () => new Date().toISOString(),
+  ) {}
 
   has(name: string): boolean {
     return this.provider.get(name) !== undefined;
   }
 
   /** Hands the secret to a function for the moment it is used. The access is recorded by name and purpose, never by value. */
-  async use<T>(name: string, purpose: string, work: (secret: string) => Promise<T> | T): Promise<T> {
+  async use<T>(
+    name: string,
+    purpose: string,
+    work: (secret: string) => Promise<T> | T,
+  ): Promise<T> {
     const secret = this.provider.get(name);
     if (secret === undefined) throw new SecretMissingError(name);
     this.accesses.push({ name, at: this.clock(), purpose });
@@ -72,7 +84,10 @@ export class SecretsManager {
 export type SecretMeta = { name: string; rotatedAt: string; maxAgeDays: number };
 const DAY = 86_400_000;
 /** The secrets whose last rotation is older than their limit. */
-export const secretsDue = (metas: readonly SecretMeta[], now: string): string[] => metas.filter((item) => Date.parse(now) - Date.parse(item.rotatedAt) > item.maxAgeDays * DAY).map((item) => item.name);
+export const secretsDue = (metas: readonly SecretMeta[], now: string): string[] =>
+  metas
+    .filter((item) => Date.parse(now) - Date.parse(item.rotatedAt) > item.maxAgeDays * DAY)
+    .map((item) => item.name);
 
 // ---------------------------------------------------------------- recognizing and hiding a secret
 const SECRET_PATTERNS: readonly RegExp[] = [
@@ -84,11 +99,15 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/g,
 ];
 // An assignment to a name that says it is a secret, with a long value.
-const SECRET_ASSIGNMENT = /\b([A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_?KEY|SERVICE_ROLE|PRIVATE_KEY)[A-Za-z0-9_]*)\s*[:=]\s*["']?([A-Za-z0-9+/_.=-]{24,})["']?/gi;
+const SECRET_ASSIGNMENT =
+  /\b([A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_?KEY|SERVICE_ROLE|PRIVATE_KEY)[A-Za-z0-9_]*)\s*[:=]\s*["']?([A-Za-z0-9+/_.=-]{24,})["']?/gi;
 
 export const looksLikeSecret = (text: string): boolean => {
   SECRET_ASSIGNMENT.lastIndex = 0;
-  return SECRET_PATTERNS.some((pattern) => new RegExp(pattern.source, "").test(text)) || SECRET_ASSIGNMENT.test(text);
+  return (
+    SECRET_PATTERNS.some((pattern) => new RegExp(pattern.source, "").test(text)) ||
+    SECRET_ASSIGNMENT.test(text)
+  );
 };
 
 /** Replaces anything that looks like a secret, so a log, a trace or an error message can never carry one. */
@@ -99,4 +118,5 @@ export function redactSecrets(text: string): string {
 }
 
 /** A value shown to a person without giving it away: the first two and last two characters, or dots when it is short. */
-export const maskSecret = (value: string): string => (value.length < 12 ? "••••" : `${value.slice(0, 2)}••••${value.slice(-2)}`);
+export const maskSecret = (value: string): string =>
+  value.length < 12 ? "••••" : `${value.slice(0, 2)}••••${value.slice(-2)}`;

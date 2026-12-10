@@ -34,24 +34,51 @@ export type GatewayRequest = {
 /** A low priority gets one attempt, critical gets one more than the limits allow (never beyond the ceiling). */
 export function attemptsFor(priority: Priority, limits: GatewayLimits): number {
   if (PRIORITY_RANK[priority] === PRIORITY_RANK.low) return 1;
-  return Math.min(limits.retry.maxAttempts + (priority === "critical" ? 1 : 0), GATEWAY_CEILINGS.maxAttempts);
+  return Math.min(
+    limits.retry.maxAttempts + (priority === "critical" ? 1 : 0),
+    GATEWAY_CEILINGS.maxAttempts,
+  );
 }
-export const backoffFor = (attempt: number, limits: GatewayLimits): number => limits.retry.backoffMs[Math.min(attempt, limits.retry.backoffMs.length - 1)] ?? 0;
+export const backoffFor = (attempt: number, limits: GatewayLimits): number =>
+  limits.retry.backoffMs[Math.min(attempt, limits.retry.backoffMs.length - 1)] ?? 0;
 
 // ---------------------------------------------------------------- circuit breaker
 export type BreakerStatus = "closed" | "open" | "halfOpen";
-export type BreakerRecord = { tenantId: string; providerId: string; failures: number; openedAt?: string; lastFailureAt?: string };
+export type BreakerRecord = {
+  tenantId: string;
+  providerId: string;
+  failures: number;
+  openedAt?: string;
+  lastFailureAt?: string;
+};
 /** Open until the cool-down passes; then half open: one trial decides whether it closes or opens again. */
-export function breakerStatus(record: BreakerRecord | undefined, breaker: GatewayLimits["breaker"], at: string): BreakerStatus {
+export function breakerStatus(
+  record: BreakerRecord | undefined,
+  breaker: GatewayLimits["breaker"],
+  at: string,
+): BreakerStatus {
   if (!record?.openedAt) return "closed";
   return Date.parse(at) - Date.parse(record.openedAt) < breaker.cooldownMs ? "open" : "halfOpen";
 }
-export function afterAttempt(record: BreakerRecord | undefined, tenantId: string, providerId: string, ok: boolean, breaker: GatewayLimits["breaker"], at: string): BreakerRecord {
+export function afterAttempt(
+  record: BreakerRecord | undefined,
+  tenantId: string,
+  providerId: string,
+  ok: boolean,
+  breaker: GatewayLimits["breaker"],
+  at: string,
+): BreakerRecord {
   if (ok) return { tenantId, providerId, failures: 0 };
   const failures = (record?.failures ?? 0) + 1;
   const wasHalfOpen = breakerStatus(record, breaker, at) === "halfOpen";
   const opens = wasHalfOpen || failures >= breaker.failureThreshold;
-  return { tenantId, providerId, failures, lastFailureAt: at, ...(opens ? { openedAt: at } : record?.openedAt ? { openedAt: record.openedAt } : {}) };
+  return {
+    tenantId,
+    providerId,
+    failures,
+    lastFailureAt: at,
+    ...(opens ? { openedAt: at } : record?.openedAt ? { openedAt: record.openedAt } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- simulated provider adapters (deterministic, they never leave the process)
@@ -62,13 +89,22 @@ export type AttemptOutcome = "ok" | "down" | "timeout" | "rateLimited";
 export type SimulatedAttempt = { outcome: AttemptOutcome; latencyMs: number; outputTokens: number };
 export const RETRYABLE: readonly AttemptOutcome[] = ["timeout", "rateLimited"];
 
-export function simulateAttempt(profile: ModelProfile, incident: Incident | undefined, inputTokens: number, timeoutMs: number, maxOutputTokens: number, seed: string): SimulatedAttempt {
+export function simulateAttempt(
+  profile: ModelProfile,
+  incident: Incident | undefined,
+  inputTokens: number,
+  timeoutMs: number,
+  maxOutputTokens: number,
+  seed: string,
+): SimulatedAttempt {
   const hash = Number.parseInt(fnv(seed), 16);
   const jitter = hash % (Math.floor(profile.baseLatencyMs / 5) + 1);
   const normal = profile.baseLatencyMs + Math.ceil(inputTokens / 20) + jitter;
   if (incident?.mode === "down") return { outcome: "down", latencyMs: 40, outputTokens: 0 };
-  if (incident?.mode === "rateLimited") return { outcome: "rateLimited", latencyMs: 60, outputTokens: 0 };
-  if (incident?.mode === "timeout") return { outcome: "timeout", latencyMs: timeoutMs, outputTokens: 0 };
+  if (incident?.mode === "rateLimited")
+    return { outcome: "rateLimited", latencyMs: 60, outputTokens: 0 };
+  if (incident?.mode === "timeout")
+    return { outcome: "timeout", latencyMs: timeoutMs, outputTokens: 0 };
   const latencyMs = incident?.mode === "slow" ? normal * 5 : normal;
   if (latencyMs > timeoutMs) return { outcome: "timeout", latencyMs: timeoutMs, outputTokens: 0 };
   return { outcome: "ok", latencyMs, outputTokens: Math.min(maxOutputTokens, 50 + (hash % 200)) };
@@ -77,27 +113,65 @@ export function simulateAttempt(profile: ModelProfile, incident: Incident | unde
 // ---------------------------------------------------------------- cache (architecture only: a key can be derived, nothing is stored)
 export type CacheVerdict = { status: "bypass" | "eligible"; key?: string; reason: string };
 /** Whether a call COULD be cached and under which key. The cache itself is not implemented: today every call is a miss. */
-export function cacheVerdict(request: Pick<GatewayRequest, "tenantId" | "promptHash" | "cacheScope">, modelId: string): CacheVerdict {
+export function cacheVerdict(
+  request: Pick<GatewayRequest, "tenantId" | "promptHash" | "cacheScope">,
+  modelId: string,
+): CacheVerdict {
   if (!request.cacheScope) return { status: "bypass", reason: "KOE no la marcó como cacheable" };
-  if (CACHE_ARCHITECTURE.implemented === false && request.promptHash === "") return { status: "bypass", reason: "sin contenido" };
-  return { status: "eligible", key: `${request.tenantId}|${request.cacheScope}|${modelId}|${request.promptHash}`, reason: "cacheable cuando exista la caché" };
+  if (CACHE_ARCHITECTURE.implemented === false && request.promptHash === "")
+    return { status: "bypass", reason: "sin contenido" };
+  return {
+    status: "eligible",
+    key: `${request.tenantId}|${request.cacheScope}|${modelId}|${request.promptHash}`,
+    reason: "cacheable cuando exista la caché",
+  };
 }
 
 // ---------------------------------------------------------------- the record of a call (observability: everything but the text)
-export type AttemptRecord = { modelId: string; providerId: string; outcome: AttemptOutcome | "skipped"; latencyMs: number; backoffMs: number; note: string };
+export type AttemptRecord = {
+  modelId: string;
+  providerId: string;
+  outcome: AttemptOutcome | "skipped";
+  latencyMs: number;
+  backoffMs: number;
+  note: string;
+};
 export type CallStatus = "ok" | "failed" | "refused";
 /** Where the token counts of a call come from: the provider's own usage, the platform's estimate of the text, or the simulation. */
 export type TokenSource = "provider" | "estimated" | "simulated";
 export type GatewayCall = {
   tokenSource?: TokenSource;
-  id: string; requestId: string; tenantId: string; at: string; status: CallStatus; modelId?: string; providerId?: string; attempts: AttemptRecord[]; fallbackUsed: boolean;
-  fallbackReasons: string[]; latencyMs: number; inputTokens: number; outputTokens: number; estimatedCostMicros: number; cache: CacheVerdict["status"]; errorCode?: string;
+  id: string;
+  requestId: string;
+  tenantId: string;
+  at: string;
+  status: CallStatus;
+  modelId?: string;
+  providerId?: string;
+  attempts: AttemptRecord[];
+  fallbackUsed: boolean;
+  fallbackReasons: string[];
+  latencyMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostMicros: number;
+  cache: CacheVerdict["status"];
+  errorCode?: string;
 };
 
 // ---------------------------------------------------------------- metrics (what the Gateway observed, by model and by provider)
 export type GatewayMetrics = {
-  calls: number; ok: number; failed: number; refused: number; fallbackCalls: number; fallbackRate: number; averageLatencyMs: number; tokens: number; costMicros: number;
-  byModel: { modelId: string; calls: number; costMicros: number }[]; byProvider: { providerId: string; calls: number; failures: number }[];
+  calls: number;
+  ok: number;
+  failed: number;
+  refused: number;
+  fallbackCalls: number;
+  fallbackRate: number;
+  averageLatencyMs: number;
+  tokens: number;
+  costMicros: number;
+  byModel: { modelId: string; calls: number; costMicros: number }[];
+  byProvider: { providerId: string; calls: number; failures: number }[];
 };
 export function gatewayMetrics(calls: readonly GatewayCall[], tenantId: string): GatewayMetrics {
   const mine = calls.filter((call) => call.tenantId === tenantId);
@@ -107,7 +181,11 @@ export function gatewayMetrics(calls: readonly GatewayCall[], tenantId: string):
   for (const call of mine) {
     if (call.modelId && call.status === "ok") {
       const row = byModel.find((item) => item.modelId === call.modelId);
-      if (row) { row.calls += 1; row.costMicros += call.estimatedCostMicros; } else byModel.push({ modelId: call.modelId, calls: 1, costMicros: call.estimatedCostMicros });
+      if (row) {
+        row.calls += 1;
+        row.costMicros += call.estimatedCostMicros;
+      } else
+        byModel.push({ modelId: call.modelId, calls: 1, costMicros: call.estimatedCostMicros });
     }
     for (const attempt of call.attempts) {
       if (attempt.outcome === "skipped") continue;
@@ -119,18 +197,35 @@ export function gatewayMetrics(calls: readonly GatewayCall[], tenantId: string):
   }
   const fallbackCalls = mine.filter((call) => call.fallbackUsed).length;
   return {
-    calls: mine.length, ok: done.length, failed: mine.filter((call) => call.status === "failed").length, refused: mine.filter((call) => call.status === "refused").length,
-    fallbackCalls, fallbackRate: mine.length === 0 ? 0 : Math.round((fallbackCalls / mine.length) * 100),
-    averageLatencyMs: done.length === 0 ? 0 : Math.round(done.reduce((sum, call) => sum + call.latencyMs, 0) / done.length),
-    tokens: done.reduce((sum, call) => sum + call.inputTokens + call.outputTokens, 0), costMicros: done.reduce((sum, call) => sum + call.estimatedCostMicros, 0),
-    byModel, byProvider: [...byProvider].map(([providerId, row]) => ({ providerId, ...row })),
+    calls: mine.length,
+    ok: done.length,
+    failed: mine.filter((call) => call.status === "failed").length,
+    refused: mine.filter((call) => call.status === "refused").length,
+    fallbackCalls,
+    fallbackRate: mine.length === 0 ? 0 : Math.round((fallbackCalls / mine.length) * 100),
+    averageLatencyMs:
+      done.length === 0
+        ? 0
+        : Math.round(done.reduce((sum, call) => sum + call.latencyMs, 0) / done.length),
+    tokens: done.reduce((sum, call) => sum + call.inputTokens + call.outputTokens, 0),
+    costMicros: done.reduce((sum, call) => sum + call.estimatedCostMicros, 0),
+    byModel,
+    byProvider: [...byProvider].map(([providerId, row]) => ({ providerId, ...row })),
   };
 }
 
 /** What the company has spent this calendar month (UTC), from the calls that were answered. */
-export function spentThisMonth(calls: readonly GatewayCall[], tenantId: string, at: string): number {
+export function spentThisMonth(
+  calls: readonly GatewayCall[],
+  tenantId: string,
+  at: string,
+): number {
   const month = at.slice(0, 7);
-  return calls.filter((call) => call.tenantId === tenantId && call.status === "ok" && call.at.slice(0, 7) === month).reduce((sum, call) => sum + call.estimatedCostMicros, 0);
+  return calls
+    .filter(
+      (call) => call.tenantId === tenantId && call.status === "ok" && call.at.slice(0, 7) === month,
+    )
+    .reduce((sum, call) => sum + call.estimatedCostMicros, 0);
 }
 
 // ---------------------------------------------------------------- what a real provider layer hands back (lib/ai), so the Gateway can record it exactly like a simulated call

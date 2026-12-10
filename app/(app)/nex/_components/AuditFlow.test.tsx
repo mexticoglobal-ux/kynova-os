@@ -40,17 +40,27 @@ describe("Business Audit flow", () => {
     fireEvent.click(screen.getByRole("button", { name: DIMENSION_COPY.web.options.adHoc }));
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     fireEvent.click(screen.getByRole("button", { name: "Atrás" }));
-    expect(screen.getByRole("button", { name: DIMENSION_COPY.web.options.adHoc })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: DIMENSION_COPY.web.options.adHoc })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("ends with the five-part consultant summary and the draft notice", async () => {
     setup();
     await finish("none");
     expect(screen.getByLabelText("Business Score 0 de 100")).toBeInTheDocument();
-    for (const title of ["Lo que encontré", "Lo primero que recomiendo", "Lo que KYNOVA puede preparar por usted", "Lo que requiere su aprobación"]) {
+    for (const title of [
+      "Lo que encontré",
+      "Lo primero que recomiendo",
+      "Lo que KYNOVA puede preparar por usted",
+      "Lo que requiere su aprobación",
+    ]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
-    expect(screen.getByRole("heading", { name: /oportunidades más importantes/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /oportunidades más importantes/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Servicios de ejemplo, en borrador/)).toBeInTheDocument();
     expect(screen.getByText(/No se guardó nada/)).toBeInTheDocument();
     expect(screen.getByText("Estado actual:")).toBeInTheDocument();

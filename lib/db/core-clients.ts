@@ -7,32 +7,55 @@ import type { BackendConfig } from "@/lib/backend/env";
 import { Lazy } from "@/lib/backend/performance";
 import type { SecretsManager } from "@/lib/backend/secrets";
 
-export type ClientFactory = (url: string, key: string, options?: Record<string, unknown>) => SupabaseClient;
+export type ClientFactory = (
+  url: string,
+  key: string,
+  options?: Record<string, unknown>,
+) => SupabaseClient;
 export type ClientLoader = () => Promise<ClientFactory>;
 
 /** The real library is loaded only when a client is first needed, so it never weighs on a page that does not use it. */
-export const defaultLoader: ClientLoader = async () => (await import("@supabase/supabase-js")).createClient as unknown as ClientFactory;
+export const defaultLoader: ClientLoader = async () =>
+  (await import("@supabase/supabase-js")).createClient as unknown as ClientFactory;
 
 export class SupabaseClientError extends Error {}
 
 // Auth is handled by the cookie client of the session code: these clients keep no session of their own.
-const NO_SESSION = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const NO_SESSION = {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+};
 
 export class SupabaseClients {
   private readonly publishable: Lazy<SupabaseClient>;
   private readonly service: Lazy<SupabaseClient>;
 
-  constructor(private readonly config: BackendConfig, private readonly secrets: SecretsManager, private readonly loader: ClientLoader = defaultLoader, private readonly isServer: () => boolean = () => typeof window === "undefined") {
+  constructor(
+    private readonly config: BackendConfig,
+    private readonly secrets: SecretsManager,
+    private readonly loader: ClientLoader = defaultLoader,
+    private readonly isServer: () => boolean = () => typeof window === "undefined",
+  ) {
     this.publishable = new Lazy(async () => {
-      if (!this.config.supabase) throw new SupabaseClientError("Supabase no está configurado en este entorno.");
-      return (await this.loader())(this.config.supabase.url, this.config.supabase.publishableKey, NO_SESSION);
+      if (!this.config.supabase)
+        throw new SupabaseClientError("Supabase no está configurado en este entorno.");
+      return (await this.loader())(
+        this.config.supabase.url,
+        this.config.supabase.publishableKey,
+        NO_SESSION,
+      );
     });
     this.service = new Lazy(async () => {
-      if (!this.isServer()) throw new SupabaseClientError("La llave de servicio nunca se usa en el navegador.");
-      if (!this.config.supabase) throw new SupabaseClientError("Supabase no está configurado en este entorno.");
+      if (!this.isServer())
+        throw new SupabaseClientError("La llave de servicio nunca se usa en el navegador.");
+      if (!this.config.supabase)
+        throw new SupabaseClientError("Supabase no está configurado en este entorno.");
       const { url } = this.config.supabase;
       const factory = await this.loader();
-      return this.secrets.use("SUPABASE_SERVICE_ROLE_KEY", "cliente de servicio del Backend Core", (key) => factory(url, key, NO_SESSION));
+      return this.secrets.use(
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "cliente de servicio del Backend Core",
+        (key) => factory(url, key, NO_SESSION),
+      );
     });
   }
 
@@ -51,10 +74,19 @@ export class SupabaseClients {
   }
 
   /** A description that is safe to log: the host and what is configured, never a key. */
-  describe(): { configured: boolean; host: string | null; serviceKeyConfigured: boolean; publishableClientCreated: boolean; serviceClientCreated: boolean } {
+  describe(): {
+    configured: boolean;
+    host: string | null;
+    serviceKeyConfigured: boolean;
+    publishableClientCreated: boolean;
+    serviceClientCreated: boolean;
+  } {
     return {
-      configured: this.isConfigured(), host: this.config.supabase ? new URL(this.config.supabase.url).host : null, serviceKeyConfigured: this.config.serviceKeyConfigured,
-      publishableClientCreated: this.publishable.initialized, serviceClientCreated: this.service.initialized,
+      configured: this.isConfigured(),
+      host: this.config.supabase ? new URL(this.config.supabase.url).host : null,
+      serviceKeyConfigured: this.config.serviceKeyConfigured,
+      publishableClientCreated: this.publishable.initialized,
+      serviceClientCreated: this.service.initialized,
     };
   }
 }

@@ -12,7 +12,11 @@
 //    settlement that failed) the reservation stays HELD: it expires to "unreconciled", keeps counting against the money and the cap, and is reconciled later with the provider's evidence
 //    or written off with a written reason. Nothing here ever frees room on a guess.
 
-import { MAX_ATTEMPTS_PER_RESERVATION, type BudgetAttemptRow, type BudgetStore } from "@/lib/contracts/ai-budget";
+import {
+  MAX_ATTEMPTS_PER_RESERVATION,
+  type BudgetAttemptRow,
+  type BudgetStore,
+} from "@/lib/contracts/ai-budget";
 import { GATEWAY_LIMIT_DEFAULTS } from "@/lib/contracts/platform/ai-limits";
 import { MODEL_PROVIDER } from "@/lib/contracts/platform/gateway-catalog";
 import { attemptsFor, type GatewayRequest } from "@/lib/contracts/platform/gateway-engine";
@@ -48,8 +52,14 @@ export type ControlledCall = {
   ask(prompt: ProviderPrompt): Promise<string>;
   /** what happened, in words and figures (no text, no key) */
   readonly report: () => {
-    reservation: ReservationEnd; providerCalls: number; reservationId: string | undefined; refusal: string | undefined; reservedMicros: number | undefined; settledMicros: number | undefined;
-    /** true when the provider reported more input tokens than the conservative bound (the bound was not a cover for that call); undefined when it reported none */ inputOverBound: boolean | undefined;
+    reservation: ReservationEnd;
+    providerCalls: number;
+    reservationId: string | undefined;
+    refusal: string | undefined;
+    reservedMicros: number | undefined;
+    settledMicros: number | undefined;
+    /** true when the provider reported more input tokens than the conservative bound (the bound was not a cover for that call); undefined when it reported none */ inputOverBound:
+      boolean | undefined;
   };
 };
 
@@ -57,7 +67,11 @@ export type ControlledCall = {
 const REJECTED_BY_PROVIDER: readonly ProviderErrorKind[] = ["rateLimited", "auth", "badRequest"];
 
 /** What is reserved before a call: the model's price for the input bound plus the full output cap. At least 1. */
-export function reservationMicros(native: NativeModel, inputBound: number, maxOutputTokens: number): number {
+export function reservationMicros(
+  native: NativeModel,
+  inputBound: number,
+  maxOutputTokens: number,
+): number {
   return Math.max(1, costOfNative(native, inputBound, maxOutputTokens));
 }
 
@@ -88,7 +102,9 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
 
   /** Gives the room back, only when it is known that no call left. If the release itself fails the reservation stays pending. */
   const release = async (): Promise<void> => {
-    reservation = (await (gate?.release() ?? Promise.resolve(false)).catch(() => false)) ? "released" : "pending";
+    reservation = (await (gate?.release() ?? Promise.resolve(false)).catch(() => false))
+      ? "released"
+      : "pending";
   };
 
   return {
@@ -99,10 +115,23 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
     budget: {
       async reserve() {
         if (!native || !native.chat || !MODEL_PROVIDER[params.modelId]) return false; // an unknown model never reserves
-        const estimate = reservationMicros(native, boundSeen ?? params.maxInputTokens, params.maxOutputTokens);
-        gate = createBudgetGate(params.store, { tenantId: params.tenantId, requestedBy: params.requestedBy, purposeId: params.purposeId, idempotencyKey: params.idempotencyKey, estimateMicros: estimate });
+        const estimate = reservationMicros(
+          native,
+          boundSeen ?? params.maxInputTokens,
+          params.maxOutputTokens,
+        );
+        gate = createBudgetGate(params.store, {
+          tenantId: params.tenantId,
+          requestedBy: params.requestedBy,
+          purposeId: params.purposeId,
+          idempotencyKey: params.idempotencyKey,
+          estimateMicros: estimate,
+        });
         const granted = await gate.reserve();
-        if (granted) { reservation = "pending"; reservedMicros = estimate; }
+        if (granted) {
+          reservation = "pending";
+          reservedMicros = estimate;
+        }
         return granted;
       },
     },
@@ -111,21 +140,32 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
       const bound = chatInputTokenBound(prompt);
       const asked = request(bound);
       // everything that can be known WITHOUT calling is checked first, and each failure here means nothing was sent: the reservation is released
-      if (bound > params.maxInputTokens || asked.models.length !== 1 || attemptsFor(asked.priority, asked.limits) !== 1) {
+      if (
+        bound > params.maxInputTokens ||
+        asked.models.length !== 1 ||
+        attemptsFor(asked.priority, asked.limits) !== 1
+      ) {
         await release();
         throw new Error("refused before the call");
       }
       const events: AttemptEvent[] = [];
       let execution;
       try {
-        execution = await executeChain(asked, prompt, { ...params.executor, maxInputTokens: params.maxInputTokens, maxProviderCalls: 1, onAttempt: (event) => events.push(event) });
+        execution = await executeChain(asked, prompt, {
+          ...params.executor,
+          maxInputTokens: params.maxInputTokens,
+          maxProviderCalls: 1,
+          onAttempt: (event) => events.push(event),
+        });
       } catch {
         // the executor failed in a way we cannot read: a call may have left. Keep the reservation for reconciliation.
         providerCalls = 1;
         reservation = "pending";
         throw new Error("uncertain outcome");
       }
-      const sent = events.filter((event) => event.outcome !== "skipped" && event.errorKind !== "notConfigured");
+      const sent = events.filter(
+        (event) => event.outcome !== "skipped" && event.errorKind !== "notConfigured",
+      );
       providerCalls = sent.length;
       if (sent.length === 0) {
         // skipped (a provider that is only prepared, a missing key, an open breaker) or refused for its input: nothing left
@@ -139,20 +179,40 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
       const attempt = sent[0] as AttemptEvent;
       const settle = async (row: BudgetAttemptRow): Promise<boolean> => {
         const settled = await gate?.settleRows([row]).catch(() => null);
-        if (!settled) { reservation = "pending"; return false; } // the settlement could not be recorded: it stays pending
+        if (!settled) {
+          reservation = "pending";
+          return false;
+        } // the settlement could not be recorded: it stays pending
         settledMicros = settled.settledMicros;
         return true;
       };
-      const row = (inputTokens: number, outputTokens: number, billable: boolean): BudgetAttemptRow => ({
-        attempt_no: 1, role: "primary", provider: attempt.providerId, model: attempt.modelId, input_tokens: inputTokens, output_tokens: outputTokens,
-        cost_micros: billable ? costOfNative(native, inputTokens, outputTokens) : 0, billable,
+      const row = (
+        inputTokens: number,
+        outputTokens: number,
+        billable: boolean,
+      ): BudgetAttemptRow => ({
+        attempt_no: 1,
+        role: "primary",
+        provider: attempt.providerId,
+        model: attempt.modelId,
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        cost_micros: billable ? costOfNative(native, inputTokens, outputTokens) : 0,
+        billable,
       });
       const outcome = execution.outcome;
       if (outcome.status === "ok" && execution.text !== null) {
         // a call that was made and answered: the provider's own token report when it gave one, otherwise the reserved worst case (it was billed, the amount is not known)
         const reported = outcome.tokenSource === "provider";
         if (reported) inputOverBound = outcome.inputTokens > bound;
-        if (await settle(reported ? row(outcome.inputTokens, outcome.outputTokens, true) : row(bound, params.maxOutputTokens, true))) reservation = "settled";
+        if (
+          await settle(
+            reported
+              ? row(outcome.inputTokens, outcome.outputTokens, true)
+              : row(bound, params.maxOutputTokens, true),
+          )
+        )
+          reservation = "settled";
         return execution.text;
       }
       if (attempt.errorKind && REJECTED_BY_PROVIDER.includes(attempt.errorKind)) {
@@ -163,6 +223,14 @@ export function createControlledCall(params: ControlledCallParams): ControlledCa
       reservation = "pending";
       throw new Error("uncertain outcome");
     },
-    report: () => ({ reservation, providerCalls, reservationId: gate?.reservationId, refusal: gate?.refusal, reservedMicros, settledMicros, inputOverBound }),
+    report: () => ({
+      reservation,
+      providerCalls,
+      reservationId: gate?.reservationId,
+      refusal: gate?.refusal,
+      reservedMicros,
+      settledMicros,
+      inputOverBound,
+    }),
   };
 }

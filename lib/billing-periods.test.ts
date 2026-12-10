@@ -1,28 +1,72 @@
 import { describe, expect, it } from "vitest";
 import { addInterval } from "@/lib/contracts/platform/billing";
-import { MAX_PERIOD_INDEX, isCalendarDate, isValidTimeZone, periodAt, periodBounds, subscriptionClock } from "./billing-periods";
+import {
+  MAX_PERIOD_INDEX,
+  isCalendarDate,
+  isValidTimeZone,
+  periodAt,
+  periodBounds,
+  subscriptionClock,
+} from "./billing-periods";
 
-const startDate = (anchor: string, index: number, timeZone = "UTC") => periodBounds(subscriptionClock(anchor, timeZone), index).startsAt.slice(0, 10);
-const starts = (anchor: string, indices: number[], timeZone = "UTC") => indices.map((index) => startDate(anchor, index, timeZone));
+const startDate = (anchor: string, index: number, timeZone = "UTC") =>
+  periodBounds(subscriptionClock(anchor, timeZone), index).startsAt.slice(0, 10);
+const starts = (anchor: string, indices: number[], timeZone = "UTC") =>
+  indices.map((index) => startDate(anchor, index, timeZone));
 
 describe("same date next month, with the anchor kept (days 8, 12 and 16)", () => {
   it("every period starts on the same day of the month", () => {
-    expect(starts("2026-01-08", [0, 1, 2, 5, 11, 12])).toEqual(["2026-01-08", "2026-02-08", "2026-03-08", "2026-06-08", "2026-12-08", "2027-01-08"]);
-    expect(starts("2026-12-12", [0, 1, 2, 14])).toEqual(["2026-12-12", "2027-01-12", "2027-02-12", "2028-02-12"]);
-    expect(starts("2026-01-16", [0, 1, 2, 3])).toEqual(["2026-01-16", "2026-02-16", "2026-03-16", "2026-04-16"]);
+    expect(starts("2026-01-08", [0, 1, 2, 5, 11, 12])).toEqual([
+      "2026-01-08",
+      "2026-02-08",
+      "2026-03-08",
+      "2026-06-08",
+      "2026-12-08",
+      "2027-01-08",
+    ]);
+    expect(starts("2026-12-12", [0, 1, 2, 14])).toEqual([
+      "2026-12-12",
+      "2027-01-12",
+      "2027-02-12",
+      "2028-02-12",
+    ]);
+    expect(starts("2026-01-16", [0, 1, 2, 3])).toEqual([
+      "2026-01-16",
+      "2026-02-16",
+      "2026-03-16",
+      "2026-04-16",
+    ]);
   });
 });
 
 describe("days 29, 30 and 31: the last day of a short month, and back to the original day afterwards", () => {
   it("31: 28 Feb (29 in a leap year), 31 Mar, 30 Apr, 31 May, 30 Jun ...", () => {
     expect(starts("2026-01-31", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])).toEqual([
-      "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31", "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-31", "2026-11-30", "2026-12-31", "2027-01-31", "2027-02-28",
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30",
+      "2026-05-31",
+      "2026-06-30",
+      "2026-07-31",
+      "2026-08-31",
+      "2026-09-30",
+      "2026-10-31",
+      "2026-11-30",
+      "2026-12-31",
+      "2027-01-31",
+      "2027-02-28",
     ]);
     expect(starts("2028-01-31", [1, 2])).toEqual(["2028-02-29", "2028-03-31"]); // leap year
   });
 
   it("30: 28 (or 29) Feb, then 30 Mar, 30 Apr, 30 May", () => {
-    expect(starts("2026-01-30", [1, 2, 3, 4])).toEqual(["2026-02-28", "2026-03-30", "2026-04-30", "2026-05-30"]);
+    expect(starts("2026-01-30", [1, 2, 3, 4])).toEqual([
+      "2026-02-28",
+      "2026-03-30",
+      "2026-04-30",
+      "2026-05-30",
+    ]);
     expect(starts("2028-01-30", [1, 2])).toEqual(["2028-02-29", "2028-03-30"]);
   });
 
@@ -32,11 +76,22 @@ describe("days 29, 30 and 31: the last day of a short month, and back to the ori
   });
 
   it("an anchor of 29 February (a leap year) keeps 29: 29 Mar, 29 Apr ... 28 Feb of the next year, 29 Mar, and 29 Feb of the next leap year", () => {
-    expect(starts("2028-02-29", [0, 1, 2, 12, 13, 48])).toEqual(["2028-02-29", "2028-03-29", "2028-04-29", "2029-02-28", "2029-03-29", "2032-02-29"]);
+    expect(starts("2028-02-29", [0, 1, 2, 12, 13, 48])).toEqual([
+      "2028-02-29",
+      "2028-03-29",
+      "2028-04-29",
+      "2029-02-28",
+      "2029-03-29",
+      "2032-02-29",
+    ]);
   });
 
   it("is computed DIRECTLY from the anchor: chaining from the previous boundary would drift (31 Jan -> 28 Feb -> 28 Mar), and this never does", () => {
-    const chained = addInterval(addInterval("2026-01-31T00:00:00.000Z", "month", 1), "month", 1).slice(0, 10);
+    const chained = addInterval(
+      addInterval("2026-01-31T00:00:00.000Z", "month", 1),
+      "month",
+      1,
+    ).slice(0, 10);
     expect(chained).toBe("2026-03-28"); // what the accumulated shift would give
     expect(startDate("2026-01-31", 2)).toBe("2026-03-31");
     // the long run has no accumulated shift either: month 24 of an anchor of 31 is still the 31st (December has 31 days)
@@ -55,7 +110,9 @@ describe("the subscription's fixed time zone, at 00:00 local", () => {
     const costaRica = subscriptionClock("2026-03-08", "America/Costa_Rica"); // UTC-6, no daylight saving time
     expect(periodBounds(costaRica, 0).startsAt).toBe("2026-03-08T06:00:00.000Z");
     expect(periodBounds(costaRica, 1).startsAt).toBe("2026-04-08T06:00:00.000Z");
-    expect(periodBounds(subscriptionClock("2026-03-08", "UTC"), 0).startsAt).toBe("2026-03-08T00:00:00.000Z");
+    expect(periodBounds(subscriptionClock("2026-03-08", "UTC"), 0).startsAt).toBe(
+      "2026-03-08T00:00:00.000Z",
+    );
   });
 
   it("the same dates in a different zone give different instants: the zone is an input of the subscription, so changing a profile cannot move a period", () => {
@@ -112,7 +169,9 @@ describe("inclusive start, exclusive end, no gaps and no overlaps", () => {
       let previous = periodBounds(clock, 0);
       for (let index = 1; index <= 60; index += 1) {
         const current = periodBounds(clock, index);
-        expect(current.startsAt, `${clock.anchorDate} ${clock.timeZone} #${index}`).toBe(previous.endsAt);
+        expect(current.startsAt, `${clock.anchorDate} ${clock.timeZone} #${index}`).toBe(
+          previous.endsAt,
+        );
         expect(Date.parse(current.endsAt)).toBeGreaterThan(Date.parse(current.startsAt));
         previous = current;
       }
@@ -155,7 +214,9 @@ describe("the anchor is immutable and the inputs are validated", () => {
   it("the clock is frozen: its anchor and zone cannot be changed after it is created", () => {
     const clock = subscriptionClock("2026-01-31", "UTC");
     expect(Object.isFrozen(clock)).toBe(true);
-    expect(() => { (clock as { anchorDate: string }).anchorDate = "2026-02-01"; }).toThrow();
+    expect(() => {
+      (clock as { anchorDate: string }).anchorDate = "2026-02-01";
+    }).toThrow();
     expect(clock.anchorDate).toBe("2026-01-31");
   });
 
@@ -165,7 +226,8 @@ describe("the anchor is immutable and the inputs are validated", () => {
     expect(() => subscriptionClock("2026-01-31", "Marte/Base")).toThrow(/time zone/);
     expect(() => subscriptionClock("2026-01-31", "")).toThrow(/time zone/);
     const clock = subscriptionClock("2026-01-31", "UTC");
-    for (const index of [-1, 1.5, MAX_PERIOD_INDEX + 1, Number.NaN]) expect(() => periodBounds(clock, index)).toThrow(/index/);
+    for (const index of [-1, 1.5, MAX_PERIOD_INDEX + 1, Number.NaN])
+      expect(() => periodBounds(clock, index)).toThrow(/index/);
     expect(() => periodAt(clock, "no es una fecha")).toThrow(/instant/);
     expect(isCalendarDate("2028-02-29")).toBe(true);
     expect(isCalendarDate("2027-02-29")).toBe(false);
@@ -176,7 +238,9 @@ describe("the anchor is immutable and the inputs are validated", () => {
   it("is pure: it reads no database, no clock and no payment (the file imports only the date helper)", async () => {
     const { readFileSync } = await import("node:fs");
     const source = readFileSync("lib/billing-periods.ts", "utf8");
-    expect(source.match(/^import .*$/gm)).toEqual(['import { addInterval } from "@/lib/contracts/platform/billing";']);
+    expect(source.match(/^import .*$/gm)).toEqual([
+      'import { addInterval } from "@/lib/contracts/platform/billing";',
+    ]);
     expect(source).not.toMatch(/Date\.now\(|new Date\(\)|process\.env|fetch\(/);
   });
 });

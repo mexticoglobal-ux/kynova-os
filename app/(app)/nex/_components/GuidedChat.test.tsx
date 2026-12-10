@@ -10,18 +10,31 @@ beforeEach(() => {
 });
 
 const setup = () => render(<GuidedChat pack={NOVA_DRAFT_PACK} paceMs={0} />);
-const choose = async (label: string) => fireEvent.click(await screen.findByRole("button", { name: label }, { timeout: 4000 }));
+const choose = async (label: string) =>
+  fireEvent.click(await screen.findByRole("button", { name: label }, { timeout: 4000 }));
 async function type(label: RegExp, value: string) {
-  fireEvent.change(await screen.findByLabelText(label, {}, { timeout: 4000 }), { target: { value } });
+  fireEvent.change(await screen.findByLabelText(label, {}, { timeout: 4000 }), {
+    target: { value },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 }
 
 describe("Guided chat", () => {
   it("opens by introducing NEX as an automated assistant and offering four ways in", async () => {
     setup();
-    expect(await screen.findByText(/asistente automatizado de Nova Marketing Studio/)).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Quiero un diagnóstico de mi negocio" }, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Prefiero hablar con una persona" })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/asistente automatizado de Nova Marketing Studio/),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "Quiero un diagnóstico de mi negocio" },
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Prefiero hablar con una persona" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Asistente automático con respuestas preparadas/)).toBeInTheDocument();
   });
 
@@ -34,7 +47,9 @@ describe("Guided chat", () => {
     for (const dimension of AUDIT_DIMENSIONS) await choose(DIMENSION_COPY[dimension].options.none);
 
     // NEX shows it is working, then delivers the score with its meaning and the five-part summary.
-    expect((await screen.findAllByTestId("working", {}, { timeout: 4000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByTestId("working", {}, { timeout: 4000 })).length).toBeGreaterThan(
+      0,
+    );
     const result = await screen.findByTestId("result", {}, { timeout: 4000 });
     expect(result).toHaveTextContent("Estado actual:");
     expect(result).toHaveTextContent("Café Sol está empezando a construir su base digital");
@@ -62,7 +77,9 @@ describe("Guided chat", () => {
     await choose("Prefiero no dejar mi contacto");
     const handoff = await screen.findByTestId("handoff", {}, { timeout: 4000 });
     expect(handoff).toHaveTextContent("En espera: sin medio de contacto");
-    expect(handoff).toHaveTextContent("Sin medio de contacto: esperar a que el prospecto vuelva a escribir");
+    expect(handoff).toHaveTextContent(
+      "Sin medio de contacto: esperar a que el prospecto vuelva a escribir",
+    );
     expect(handoff).not.toHaveTextContent(/proponer una llamada/);
   }, 30000);
 
@@ -91,8 +108,16 @@ describe("Guided chat", () => {
     await choose("Prefiero hablar con una persona");
     await type(/Escriba su nombre/, "Pedro");
     await choose("Prefiero no dejar mi contacto");
-    fireEvent.click(await screen.findByRole("button", { name: "Empezar de nuevo" }, { timeout: 4000 }));
-    expect(await screen.findByRole("button", { name: "Quiero un diagnóstico de mi negocio" }, { timeout: 4000 })).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Empezar de nuevo" }, { timeout: 4000 }),
+    );
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "Quiero un diagnóstico de mi negocio" },
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByTestId("handoff")).not.toBeInTheDocument());
   });
 });

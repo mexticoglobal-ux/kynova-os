@@ -13,66 +13,66 @@
 
 ## 2. Contratos (`lib/contracts/platform/`)
 
-| Archivo | Define | Lógica pura probada |
-|---------|--------|---------------------|
-| `integrations.ts` | 11 proveedores, capacidades, estados de conexión | Transiciones de conexión, validación de manifiestos, acciones con aprobación |
-| `payments.ts` | `Money`, estados de pago, enlace de cobro, conciliación | Pago solo avanza, reembolsos nunca superan lo pagado, `matchTransfer` (exacto, probable, ambiguo) |
-| `referrals.ts` | Programa, recompensa, atribución | Último contacto en ventana, recompensa entera con tope, señales de fraude |
-| `marketplace.ts` | Publicaciones, permisos, precio, instalación | Revisión objetiva, ciclo de vida, reparto de ingresos sin perder centavos |
-| `academy.ts` | Cursos, lecciones, progreso | Progreso y condición de certificado |
-| `workers.ts` | Plantillas de trabajador, niveles, autorizaciones | `levelForAction` (desconocido = 3), `decide`, límites diarios |
-| `automation-center.ts` (+ `-messages`, `-demo`) | Centro de Automatizaciones v1: seis disparadores, seis acciones de nivel 1, estados, ejecuciones y resultados (§12) |
-| `studio-center.ts` (+ `-messages`, `-demo`) | AI Studio v1: prompts y agentes IA versionados, Playground por KOE, plantillas y acuerdos de compartir (§13) |
-| `koe-ledger.ts`, `koe-insights.ts`, `insights-center.ts` (+ `-messages`, `-demo`) | Insights: el registro de KOE, el único motor de cifras y lo que una empresa puede hacer con ellas: correcciones y reportes (§14) |
-| `koe-crm.ts`, `crm-center.ts`, `crm-audit.ts` (+ `-messages`, `-demo`) | CRM inteligente: el único motor de inteligencia comercial de KOE y los registros que lo hacen duradero (§15) |
-| `koe-comms.ts`, `comms-center.ts` (+ `-messages`, `-demo`) | Centro de Comunicaciones: el único motor de entendimiento y enrutamiento de conversaciones de KOE y los registros que lo hacen duradero (§16) |
-| `koe-org.ts`, `org-center.ts` (+ `-messages`, `-demo`) | Organización e identidad: la estructura de la empresa, roles y permisos, y el único motor de fuerza de trabajo y recomendaciones de KOE (§17) |
-| `koe-billing.ts`, `billing-center.ts`, `billing-catalog.ts` (+ `-messages`, `-demo`) | Facturación y suscripciones: planes, add-ons, licencias, facturas y el único motor financiero de KOE: límites, consumo de IA, forecast y ROI (§18) |
-| `koe-dev.ts`, `dev-center.ts`, `dev-catalog.ts` (+ `-messages`, `-demo`) | Plataforma para desarrolladores: apps, API Keys, webhooks, sandbox, explorador y el único motor de KOE para límites, consumo, respuestas simuladas y recomendaciones (§19) |
-| `components/ui/*`, `config/brand.ts`, `lib/theme.ts`, `lib/nav-memory.ts`, `public/sw.js` | Design System V2: dos temas NOVA, componentes compartidos, marca, navegación con favoritos y búsqueda rápida, y PWA (§20) |
-| `lib/backend/*`, `lib/db/core-clients.ts` | Backend Core v1: entorno, secretos, cifrado, Event Bus, auditoría central, Storage, contratos de datos, RLS preparado sin activar, Auth, observabilidad y rendimiento (§21, ADR-0011) |
-| `ai-decision.ts`, `ai-cost-optimizer.ts`, `ai-model-registry.ts`, `ai-model-performance.ts`, `ai-limits.ts`, `ai-observability.ts`, `koe-ai*.ts`, `gateway-*.ts` | IA: KOE decide el Worker y la política, el AI Cost Optimizer recomienda el modelo y el AI Gateway elige proveedor, fallback y reintentos; todo simulado (§22, ADR-0012) |
-| `agent-catalog.ts`, `agent-runtime.ts`, `agent-center.ts`, `agent-messages.ts` | Runtime de Agentes IA: un plan por pasos que maneja el motor de Workers y la cadena de IA, con límites, reintentos, escalamiento y aprobación humana; todo simulado (§23, ADR-0013) |
-| `app/globals.css`, `tailwind.config.ts`, `components/ui/*`, `components/shell/*` | Design System V3 (NOVA): azul muy oscuro, azul y cian eléctricos, vidrio, tipografía premium; sustituye el estilo de §20 sin tocar lógica (§24, `docs/design-system.md`) |
-| `lib/backend/integration/*` | Backend Core Integration v1: un conector que envuelve el reductor de cada módulo y lo lleva al Event Bus, la auditoría, las métricas y las trazas, sin modificar los módulos (§25, ADR-0014) |
-| `supabase/migrations/20261110000100_*`, `lib/backend/identity.ts`, `lib/backend/integration/{persistence,supabase-storage}.ts` | Identidad, autenticación y Supabase v1: tablas del Backend Core con RLS, escritura por funciones, identidad de la sesión y adaptadores; la migración está escrita y probada, no aplicada (§26, ADR-0015) |
-| `lib/ai/` | Capa de proveedores reales del AI Gateway: adaptadores OpenAI, Anthropic, Google y OpenRouter (Grok, DeepSeek, Mistral y Ollama preparados), ejecutor, secretos, streaming | Nadie más llama a un proveedor; KOE y el Gateway no cambian de arquitectura | `adapters.ts`, `executor.ts`, `service.ts`, `secrets.ts`, `providers.ts`, `http.ts` |
-| `kynova-operation.ts` | El guion de KYNOVA operando KYNOVA: la empresa, un día de trabajo y el panel operativo, aplicados por los reducers existentes | No añade reglas ni módulos; solo lee y aplica | `kynova-operation.test.ts` |
-| `business-templates.ts` | Doce plantillas de negocio (datos), su instalación por los reducers existentes, KPIs y el Revenue Engine (lectura) | No duplica lógica ni crea módulos; instala siempre en Nivel 1 | `business-templates.test.ts` |
-| `partners.ts` | Programa oficial de Partners: niveles, código y enlace, seguimiento y conversión, comisión recurrente por hasta 12 meses por cliente elegible, revisión de 7 días antes de liberar comisión, retiro, panel e historiales | Reutiliza Referidos y Billing; no conecta medios de pago | `partners.test.ts` |
-| `financial-router.ts` | KOE Financial Router: la única entrada del dinero; siete adaptadores desconectados con una interfaz; decisión, reintentos, respaldo, idempotencia, costos, monedas, estados, historial | Billing/Marketplace/Partners piden; el Router decide; ningún proveedor conectado | `financial-router.test.ts` |
-| `business-architect.ts` | AI Business Architect: asistente de bienvenida, cuestionario, detección del negocio, recomendación, vista previa e instalación con un clic | Solo elige y escala plantillas y límites de Billing; no usa IA real ni reglas nuevas | `business-architect.test.ts` |
-| `internal-beta.ts` | Beta interna: crea cuatro empresas con el AI Business Architect y configura sus casos de uso; portafolio de KYNOVA | Solo guion sobre módulos existentes; datos de ejemplo; nada conectado | `internal-beta.test.ts` |
-| `connectors.ts` | Real World Integrations: 12 conectores con una interfaz, OAuth preparado, sincronización, permisos, salud y el camino Agente → Worker → Conector → Proveedor | Adaptadores simulados; credenciales por Secrets Manager; nada real conectado | `connectors.test.ts` |
-| `lib/integrations/google/` | Google Workspace: OAuth real (PKCE, refresh, revocación), Gmail, Calendar y Drive por Workers, sincronización, salud | Único lugar que habla con Google; secretos por nombre; tokens cifrados; probado contra un Google simulado | `google.test.ts` |
-| `lib/integrations/hub/` | Integration Hub: un contrato para cualquier proveedor (conectar, renovar, sincronizar, ejecutar, validar), registro, reintentos con disyuntor, límites de uso, salud 0–100, eventos y workflows | Capa nueva; el núcleo no nombra proveedores; solo un Worker llega al Hub; lo que sale espera a una persona; probado con proveedores simulados | `hub.test.ts` |
-| `lib/nex/memory/` | NEX Memory Engine: memoria útil por empresa (nueve tipos), búsqueda, ranking, retención, seguridad, aprendizaje y observabilidad | Capa nueva; reductores puros sin reloj ni base de datos; nunca guarda conversaciones, prompts ni credenciales; una empresa nunca lee a otra | `memory.test.ts` |
-| `lib/nex/knowledge/` | NEX Knowledge Graph: relaciona el conocimiento de la empresa (20 tipos de nodo, 16 relaciones) con recorridos, búsqueda, ranking, seguridad y un constructor que solo lee | Capa nueva; reductores puros sin reloj ni base de datos; el grafo solo referencia, nunca copia; sin ciclos inválidos; una empresa nunca se relaciona con otra | `knowledge.test.ts` |
-| `lib/nex/rag/` | NEX RAG Engine: recupera el mejor contexto antes de responder (analizador de consultas, recuperación por palabras, tipo, grafo y relacionada, ranking, contexto compacto, caché y observabilidad) | Capa nueva; solo lectura sobre el Memory Engine y el Knowledge Graph; permisos antes de recuperar; sin secretos en el contexto; sin IA, embeddings ni base de datos | `rag.test.ts` |
-| `lib/nex/copilot/` | NEX Executive Copilot: entiende la empresa (RAG, memoria, grafo, KOE), encuentra problemas, oportunidades y riesgos, arma planes, clasifica recomendaciones y PREPARA acciones que solo una persona aprueba | Capa nueva; reductores puros sin IA ni base de datos; solo lectura; nunca ejecuta una acción; permisos antes de construir el contexto | `copilot.test.ts` |
-| `lib/nex/execution/` | NEX Autonomous Execution Engine: convierte las recomendaciones del Copilot en Execution Plans (DAG de pasos con autorizaciones, workers, conectores, rollback, costos y tiempo), listos para aprobar | Capa nueva; reductores puros sin reloj, red ni IA; no ejecuta nada ni llama a Runtime, Workers o Connectors; permisos antes de construir; aislado por empresa | `execution.test.ts` |
-| `lib/nex/runtime-orchestrator/` | NEX Autonomous Runtime Orchestration: toma un Execution Plan aprobado, arma la cola de ejecución (once estados), respeta DAG, prioridades y autorizaciones, asigna workers elegibles y detecta bloqueos, reintentos y timeouts | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta nada ni llama a Runtime, Workers o Connectors; permisos antes de asignar; aislado por empresa | `runtime-orchestrator.test.ts` |
-| `lib/nex/worker-runtime/` | NEX Worker Runtime Engine: el ciclo de vida de cada Worker (catorce estados con tabla cerrada de transiciones, heartbeat, salud 0–100, capacidad, reintentos, planificador, mantenimiento, pausa y parada) | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta nada; Nivel 3 solo personas; aislado por empresa | `worker-runtime.test.ts` |
-| `lib/nex/worker-os/` | NEX Worker Operating System: qué es capaz de hacer un Worker (especialidad, capacidades, skills 0–100, herramientas, permisos, límites, versiones, compatibilidad, upgrade y rollback) y la política que decide si se le puede dar algo | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta nada ni instala; Nivel 3 solo personas administradoras; aislado por empresa | `worker-os.test.ts` |
-| `lib/nex/execution-gateway/` | NEX Execution Gateway: la última capa antes de ejecutar; valida empresa, worker, versión, permisos, capacidades, herramientas, aprobación, dependencias, timeout, reintentos y política, y construye una Execution Request | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta, no aprueba ni cambia autorizaciones; se detiene en la solicitud; aislado por empresa | `execution-gateway.test.ts` |
-| `automations.ts` | Plantillas y validación anteriores (se conservan): disparador, condiciones, acciones | Validación, acciones externas por aprobación, aviso de bucle, modo de prueba por defecto |
+| Archivo                                                                                                                                                          | Define                                                                                                                                                                                                                                  | Lógica pura probada                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `integrations.ts`                                                                                                                                                | 11 proveedores, capacidades, estados de conexión                                                                                                                                                                                        | Transiciones de conexión, validación de manifiestos, acciones con aprobación                                                                                               |
+| `payments.ts`                                                                                                                                                    | `Money`, estados de pago, enlace de cobro, conciliación                                                                                                                                                                                 | Pago solo avanza, reembolsos nunca superan lo pagado, `matchTransfer` (exacto, probable, ambiguo)                                                                          |
+| `referrals.ts`                                                                                                                                                   | Programa, recompensa, atribución                                                                                                                                                                                                        | Último contacto en ventana, recompensa entera con tope, señales de fraude                                                                                                  |
+| `marketplace.ts`                                                                                                                                                 | Publicaciones, permisos, precio, instalación                                                                                                                                                                                            | Revisión objetiva, ciclo de vida, reparto de ingresos sin perder centavos                                                                                                  |
+| `academy.ts`                                                                                                                                                     | Cursos, lecciones, progreso                                                                                                                                                                                                             | Progreso y condición de certificado                                                                                                                                        |
+| `workers.ts`                                                                                                                                                     | Plantillas de trabajador, niveles, autorizaciones                                                                                                                                                                                       | `levelForAction` (desconocido = 3), `decide`, límites diarios                                                                                                              |
+| `automation-center.ts` (+ `-messages`, `-demo`)                                                                                                                  | Centro de Automatizaciones v1: seis disparadores, seis acciones de nivel 1, estados, ejecuciones y resultados (§12)                                                                                                                     |
+| `studio-center.ts` (+ `-messages`, `-demo`)                                                                                                                      | AI Studio v1: prompts y agentes IA versionados, Playground por KOE, plantillas y acuerdos de compartir (§13)                                                                                                                            |
+| `koe-ledger.ts`, `koe-insights.ts`, `insights-center.ts` (+ `-messages`, `-demo`)                                                                                | Insights: el registro de KOE, el único motor de cifras y lo que una empresa puede hacer con ellas: correcciones y reportes (§14)                                                                                                        |
+| `koe-crm.ts`, `crm-center.ts`, `crm-audit.ts` (+ `-messages`, `-demo`)                                                                                           | CRM inteligente: el único motor de inteligencia comercial de KOE y los registros que lo hacen duradero (§15)                                                                                                                            |
+| `koe-comms.ts`, `comms-center.ts` (+ `-messages`, `-demo`)                                                                                                       | Centro de Comunicaciones: el único motor de entendimiento y enrutamiento de conversaciones de KOE y los registros que lo hacen duradero (§16)                                                                                           |
+| `koe-org.ts`, `org-center.ts` (+ `-messages`, `-demo`)                                                                                                           | Organización e identidad: la estructura de la empresa, roles y permisos, y el único motor de fuerza de trabajo y recomendaciones de KOE (§17)                                                                                           |
+| `koe-billing.ts`, `billing-center.ts`, `billing-catalog.ts` (+ `-messages`, `-demo`)                                                                             | Facturación y suscripciones: planes, add-ons, licencias, facturas y el único motor financiero de KOE: límites, consumo de IA, forecast y ROI (§18)                                                                                      |
+| `koe-dev.ts`, `dev-center.ts`, `dev-catalog.ts` (+ `-messages`, `-demo`)                                                                                         | Plataforma para desarrolladores: apps, API Keys, webhooks, sandbox, explorador y el único motor de KOE para límites, consumo, respuestas simuladas y recomendaciones (§19)                                                              |
+| `components/ui/*`, `config/brand.ts`, `lib/theme.ts`, `lib/nav-memory.ts`, `public/sw.js`                                                                        | Design System V2: dos temas NOVA, componentes compartidos, marca, navegación con favoritos y búsqueda rápida, y PWA (§20)                                                                                                               |
+| `lib/backend/*`, `lib/db/core-clients.ts`                                                                                                                        | Backend Core v1: entorno, secretos, cifrado, Event Bus, auditoría central, Storage, contratos de datos, RLS preparado sin activar, Auth, observabilidad y rendimiento (§21, ADR-0011)                                                   |
+| `ai-decision.ts`, `ai-cost-optimizer.ts`, `ai-model-registry.ts`, `ai-model-performance.ts`, `ai-limits.ts`, `ai-observability.ts`, `koe-ai*.ts`, `gateway-*.ts` | IA: KOE decide el Worker y la política, el AI Cost Optimizer recomienda el modelo y el AI Gateway elige proveedor, fallback y reintentos; todo simulado (§22, ADR-0012)                                                                 |
+| `agent-catalog.ts`, `agent-runtime.ts`, `agent-center.ts`, `agent-messages.ts`                                                                                   | Runtime de Agentes IA: un plan por pasos que maneja el motor de Workers y la cadena de IA, con límites, reintentos, escalamiento y aprobación humana; todo simulado (§23, ADR-0013)                                                     |
+| `app/globals.css`, `tailwind.config.ts`, `components/ui/*`, `components/shell/*`                                                                                 | Design System V3 (NOVA): azul muy oscuro, azul y cian eléctricos, vidrio, tipografía premium; sustituye el estilo de §20 sin tocar lógica (§24, `docs/design-system.md`)                                                                |
+| `lib/backend/integration/*`                                                                                                                                      | Backend Core Integration v1: un conector que envuelve el reductor de cada módulo y lo lleva al Event Bus, la auditoría, las métricas y las trazas, sin modificar los módulos (§25, ADR-0014)                                            |
+| `supabase/migrations/20261110000100_*`, `lib/backend/identity.ts`, `lib/backend/integration/{persistence,supabase-storage}.ts`                                   | Identidad, autenticación y Supabase v1: tablas del Backend Core con RLS, escritura por funciones, identidad de la sesión y adaptadores; la migración está escrita y probada, no aplicada (§26, ADR-0015)                                |
+| `lib/ai/`                                                                                                                                                        | Capa de proveedores reales del AI Gateway: adaptadores OpenAI, Anthropic, Google y OpenRouter (Grok, DeepSeek, Mistral y Ollama preparados), ejecutor, secretos, streaming                                                              | Nadie más llama a un proveedor; KOE y el Gateway no cambian de arquitectura                                                                                                | `adapters.ts`, `executor.ts`, `service.ts`, `secrets.ts`, `providers.ts`, `http.ts` |
+| `kynova-operation.ts`                                                                                                                                            | El guion de KYNOVA operando KYNOVA: la empresa, un día de trabajo y el panel operativo, aplicados por los reducers existentes                                                                                                           | No añade reglas ni módulos; solo lee y aplica                                                                                                                              | `kynova-operation.test.ts`                                                          |
+| `business-templates.ts`                                                                                                                                          | Doce plantillas de negocio (datos), su instalación por los reducers existentes, KPIs y el Revenue Engine (lectura)                                                                                                                      | No duplica lógica ni crea módulos; instala siempre en Nivel 1                                                                                                              | `business-templates.test.ts`                                                        |
+| `partners.ts`                                                                                                                                                    | Programa oficial de Partners: niveles, código y enlace, seguimiento y conversión, comisión recurrente por hasta 12 meses por cliente elegible, revisión de 7 días antes de liberar comisión, retiro, panel e historiales                | Reutiliza Referidos y Billing; no conecta medios de pago                                                                                                                   | `partners.test.ts`                                                                  |
+| `financial-router.ts`                                                                                                                                            | KOE Financial Router: la única entrada del dinero; siete adaptadores desconectados con una interfaz; decisión, reintentos, respaldo, idempotencia, costos, monedas, estados, historial                                                  | Billing/Marketplace/Partners piden; el Router decide; ningún proveedor conectado                                                                                           | `financial-router.test.ts`                                                          |
+| `business-architect.ts`                                                                                                                                          | AI Business Architect: asistente de bienvenida, cuestionario, detección del negocio, recomendación, vista previa e instalación con un clic                                                                                              | Solo elige y escala plantillas y límites de Billing; no usa IA real ni reglas nuevas                                                                                       | `business-architect.test.ts`                                                        |
+| `internal-beta.ts`                                                                                                                                               | Beta interna: crea cuatro empresas con el AI Business Architect y configura sus casos de uso; portafolio de KYNOVA                                                                                                                      | Solo guion sobre módulos existentes; datos de ejemplo; nada conectado                                                                                                      | `internal-beta.test.ts`                                                             |
+| `connectors.ts`                                                                                                                                                  | Real World Integrations: 12 conectores con una interfaz, OAuth preparado, sincronización, permisos, salud y el camino Agente → Worker → Conector → Proveedor                                                                            | Adaptadores simulados; credenciales por Secrets Manager; nada real conectado                                                                                               | `connectors.test.ts`                                                                |
+| `lib/integrations/google/`                                                                                                                                       | Google Workspace: OAuth real (PKCE, refresh, revocación), Gmail, Calendar y Drive por Workers, sincronización, salud                                                                                                                    | Único lugar que habla con Google; secretos por nombre; tokens cifrados; probado contra un Google simulado                                                                  | `google.test.ts`                                                                    |
+| `lib/integrations/hub/`                                                                                                                                          | Integration Hub: un contrato para cualquier proveedor (conectar, renovar, sincronizar, ejecutar, validar), registro, reintentos con disyuntor, límites de uso, salud 0–100, eventos y workflows                                         | Capa nueva; el núcleo no nombra proveedores; solo un Worker llega al Hub; lo que sale espera a una persona; probado con proveedores simulados                              | `hub.test.ts`                                                                       |
+| `lib/nex/memory/`                                                                                                                                                | NEX Memory Engine: memoria útil por empresa (nueve tipos), búsqueda, ranking, retención, seguridad, aprendizaje y observabilidad                                                                                                        | Capa nueva; reductores puros sin reloj ni base de datos; nunca guarda conversaciones, prompts ni credenciales; una empresa nunca lee a otra                                | `memory.test.ts`                                                                    |
+| `lib/nex/knowledge/`                                                                                                                                             | NEX Knowledge Graph: relaciona el conocimiento de la empresa (20 tipos de nodo, 16 relaciones) con recorridos, búsqueda, ranking, seguridad y un constructor que solo lee                                                               | Capa nueva; reductores puros sin reloj ni base de datos; el grafo solo referencia, nunca copia; sin ciclos inválidos; una empresa nunca se relaciona con otra              | `knowledge.test.ts`                                                                 |
+| `lib/nex/rag/`                                                                                                                                                   | NEX RAG Engine: recupera el mejor contexto antes de responder (analizador de consultas, recuperación por palabras, tipo, grafo y relacionada, ranking, contexto compacto, caché y observabilidad)                                       | Capa nueva; solo lectura sobre el Memory Engine y el Knowledge Graph; permisos antes de recuperar; sin secretos en el contexto; sin IA, embeddings ni base de datos        | `rag.test.ts`                                                                       |
+| `lib/nex/copilot/`                                                                                                                                               | NEX Executive Copilot: entiende la empresa (RAG, memoria, grafo, KOE), encuentra problemas, oportunidades y riesgos, arma planes, clasifica recomendaciones y PREPARA acciones que solo una persona aprueba                             | Capa nueva; reductores puros sin IA ni base de datos; solo lectura; nunca ejecuta una acción; permisos antes de construir el contexto                                      | `copilot.test.ts`                                                                   |
+| `lib/nex/execution/`                                                                                                                                             | NEX Autonomous Execution Engine: convierte las recomendaciones del Copilot en Execution Plans (DAG de pasos con autorizaciones, workers, conectores, rollback, costos y tiempo), listos para aprobar                                    | Capa nueva; reductores puros sin reloj, red ni IA; no ejecuta nada ni llama a Runtime, Workers o Connectors; permisos antes de construir; aislado por empresa              | `execution.test.ts`                                                                 |
+| `lib/nex/runtime-orchestrator/`                                                                                                                                  | NEX Autonomous Runtime Orchestration: toma un Execution Plan aprobado, arma la cola de ejecución (once estados), respeta DAG, prioridades y autorizaciones, asigna workers elegibles y detecta bloqueos, reintentos y timeouts          | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta nada ni llama a Runtime, Workers o Connectors; permisos antes de asignar; aislado por empresa | `runtime-orchestrator.test.ts`                                                      |
+| `lib/nex/worker-runtime/`                                                                                                                                        | NEX Worker Runtime Engine: el ciclo de vida de cada Worker (catorce estados con tabla cerrada de transiciones, heartbeat, salud 0–100, capacidad, reintentos, planificador, mantenimiento, pausa y parada)                              | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta nada; Nivel 3 solo personas; aislado por empresa                                              | `worker-runtime.test.ts`                                                            |
+| `lib/nex/worker-os/`                                                                                                                                             | NEX Worker Operating System: qué es capaz de hacer un Worker (especialidad, capacidades, skills 0–100, herramientas, permisos, límites, versiones, compatibilidad, upgrade y rollback) y la política que decide si se le puede dar algo | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta nada ni instala; Nivel 3 solo personas administradoras; aislado por empresa                   | `worker-os.test.ts`                                                                 |
+| `lib/nex/execution-gateway/`                                                                                                                                     | NEX Execution Gateway: la última capa antes de ejecutar; valida empresa, worker, versión, permisos, capacidades, herramientas, aprobación, dependencias, timeout, reintentos y política, y construye una Execution Request              | Capa nueva; reductores puros sin reloj, red, IA ni base de datos; no ejecuta, no aprueba ni cambia autorizaciones; se detiene en la solicitud; aislado por empresa         | `execution-gateway.test.ts`                                                         |
+| `automations.ts`                                                                                                                                                 | Plantillas y validación anteriores (se conservan): disparador, condiciones, acciones                                                                                                                                                    | Validación, acciones externas por aprobación, aviso de bucle, modo de prueba por defecto                                                                                   |
 
 ## 3. Modelos de datos (futuros; ninguno existe aún)
 
 Todas llevan `tenant_id`, clave compuesta `(tenant_id, id)`, RLS y `created_at`. Se crearán con `kyn-data` y ADR cuando se conecte el primer proveedor. `integration_accounts` ya existe (migración 4); falta ampliar sus listas CHECK con el calendario.
 
-| Tabla | Campos clave | Notas |
-|-------|--------------|-------|
-| `integration_accounts` (existe) | provider, category, status, config no secreta | Añadir `calendar` y `googleCalendar` |
-| `integration_credentials` | account_id, secret_ref, rotated_at | Solo referencia al secreto, nunca el valor |
-| `payments` | amount_minor, currency, status, provider, provider_ref, opportunity_id, customer_id | `unique(tenant_id, provider, provider_ref)` |
-| `payment_events` | payment_id, type, payload, received_at | Solo anexar; base de la conciliación |
-| `payment_links` | payment_id, status, expires_at, approval_id | Siempre con aprobación |
-| `referral_programs` / `referral_touches` / `referral_rewards` | regla, ventana, referrer, estado | Recompensa `held` ante señales de fraude |
-| `listings` / `listing_installs` | kind, version, permisos, estado | La tienda es global; las instalaciones son por empresa |
-| `courses` / `course_progress` | lecciones, completadas, puntaje | Contenido global, progreso por usuario y empresa |
-| `worker_instances` / `worker_runs` | plantilla, límites, pausa, estado | Cada ejecución queda en `action_log` |
-| `automations` / `automation_runs` | definición (jsonb validada), estado, modo de prueba | Las acciones externas crean `approval_requests` |
+| Tabla                                                         | Campos clave                                                                        | Notas                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `integration_accounts` (existe)                               | provider, category, status, config no secreta                                       | Añadir `calendar` y `googleCalendar`                   |
+| `integration_credentials`                                     | account_id, secret_ref, rotated_at                                                  | Solo referencia al secreto, nunca el valor             |
+| `payments`                                                    | amount_minor, currency, status, provider, provider_ref, opportunity_id, customer_id | `unique(tenant_id, provider, provider_ref)`            |
+| `payment_events`                                              | payment_id, type, payload, received_at                                              | Solo anexar; base de la conciliación                   |
+| `payment_links`                                               | payment_id, status, expires_at, approval_id                                         | Siempre con aprobación                                 |
+| `referral_programs` / `referral_touches` / `referral_rewards` | regla, ventana, referrer, estado                                                    | Recompensa `held` ante señales de fraude               |
+| `listings` / `listing_installs`                               | kind, version, permisos, estado                                                     | La tienda es global; las instalaciones son por empresa |
+| `courses` / `course_progress`                                 | lecciones, completadas, puntaje                                                     | Contenido global, progreso por usuario y empresa       |
+| `worker_instances` / `worker_runs`                            | plantilla, límites, pausa, estado                                                   | Cada ejecución queda en `action_log`                   |
+| `automations` / `automation_runs`                             | definición (jsonb validada), estado, modo de prueba                                 | Las acciones externas crean `approval_requests`        |
 
 ## 4. Orden para conectar (cuando termine la validación del Backend Core)
 
@@ -94,13 +94,13 @@ Todas llevan `tenant_id`, clave compuesta `(tenant_id, id)`, RLS y `created_at`.
 
 `lib/contracts/platform/connection.ts` define lo que toda integración soporta, igual para los 11 proveedores:
 
-| Capacidad | Cómo |
-|-----------|------|
-| Estado de conexión | `ConnectionStatus` y transiciones permitidas (`integrations.ts`) |
-| Configuración | Campos por proveedor (`CONFIG_FIELDS`); solo ajustes no secretos y **referencias** `secret:nombre`: un secreto en bruto se rechaza |
-| Permisos | Por capacidad: apagado, con aprobación o automático. Lo que sale de la plataforma o mueve dinero nunca es automático; todo empieza apagado |
-| Registros y errores | Historial acotado; los errores se clasifican (autenticación, límite, proveedor, red, configuración) y dicen si son reintentables |
-| Auditoría | Quién hizo qué y cuándo; nunca valores de secretos ni contenido de mensajes |
+| Capacidad            | Cómo                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Estado de conexión   | `ConnectionStatus` y transiciones permitidas (`integrations.ts`)                                                                           |
+| Configuración        | Campos por proveedor (`CONFIG_FIELDS`); solo ajustes no secretos y **referencias** `secret:nombre`: un secreto en bruto se rechaza         |
+| Permisos             | Por capacidad: apagado, con aprobación o automático. Lo que sale de la plataforma o mueve dinero nunca es automático; todo empieza apagado |
+| Registros y errores  | Historial acotado; los errores se clasifican (autenticación, límite, proveedor, red, configuración) y dicen si son reintentables           |
+| Auditoría            | Quién hizo qué y cuándo; nunca valores de secretos ni contenido de mensajes                                                                |
 | Activar y desactivar | Solo con configuración completa; un proveedor sin documentación (MakaPay, MakaWallet, SINPE) no se activa; una conexión revocada no revive |
 
 Todo cambio pasa por una sola función pura, `reduce(conexión, evento)`, que el servidor usará igual cuando existan los adaptadores. Hoy `/platform/integrations` ejecuta ese mismo reductor en el navegador como **simulación local**: no persiste y no contacta a ningún proveedor. Persistirlo requiere las tablas de la sección 3 (aún no creadas, a la espera de la validación del Backend Core).
@@ -109,14 +109,15 @@ Todo cambio pasa por una sola función pura, `reduce(conexión, evento)`, que el
 
 Mismo enfoque que Integraciones: contratos puros más un reductor, con simulación local en `/platform/payments`. **Ningún proveedor se contacta y no hay migraciones.**
 
-| Archivo (`lib/contracts/platform/`) | Contenido |
-|-------------------------------------|-----------|
-| `currency.ts` | 7 monedas con sus decimales (USD, EUR, CRC, MXN, JPY y, **reservadas**, BTC y USDC); formato; conversión con tasas informativas; totales por moneda; lectura segura de montos escritos |
-| `billing.ts` | Suscripciones (incompleta, prueba, activa, pago vencido, pausa, cancelada; 3 fallos cancelan) y facturas (borrador, abierta, pagada, anulada, incobrable; numeración `INV-000001`) |
-| `ledger.ts` | Estado único y `reducePayments`: métodos, pagos, reembolsos, webhooks, extracto y conciliación, suscripciones y facturas; `summarize` para el panel |
-| `payments-demo.ts` | Datos de ejemplo que pasan por el mismo reductor |
+| Archivo (`lib/contracts/platform/`) | Contenido                                                                                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `currency.ts`                       | 7 monedas con sus decimales (USD, EUR, CRC, MXN, JPY y, **reservadas**, BTC y USDC); formato; conversión con tasas informativas; totales por moneda; lectura segura de montos escritos |
+| `billing.ts`                        | Suscripciones (incompleta, prueba, activa, pago vencido, pausa, cancelada; 3 fallos cancelan) y facturas (borrador, abierta, pagada, anulada, incobrable; numeración `INV-000001`)     |
+| `ledger.ts`                         | Estado único y `reducePayments`: métodos, pagos, reembolsos, webhooks, extracto y conciliación, suscripciones y facturas; `summarize` para el panel                                    |
+| `payments-demo.ts`                  | Datos de ejemplo que pasan por el mismo reductor                                                                                                                                       |
 
 **Reglas que el reductor hace cumplir (con pruebas):**
+
 - Un método de pago comparte el contrato de conexión de Integraciones: configuración sin secretos, permisos, registros, errores y auditoría.
 - Los métodos con cobro por proveedor (Stripe, PayPal, MakaPay) **se confirman solo por webhook verificado**; los de transferencia (SINPE, transferencia bancaria) **solo por una persona**, desde la conciliación. Nada se marca cobrado a mano en un método de webhook.
 - Webhook: firma inválida o ausente se rechaza y se registra; el mismo evento dos veces no cambia nada; un evento fuera de orden no retrocede un pago; un proveedor sin webhooks (SINPE, banco) los rechaza.
@@ -134,16 +135,17 @@ Mismo enfoque que Integraciones: contratos puros más un reductor, con simulaci�
 
 Mismo enfoque que Integraciones y Pagos: contratos puros más un reductor, con simulación local en `/platform/referrals`. **Sin APIs, sin pasarelas, sin migraciones, sin dinero que se mueva.**
 
-| Archivo (`lib/contracts/platform/`) | Contenido |
-|-------------------------------------|-----------|
-| `referral-center.ts` | Estado por empresa y `reduceReferrals`: programa, afiliados, atribución, comisiones, señales de fraude, reglas de aprobación y solicitudes de pago; `summarizeReferrals` para el panel |
-| `referral-messages.ts` | Todos los textos por código (errores, estados, señales). Hoy solo español; agregar un idioma es agregar un diccionario |
-| `referral-demo.ts` | Dos empresas de ejemplo que pasan por el mismo reductor |
-| `referrals.ts` (ya existía) | Atribución al último contacto, cálculo de recompensa y señales de fraude que este módulo reutiliza |
+| Archivo (`lib/contracts/platform/`) | Contenido                                                                                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `referral-center.ts`                | Estado por empresa y `reduceReferrals`: programa, afiliados, atribución, comisiones, señales de fraude, reglas de aprobación y solicitudes de pago; `summarizeReferrals` para el panel |
+| `referral-messages.ts`              | Todos los textos por código (errores, estados, señales). Hoy solo español; agregar un idioma es agregar un diccionario                                                                 |
+| `referral-demo.ts`                  | Dos empresas de ejemplo que pasan por el mismo reductor                                                                                                                                |
+| `referrals.ts` (ya existía)         | Atribución al último contacto, cálculo de recompensa y señales de fraude que este módulo reutiliza                                                                                     |
 
 **Qué permite:** programa con comisión por porcentaje (0.01 a 50 %) o monto fijo, con tope y venta mínima; código y enlace únicos por afiliado (letras del nombre más un sufijo derivado de un hash, único por empresa); embudo clic, registrado, calificado, convertido, con rechazados y vencidos; comisiones pendientes, retenidas, aprobadas, en pago, pagadas, rechazadas y revertidas, cada una con su historial; panel con conversión y mejores afiliados; auditoría y registros.
 
 **Reglas que el reductor hace cumplir (con pruebas):**
+
 - **Atribución:** gana el último contacto dentro de la ventana; los demás afiliados que tocaron a la misma persona quedan rechazados. Quien ya es cliente no genera otro referido.
 - **Aprobación:** una comisión nace pendiente (o retenida si hay señal de fraude) y no puede aprobarse antes de cumplir la espera. Pasada la espera, el sistema aprueba solo lo que está bajo el tope y sin señales; lo demás lo revisa una persona.
 - **Fraude:** mismo correo, mismo dispositivo, autorreferido, ráfaga (5 o más referidos de un afiliado en una hora). Cualquier señal retiene la comisión. Un afiliado suspendido registra la comisión como rechazada.
@@ -160,18 +162,19 @@ Mismo enfoque que Integraciones y Pagos: contratos puros más un reductor, con s
 
 Mismo enfoque que Integraciones, Pagos y Referidos: contratos puros más un reductor, con simulación local en `/platform/store`. **Sin APIs, sin pagos reales, sin migraciones; todo con datos de ejemplo.**
 
-| Archivo (`lib/contracts/platform/`) | Contenido |
-|-------------------------------------|-----------|
-| `marketplace-center.ts` | Estado global del catálogo y `reduceMarket`: publicaciones, moderación, compras, suscripciones, descargas, favoritos, reseñas, reparto de ingresos y liquidaciones; búsqueda y filtros; paneles de vendedor y de administración |
-| `marketplace-messages.ts` | Todos los textos por código (errores, tipos, categorías, estados, orden). Hoy solo español |
-| `marketplace-demo.ts` | Cuatro empresas, dos administradores y seis personas de ejemplo que pasan por el mismo reductor |
-| `actors.ts` | Quién es una persona: la regla de la Constitución compartida por Referidos y Marketplace |
-| `display.ts` | Límites de visualización (ver abajo) |
-| `marketplace.ts` (ya existía) | Reparto de ingresos en enteros (`splitRevenue`), que este módulo reutiliza |
+| Archivo (`lib/contracts/platform/`) | Contenido                                                                                                                                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `marketplace-center.ts`             | Estado global del catálogo y `reduceMarket`: publicaciones, moderación, compras, suscripciones, descargas, favoritos, reseñas, reparto de ingresos y liquidaciones; búsqueda y filtros; paneles de vendedor y de administración |
+| `marketplace-messages.ts`           | Todos los textos por código (errores, tipos, categorías, estados, orden). Hoy solo español                                                                                                                                      |
+| `marketplace-demo.ts`               | Cuatro empresas, dos administradores y seis personas de ejemplo que pasan por el mismo reductor                                                                                                                                 |
+| `actors.ts`                         | Quién es una persona: la regla de la Constitución compartida por Referidos y Marketplace                                                                                                                                        |
+| `display.ts`                        | Límites de visualización (ver abajo)                                                                                                                                                                                            |
+| `marketplace.ts` (ya existía)       | Reparto de ingresos en enteros (`splitRevenue`), que este módulo reutiliza                                                                                                                                                      |
 
 **Qué ofrece:** siete tipos (producto, servicio, curso, agente IA, automatización, app, recurso digital) y nueve categorías; búsqueda sin distinguir acentos ni mayúsculas, con todas las palabras requeridas y orden por relevancia; filtros por tipo, categoría, precio (gratis, de pago, único, suscripción), moneda, tope de precio y calificación mínima; orden por relevancia, novedad, calificación, ventas y precio. Precio único, suscripción (mensual o anual con renovación simulada) y gratis. Compras, descargas (con un máximo por compra), favoritos por persona, calificaciones de 1 a 5 y reseñas con respuesta del vendedor y ocultamiento por moderación (nunca se borran). Panel del vendedor (ventas, bruto, comisión, neto, por liquidar, liquidado, descargas, favoritos, calificación, reseñas por responder) y de administración (cola de moderación, volumen, comisión, por pagar a vendedores, cambios y liquidaciones pendientes).
 
 **Constitución de NEX (con pruebas):**
+
 - **Toda publicación requiere aprobación.** El vendedor la envía y **otra** persona de la administración la aprueba: quien la envió no puede aprobarla, y ser llamado «admin» no basta: la lista de administradores vive en el estado, no en lo que diga el evento. Antes de aprobar se vuelven a comprobar los requisitos objetivos (nombre, versión, precio, política de privacidad si lee datos personales, soporte si actúa fuera, capacidades declaradas, archivo en un recurso digital). Rechazar exige un motivo.
 - **Un cambio a algo ya publicado vuelve a revisión**, y la versión en vivo no cambia hasta que se aprueba. Suspender exige motivo; **reponer una suspendida también necesita una segunda aprobación**.
 - **NEX puede preparar un borrador (Nivel 1) y nada más:** no lo envía, no publica, no compra, no modera, no cambia el reparto ni liquida. Las acciones están en el catálogo de trabajadores (`marketplace.publish`, `purchase`, `revenueShare` y `settlement` en Nivel 3; `draftListing` en Nivel 1) y ninguna autorización puede bajarlas.
@@ -188,14 +191,15 @@ Mismo enfoque que Integraciones, Pagos y Referidos: contratos puros más un redu
 
 Mismo enfoque que los demás centros: contratos puros más un reductor, con simulación local en `/platform/academy`. **Sin APIs, sin video real, sin modelo de IA, sin migraciones; todo con datos de ejemplo.**
 
-| Archivo (`lib/contracts/platform/`) | Contenido |
-|-------------------------------------|-----------|
-| `academy-center.ts` | Estado y `reduceAcademy`: cursos, lecciones, exámenes, progreso, certificados, tutor, accesos por compra; revisión objetiva, calificación, tutor simulado y paneles |
-| `academy-messages.ts` | Todos los textos por código. Hoy solo español (el idioma del **contenido** de cada curso es otro campo) |
-| `academy-demo.ts` | Tres empresas, dos administradores y seis personas de ejemplo que pasan por el mismo reductor |
-| `academy.ts` (ya existía) | Tipos y reglas base de progreso y certificado de la primera versión |
+| Archivo (`lib/contracts/platform/`) | Contenido                                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `academy-center.ts`                 | Estado y `reduceAcademy`: cursos, lecciones, exámenes, progreso, certificados, tutor, accesos por compra; revisión objetiva, calificación, tutor simulado y paneles |
+| `academy-messages.ts`               | Todos los textos por código. Hoy solo español (el idioma del **contenido** de cada curso es otro campo)                                                             |
+| `academy-demo.ts`                   | Tres empresas, dos administradores y seis personas de ejemplo que pasan por el mismo reductor                                                                       |
+| `academy.ts` (ya existía)           | Tipos y reglas base de progreso y certificado de la primera versión                                                                                                 |
 
 **Qué cubre:**
+
 - **Cursos propios** de cada empresa (solo su equipo), **oficiales de KYNOVA** (visibles para todas las empresas) y **cursos a la venta en el Marketplace**. `toMarketListing` convierte un curso en el contenido de una publicación de tipo «curso»; el Marketplace la revisa y aprueba con sus propias reglas (una prueba comprueba que cumple sus requisitos). La compra produce un acceso (`entitlement.grant`) que hoy simula la pantalla y mañana emitirá un adaptador; revocarlo cierra el acceso, pero un certificado ya ganado se conserva.
 - **Lecciones** de video, PDF, archivo y lectura. Los archivos son referencias con nombre y tamaño: solo extensiones permitidas (nada de ejecutables ni scripts) y límites por tipo.
 - **YouTube privado y contenido premium: arquitectura lista, sin conexión.** Se declaran como fuentes de medios con lo que falta confirmar (`MEDIA_SOURCES`: OAuth y permiso de incrustación, DRM y licencias, cuotas, corte de acceso). Un curso que use una no se puede publicar todavía; la pantalla lo marca como «no conectado».
@@ -206,6 +210,7 @@ Mismo enfoque que los demás centros: contratos puros más un reductor, con simu
 - **Multiidioma desde el inicio:** cada curso declara su idioma (8 disponibles) y el catálogo filtra por él; los textos del producto salen de un diccionario por código.
 
 **Constitución de NEX (con pruebas):**
+
 - **NEX prepara, no decide.** Puede dejar un **borrador** de curso o editar un borrador (Nivel 1). No publica, no revisa, no archiva, no inscribe, no completa lecciones, no califica, no certifica, no concede accesos ni activa su propio tutor.
 - **NEX como tutor es Nivel 2:** responde solo si el dueño del curso activó el tutor (esa activación es la autorización, y solo la da una persona), dentro de un **límite diario** por alumno, **solo con el contenido de las lecciones del curso** (cada respuesta cita su fuente; sin fuente, se rechaza) y **nunca mientras hay un examen en curso**. Si el material no responde, la pregunta **pasa al instructor**. Si el dueño apaga el tutor, deja de poder responder incluso lo ya preguntado.
 - **Un curso oficial lo aprueba una segunda persona de la administración** (quien lo envía no puede aprobarlo), y un cambio a uno ya publicado vuelve a revisión mientras sigue visible la versión aprobada. Los cursos propios los publica su equipo tras pasar la revisión objetiva.
@@ -222,17 +227,18 @@ Mismo enfoque que los demás centros: contratos puros más un reductor, con simu
 
 NEX Workers no son agentes aislados: son especialistas que colaboran bajo **KOE**. Mismo enfoque que los demás centros: contratos puros más un motor determinista, con simulación local en `/platform/workers`. **Sin modelos ni herramientas reales, sin red, sin migraciones; todo con datos de ejemplo.**
 
-| Archivo (`lib/contracts/platform/`) | Contenido |
-|-------------------------------------|-----------|
-| `koe-registry.ts` | Los registros que lee el motor: herramientas, modelos (neutros respecto al proveedor) con su enrutador, definiciones de Worker y su validación, los Workers de KYNOVA, y las reglas de la memoria de trabajo |
-| `koe-engine.ts` | Estado y `reduceKoe`: instancias por empresa, ejecuciones, pasos, aprobaciones, delegación, memoria, autorizaciones, interruptores de parada, auditoría y la trazabilidad (`explainRun`) |
-| `koe-messages.ts` | Todos los textos por código. Hoy solo español |
-| `koe-demo.ts` | Tres empresas, dos administradores y seis personas de ejemplo que pasan por el mismo motor |
-| `workers.ts` (ya existía) | El catálogo único de niveles de autonomía; KOE lo lee y no lo duplica |
+| Archivo (`lib/contracts/platform/`) | Contenido                                                                                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `koe-registry.ts`                   | Los registros que lee el motor: herramientas, modelos (neutros respecto al proveedor) con su enrutador, definiciones de Worker y su validación, los Workers de KYNOVA, y las reglas de la memoria de trabajo |
+| `koe-engine.ts`                     | Estado y `reduceKoe`: instancias por empresa, ejecuciones, pasos, aprobaciones, delegación, memoria, autorizaciones, interruptores de parada, auditoría y la trazabilidad (`explainRun`)                     |
+| `koe-messages.ts`                   | Todos los textos por código. Hoy solo español                                                                                                                                                                |
+| `koe-demo.ts`                       | Tres empresas, dos administradores y seis personas de ejemplo que pasan por el mismo motor                                                                                                                   |
+| `workers.ts` (ya existía)           | El catálogo único de niveles de autonomía; KOE lo lee y no lo duplica                                                                                                                                        |
 
 **Un Worker es un dato, no código.** Su definición declara especialidad, herramientas permitidas, nivel de datos que puede manejar, política de memoria, capacidades de modelo que necesita (y proveedores permitidos o excluidos), con quién colabora y límites. **Crear un Worker nuevo, sumar una herramienta o un modelo es agregar una entrada, sin tocar el motor**: la pantalla «Crear» lo demuestra con un formulario que muestra, antes de existir, su autonomía máxima, lo que hace fuera de la plataforma o con dinero, y lo que falta para cumplir los requisitos.
 
 **Constitución de NEX (con pruebas):**
+
 - **El nivel lo decide el código, nunca el Worker.** Cada herramienta toma su nivel del catálogo de `workers.ts`; una acción que no está ahí es Nivel 3. Nivel 1 se ejecuta; **Nivel 2 solo dentro de una autorización activa que una persona concedió**, con límite diario y vencimiento opcionales (una autorización solo se puede dar a acciones de Nivel 2 que el Worker tiene; Nivel 3 nunca se autoriza); **Nivel 3 siempre espera a una persona**, y mientras espera la ejecución no puede dar otro paso. Una acción que mueve dinero la aprueba una persona **distinta** de quien inició el trabajo. Una aprobación que nadie responde vence a las 24 h y no se ejecuta.
 - **Delegar no amplía poderes.** Ambas partes deben aceptarse (el emisor lista al receptor y el receptor acepta al emisor); no hay ciclos; la profundidad la limita el tope más bajo de la cadena. Una delegación solo concede herramientas del receptor que sean de Nivel 1 o que el emisor **ya tenga**: no se puede obtener por delegación una acción de Nivel 3 que uno no tiene, y el hijo no usa nada fuera de lo concedido. Las aprobaciones del hijo siguen yendo a personas, y la persona que inició el trabajo se conserva a lo largo de la cadena.
 - **Los datos sensibles no cruzan a quien no está habilitado.** Lo que el delegador comparte se filtra contra el nivel de datos del receptor (lo retenido queda en el registro); el resultado de un hijo que tocó datos personales **no vuelve** a un delegador que no está habilitado para ellos.
@@ -273,6 +279,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Qué ofrece.** Crear, editar, duplicar, pausar y eliminar automatizaciones, con tres estados: **Borrador**, **Activa** y **Pausada**. Seis disparadores (nuevo prospecto, nuevo cliente, pago recibido, reunión creada, formulario enviado, manual) y seis acciones: crear tarea, crear recordatorio, notificación interna, **preparar** correo, **preparar** WhatsApp y crear evento pendiente. Condiciones opcionales (igual, distinto, mayor, menor, contiene; todas deben cumplirse) sobre los campos del propio disparador. Plantillas con `{{campo}}` rellenadas con los datos del evento.
 
 **Constitución de NEX.**
+
 - Las seis acciones son **nivel 1** en el catálogo único de autonomía (`ACTION_LEVELS`): preparan algo dentro de la plataforma y **nada se envía, se escribe fuera ni mueve dinero**. Un borrador de correo o de WhatsApp sigue siendo borrador; «Hecho» significa que una persona lo atendió fuera de la plataforma. Cualquier acción que no esté en el catálogo es nivel 3.
 - Toda automatización **nace en modo de prueba**: activarla no crea nada; solo registra lo que habría hecho. Pasar a «en vivo» es una decisión explícita de una persona.
 - **NEX solo puede dejar borradores:** crear y duplicar (siempre como borrador en modo de prueba) y editar sus propios borradores. Activar, pausar, eliminar, pasar a en vivo, probar, ejecutar, detener o resolver resultados exige una persona.
@@ -280,6 +287,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 - Editar una automatización activa la **pausa** y sube su versión; eliminar exige pausarla antes. Lo que ya hizo (ejecuciones y resultados) se conserva.
 
 **Integración con KOE desde el diseño** (`automation-koe.ts`).
+
 - **Cada automatización se ejecuta mediante un Worker** de KOE (`workerId`). El Worker aporta sus herramientas, el nivel de datos que puede manejar, su prioridad y su costo estimado. Para ello existe el Worker **Automatizador** (Nivel 1: solo prepara) y tres herramientas registradas en KOE (`reminder.create`, `notification.internal`, `event.prepare`).
 - **El modelo lo elige el enrutador de KOE**, no la automatización: según lo que el Worker necesita, el nivel de datos (los borradores con correo o teléfono exigen un Worker con nivel «personal»), la política de datos y la salud de los modelos. La elección **se registra** en cada ejecución (Worker, prioridad, costo estimado, modelo y motivo); **ningún modelo se llama** y los módulos de automatización no importan `lib/ai` ni tocan la red (lo verifica una prueba).
 - **«Configuración pendiente»:** sin Worker asignado, o con uno que no sirve (no existe, no está activo, es de otra empresa, no tiene la herramienta o no puede manejar datos de contacto), la automatización queda en ese estado y no se puede activar, probar ni poner en vivo. Al asignar un Worker válido pasa a Borrador; al quitarlo, vuelve a pendiente. Si el Worker deja de servir después, la ejecución se **omite** con el motivo y no crea nada.
@@ -303,6 +311,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Arquitectura: todo pasa por KOE.** Una prueba no elige modelo. KOE elige el **Worker** (`chooseWorker`: entre los que pueden ejecutar un prompt con ese nivel de datos; prefiere la especialidad de la categoría, luego mayor prioridad y menor costo; si el agente tiene Workers asignados, solo entre ellos) y el **Worker decide el modelo** con el enrutador de KOE (`planExecution`: capacidades, nivel de datos, política y salud). Cada prueba guarda: Worker y motivo, modelo y motivo, **costo estimado** (costo del Worker por ejecución más los tokens al costo del modelo), **tiempo estimado** y tokens. Son estimaciones, no mediciones ni una factura. Una prueba sin Worker o sin modelo disponible se **rechaza** y no deja registro. Una prueba nunca llama a un modelo; una prueba automática verifica que los módulos de Studio no importan `lib/ai`, no usan la red ni nombran proveedores.
 
 **Qué ofrece**
+
 - **Panel:** conteos por estado, versiones, pendientes de aprobación (con aprobar y rechazar), pruebas y costo estimado, plantillas y acuerdos, y la autorización de Nivel 2.
 - **Biblioteca de Prompts y de Agentes IA:** búsqueda por nombre o etiqueta, filtro por categoría (ventas, atención, marketing, educación, operaciones, análisis, otra), estado (Borrador, En revisión, Publicado, Archivado), origen (propio, copia, plantilla) y todas las versiones de cada elemento.
 - **Constructor:** crear, editar, duplicar y versionar. **Variables dinámicas** `{{nombre}}`: se declaran exactamente las que usa el texto (con descripción y ejemplo), los nombres son estrictos, los valores se tratan como datos (no se vuelven a expandir y se les quitan los caracteres de control) y el texto no puede contener secretos. Categorías y etiquetas validadas. El **agente** se compone de prompt principal, Workers (hasta 5), automatizaciones y cursos de la Academia de su empresa (hasta 10 de cada uno), **memoria** (ninguna, de sesión o duradera; la duradera no admite datos personales), **personalidad** (tono, idioma, estilo) y **límites** (ejecuciones por día, pasos y costo máximo por ejecución; las pruebas los respetan).
@@ -310,6 +319,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 - **Historial:** pruebas y registro de actividad de la empresa.
 
 **Constitución de NEX**
+
 - **Nivel 1 prepara:** crear, guardar una versión nueva, duplicar y enviar a revisión (`studio.draft`); probar (`studio.test`, lo inicia una persona porque gasta costo estimado).
 - **Nivel 2 con autorización:** cambiar a qué está conectado un agente (Workers, automatizaciones, cursos) exige una **autorización vigente** que una persona concedió (`studio.assign`, con límite diario y vencimiento opcionales). Con ella, NEX y el equipo pueden hacerlo; sin ella o agotada, se rechaza. Duplicar un agente conectado también la usa.
 - **Nivel 3 siempre una persona:** publicar o rechazar una versión (`studio.publish`) y compartir entre empresas (`studio.share`). **NEX nunca publica;** una versión que NEX envía queda «pendiente de aprobación» hasta que una persona la apruebe. Un agente solo se publica si su prompt principal tiene una versión publicada. Archivar, crear plantillas y revocar también son de una persona.
@@ -317,10 +327,11 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 - **Aislamiento por empresa:** una empresa no ve ni cambia lo de otra.
 
 **Preparado para el Marketplace y para compartir (solo el modelo)**
+
 - `PromptTemplate` y `AgentTemplate` con `author`, `company`, `source` (origen y referencia), `version` y la versión de origen. Una plantilla de agente **no lleva** las conexiones (prompt, Workers, automatizaciones, cursos) porque son de cada empresa; al crear un borrador desde ella se elige el prompt principal. `toMarketplaceDraft` muestra cómo sería un borrador de publicación (agente IA o recurso digital): **no crea ningún listado;** publicar en el Marketplace es Nivel 3 y no se construye aquí. No existe el Marketplace de prompts.
 - **Compartir entre empresas:** `share.propose` (una persona o NEX), `share.approve` (una persona de la empresa dueña) y `share.revoke`. Un acuerdo aprobado **es solo un registro:** todavía no se copia nada y la otra empresa no ve nada.
 
-**Integraciones.** *Workers y KOE:* cada prueba y cada agente usan Workers del registro de KOE. *Automatizaciones:* un agente puede referenciar automatizaciones de su empresa (por id); referenciarlas no le da poder para ejecutarlas (las automatizaciones solo preparan, Nivel 1, y las ejecuta una persona o un evento). *Academia:* un agente puede referenciar cursos de su empresa; actuar como tutor sigue siendo Nivel 2 en la Academia. *Marketplace:* plantillas listas, sin listado.
+**Integraciones.** _Workers y KOE:_ cada prueba y cada agente usan Workers del registro de KOE. _Automatizaciones:_ un agente puede referenciar automatizaciones de su empresa (por id); referenciarlas no le da poder para ejecutarlas (las automatizaciones solo preparan, Nivel 1, y las ejecuta una persona o un evento). _Academia:_ un agente puede referenciar cursos de su empresa; actuar como tutor sigue siendo Nivel 2 en la Academia. _Marketplace:_ plantillas listas, sin listado.
 
 **Pendiente al conectar:** tablas con RLS por empresa; el registro real de Workers y modelos de KOE (hoy el de ejemplo); tokens y costos reales; la lectura de las automatizaciones y cursos reales en lugar de referencias de ejemplo; la importación de lo compartido por otra empresa; el Marketplace de prompts; evals de calidad antes de publicar un prompt; y revisión legal del uso compartido entre empresas.
 
@@ -329,10 +340,11 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 `/platform/insights`. El centro donde una empresa mide productividad, ahorro, rendimiento, automatizaciones, IA y crecimiento con lo que KOE registró. Todo es simulación local: eventos simulados, sin APIs, sin modelos reales, sin migraciones, sin dependencias nuevas y sin llamadas externas.
 
 **KOE es la única fuente de verdad.** Hay **un solo motor de cifras**, `koe-insights.ts` (`computeInsights`); las pantallas solo dan formato y no cuentan nada (una prueba lo verifica: las palabras de las cifras solo existen en ese archivo, y las pantallas no contienen cálculos). La entrada es el **registro de KOE** (`koe-ledger.ts`):
+
 - **Ejecuciones:** lo que KOE enrutó, leído de los registros que cada módulo ya guarda y convertido a una forma neutral por adaptadores: las corridas de Workers de KOE (`executionsFromKoe`, las mismas que suma `koeMetrics`, y una prueba confirma que los totales coinciden), las ejecuciones en vivo de Automatizaciones y las pruebas de AI Studio. Cada una trae Worker, especialidad, modelo elegido por KOE, si hubo respaldo, resultado, costo, tiempo y el proceso manual que reemplazó.
 - **Hechos:** lo que reportan los demás módulos (prospecto nuevo, lección completada, total cobrado…), con una **métrica cerrada**, un número y una fecha: sin texto libre. El dinero es un total estimado en millonésimas de dólar; **no existe ningún campo para cuentas, tarjetas o bancos.** En la simulación los genera un generador determinista; después vendrán del flujo de eventos de KOE.
 
-**Qué muestra (8 pestañas):** *Resumen ejecutivo* (ROI, horas ahorradas, automatizaciones ejecutadas, Workers y agentes activos, prompts más usados, clientes atendidos, prospectos convertidos, tareas completadas, costo IA, ahorro, tiempo de respuesta) · *Analítica* (un gráfico por módulo: ventas, marketing, SEO, CRM, Academia, Marketplace, referidos, automatizaciones, Workers, pagos, integraciones) · *IA* (por Worker, por modelo, por especialidad, tiempo y costo promedio, éxito, errores, respaldos, modelos preferidos por KOE y comparaciones) · *Productividad* (horas ahorradas, tiempo automatizado, procesos manuales eliminados, tiempo por departamento, ranking de procesos) · *Finanzas* (ROI, costo IA, costo por Worker, por agente, por automatización y de la empresa, ingresos estimados y valor generado) · *Clientes* (nuevos, activos, perdidos, conversión, embudo, retención) · *KOE* (Worker más eficiente, más usado, más costoso y más rápido; automatización, prompt, agente y especialidad más usados; modelo recomendado; eventos procesados) · *Reportes*.
+**Qué muestra (8 pestañas):** _Resumen ejecutivo_ (ROI, horas ahorradas, automatizaciones ejecutadas, Workers y agentes activos, prompts más usados, clientes atendidos, prospectos convertidos, tareas completadas, costo IA, ahorro, tiempo de respuesta) · _Analítica_ (un gráfico por módulo: ventas, marketing, SEO, CRM, Academia, Marketplace, referidos, automatizaciones, Workers, pagos, integraciones) · _IA_ (por Worker, por modelo, por especialidad, tiempo y costo promedio, éxito, errores, respaldos, modelos preferidos por KOE y comparaciones) · _Productividad_ (horas ahorradas, tiempo automatizado, procesos manuales eliminados, tiempo por departamento, ranking de procesos) · _Finanzas_ (ROI, costo IA, costo por Worker, por agente, por automatización y de la empresa, ingresos estimados y valor generado) · _Clientes_ (nuevos, activos, perdidos, conversión, embudo, retención) · _KOE_ (Worker más eficiente, más usado, más costoso y más rápido; automatización, prompt, agente y especialidad más usados; modelo recomendado; eventos procesados) · _Reportes_.
 
 **Supuestos declarados (todo es estimado, nunca una factura).** Una hora de trabajo manual vale US$ 20 (`DEFAULT_HOURLY_RATE_MICROS`); cada proceso tiene los minutos manuales que reemplaza (`PROCESSES`); un proceso cuenta como «eliminado» tras 2 ejecuciones automáticas exitosas; un modelo se recomienda con al menos 2 usos, por mayor éxito, menor costo y menor tiempo; una prueba de AI Studio no reemplaza ningún proceso. **ROI** = (valor generado − costo estimado de IA) ÷ costo, donde valor = ahorro de horas + ingresos atribuidos; se muestra como múltiplo. El costo cuenta solo la IA estimada, no licencias ni personal. Sin datos, las razones son «—», no ceros inventados.
 
@@ -354,11 +366,12 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 
 **Cada análisis pasa por KOE y queda registrado** (`crm-center.ts`): KOE elige el Worker (Asistente comercial, el único con nivel de datos personal) y el enrutador elige el modelo; el análisis guarda ese Worker, el modelo y su motivo, y el costo estimado. Los análisis **se añaden, nunca se reescriben**: el historial muestra cómo cambió el puntaje (con el valor anterior). Sin Worker o sin modelo disponible, KOE rechaza el análisis y no inventa uno; un cambio hecho por una persona se conserva y queda anotado como «análisis pendiente».
 
-**Qué ofrece (7 pestañas):** *Dashboard* (prospectos nuevos y activos, oportunidades, clientes, ventas estimadas, conversión, próximas acciones, reuniones y actividad reciente) · *Pipeline* tipo Kanban (Prospecto, Calificado, Reunión, Propuesta, Negociación, Ganado, Perdido; cada tarjeta con puntaje de lead y de oportunidad, siguiente acción, valor, tiempo en la etapa, riesgo y responsable) · *Oportunidad* (probabilidad, riesgo, valor esperado, tiempo esperado, siguiente mejor acción, el porqué, el Worker y el modelo de KOE y el historial de análisis) · *Línea de tiempo* (correos, WhatsApp, llamadas, notas, reuniones, automatizaciones, Workers, Business Audit y NEX, en orden cronológico) · *Tareas* inteligentes · *Cliente 360* (empresa, contactos, pipeline y lo que KOE conecta: productos, Academia, Marketplace, automatizaciones, Workers, pagos y referidos) · *Asistente de ventas* («Este prospecto tiene alta probabilidad», «Recomiendo llamar hoy», «Han pasado 5 días», «Existe riesgo de perder la oportunidad», «Este cliente puede comprar otro servicio»).
+**Qué ofrece (7 pestañas):** _Dashboard_ (prospectos nuevos y activos, oportunidades, clientes, ventas estimadas, conversión, próximas acciones, reuniones y actividad reciente) · _Pipeline_ tipo Kanban (Prospecto, Calificado, Reunión, Propuesta, Negociación, Ganado, Perdido; cada tarjeta con puntaje de lead y de oportunidad, siguiente acción, valor, tiempo en la etapa, riesgo y responsable) · _Oportunidad_ (probabilidad, riesgo, valor esperado, tiempo esperado, siguiente mejor acción, el porqué, el Worker y el modelo de KOE y el historial de análisis) · _Línea de tiempo_ (correos, WhatsApp, llamadas, notas, reuniones, automatizaciones, Workers, Business Audit y NEX, en orden cronológico) · _Tareas_ inteligentes · _Cliente 360_ (empresa, contactos, pipeline y lo que KOE conecta: productos, Academia, Marketplace, automatizaciones, Workers, pagos y referidos) · _Asistente de ventas_ («Este prospecto tiene alta probabilidad», «Recomiendo llamar hoy», «Han pasado 5 días», «Existe riesgo de perder la oportunidad», «Este cliente puede comprar otro servicio»).
 
 **Business Audit integrado.** Cada resultado (lo reporta la plataforma, nadie lo escribe) se **añade** al prospecto, y KOE actualiza el puntaje de oportunidad, las recomendaciones (reusa el motor de `lib/assessment.ts`, sin duplicarlo), la prioridad y el riesgo. El audit anterior se conserva; una prueba lo verifica.
 
 **Constitución de NEX**
+
 - **Nivel 1, prepara:** crear un prospecto, actualizar el análisis y proponer tareas con su borrador (correo, WhatsApp, reunión, propuesta, seguimiento, llamada). Son propuestas: **no existe ningún evento que envíe o ejecute algo.**
 - **Nivel 2, con autorización vigente:** mover una etapa automáticamente, de a una hacia adelante y solo hasta Negociación, cuando una persona concedió la autorización (con límite por día y vencimiento) **y** las reglas de KOE lo recomiendan (puntaje mínimo por etapa y contacto reciente). Nunca hacia atrás, y sin autorización o agotada, se rechaza.
 - **Nivel 3, siempre una persona:** ganar o perder un negocio (perder exige un motivo), convertir un prospecto en cliente (solo si está ganado, una vez), aceptar, completar o descartar una tarea, registrar un contacto, agendar una reunión, editar los datos de un prospecto y conceder o revocar autorizaciones. **NEX nunca cierra una venta, nunca convierte un cliente y nunca elimina información.**
@@ -377,6 +390,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Toda la inteligencia viene de KOE, y hay un solo motor** (`koe-comms.ts`): urgencia, sentimiento (simulado), intención, categoría, probabilidad de venta y de soporte, tiempo de espera, próxima mejor acción y su motivo; el **enrutamiento** (qué Worker la atiende, qué especialidad necesita, qué prioridad tiene y qué modelo elige el enrutador de KOE); el borrador de la respuesta; la bandeja, la línea de tiempo omnicanal y el contexto del cliente. Las pantallas solo dan formato (una prueba verifica que el vocabulario y las reglas viven en un solo archivo y que las pantallas ni calculan ni enrutan). Las reglas son declaradas y explicables: léxico cerrado en español para la intención y el sentimiento, puntos de urgencia por tiempo de espera, palabras urgentes, sentimiento, intención y canal (un chat web espera rapidez), y una probabilidad de venta que sube si el CRM tiene un negocio abierto.
 
 **Qué ofrece (6 pestañas):**
+
 - **Bandeja:** Email, WhatsApp, Facebook Messenger, Instagram Direct, Chat Web y Formularios Web en una sola lista, agrupada por conversación (SMS está declarado como arquitectura futura y se rechaza). Filtros por canal, estado, responsable (o sin responsable), etiqueta y texto sin distinguir acentos; lo que espera respuesta va primero, lo más urgente primero.
 - **Conversación (Conversation Center):** cliente, empresa, canal, estado, responsable, prioridad, tiempo de espera, última actividad, etiquetas e historial completo; notas internas; contexto del cliente.
 - **Línea de tiempo omnicanal:** una sola línea con los correos, WhatsApp, Messenger, Instagram, chat, notas, Workers, automatizaciones, Business Audit y CRM, de todas las conversaciones del mismo cliente, en orden.
@@ -387,6 +401,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Enrutamiento inteligente.** Cada mensaje nuevo se enruta por KOE: la categoría fija la especialidad (ventas, seguimiento, cobros); el Worker elegido debe poder redactar mensajes con datos personales; la prioridad sale de la urgencia; el modelo lo elige el enrutador de KOE. La decisión se **guarda con su motivo y se añade, nunca se reescribe**. Si KOE no tiene Worker o modelo en ese momento, **el mensaje no se pierde** (queda anotado «enrutamiento pendiente») y clasificar se rechaza.
 
 **Constitución de NEX**
+
 - **Nivel 1, prepara:** clasificar, etiquetar, enrutar por KOE, preparar borradores y mejorar sus propios borradores (cada cambio es una revisión nueva).
 - **Nivel 2, con autorización vigente:** reasignar una conversación, solo a una persona y dentro de una autorización con límite por día y vencimiento que una persona concedió.
 - **Nivel 3, siempre una persona:** **no existe ningún evento que envíe un mensaje ni que elimine algo** (una prueba lo verifica). Resolver, archivar, marcar un borrador como listo (listo = una persona puede enviarlo ella misma, fuera de la plataforma), descartarlo, vincular con el CRM, escribir notas y registrar una respuesta enviada son siempre de una persona. Una conversación **nunca se cierra sola**: si el cliente escribe de nuevo, se reabre y queda anotado. Los mensajes de los clientes **solo llegan por la plataforma**, no los escribe una persona ni NEX.
@@ -405,6 +420,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 `/platform/org`. La estructura completa de una empresa, no solo sus usuarios: sucursales, departamentos, equipos, personas y Workers IA, roles, permisos e invitaciones, más la identidad de cada persona. Todo es simulación local: sin APIs, sin migraciones, sin dependencias nuevas, sin llamadas externas y sin ningún directorio ni proveedor de identidad.
 
 **Qué ofrece (9 vistas)**
+
 - **Panel:** empresa, sucursales, departamentos, equipos, usuarios (por estado), Workers IA (en equipos y sin equipo), roles, invitaciones y el estado general; las **recomendaciones de KOE**, las **propuestas de NEX**, la autorización de Nivel 2 y la **auditoría**.
 - **Organigrama:** empresa → sucursales → departamentos → equipos → personas y Workers IA. **Un Worker pertenece al equipo igual que una persona.**
 - **Usuarios:** invitaciones, estado (Pendiente, Activo, Suspendido, Deshabilitado), último acceso, idioma y zona horaria.
@@ -420,6 +436,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Autoridad.** Quién puede hacer qué sale del rol de la propia persona: el propietario y los administradores todo; un gerente lo del día a día (invitar con roles no críticos, crear equipos, mover integrantes, suspender no críticos); el resto, solo leer. **Siempre debe quedar un administrador activo**, el propietario no se cambia por esta vía (solo él transfiere la propiedad a otro administrador activo) y nadie cambia su propio estado.
 
 **Constitución de NEX**
+
 - **Nivel 1, prepara:** propuestas de invitación, de equipo y de cambio (mover de equipo, cambio de rol). **Una persona las aprueba, y al aprobarlas se aplican como esa persona**, con las mismas comprobaciones. NEX nunca aplica nada directamente.
 - **Nivel 2, con autorización vigente:** mover a una persona entre equipos, de una administradora o administrador con límite por día y vencimiento; solo a una persona activa con un rol no crítico, nunca al propietario ni a un administrador, y nunca a un Worker (los mueve una persona).
 - **Nivel 3, siempre una persona con el rol adecuado:** **NEX nunca crea administradores** (ni siquiera como propuesta), **nunca elimina usuarios** (no existe el evento: una persona se suspende o se deshabilita), **nunca cambia permisos críticos** (administrar pagos, integraciones, el Developer Center o los Workers) **ni cambia al propietario**.
@@ -436,6 +453,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 `/platform/billing`. El plan, la suscripción, los add-ons, las licencias, las facturas y el consumo de IA de cada empresa, con el forecast y el ROI. Todo es simulación local: sin APIs, sin pasarela de pagos, sin migraciones, sin dependencias nuevas y sin llamadas externas. **Nunca se cobra a nadie**: un pago solo se registra.
 
 **Qué ofrece (8 vistas)**
+
 - **Panel:** plan actual, estado de la suscripción, próxima renovación, usuarios y Workers activos, consumo de IA, almacenamiento, automatizaciones, integraciones, Marketplace, Academy, facturación mensual y ROI estimado; las **alertas de límites** con las opciones de KOE, las **propuestas de NEX**, la autorización de Nivel 2 y la **auditoría**.
 - **Planes:** Starter, Professional, Business y Enterprise, más planes personalizados que solo ve su empresa. Cada plan declara sus límites de usuarios, Workers, sucursales, departamentos, equipos, almacenamiento, Academy, Marketplace, integraciones, automatizaciones, API, AI Studio, Comunicaciones, CRM, Insights y tareas de KOE al mes. Los precios son de ejemplo.
 - **Licencias:** usuarios, Workers, sucursales, departamentos, equipos, Academy, Marketplace e integraciones, y los demás límites del plan. El límite es lo que incluye el plan más lo que suman los add-ons activos.
@@ -454,6 +472,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Autoridad.** Decide sobre el dinero el propietario y quienes él nombra; el resto solo lee. Un Worker o la plataforma nunca.
 
 **Constitución de NEX**
+
 - **Nivel 1, prepara:** propuestas de cambio de plan o de compra de un add-on. **Una persona las aprueba, y al aprobarlas se aplican como esa persona**, con las mismas comprobaciones (si rompen una regla, se rechazan y la propuesta sigue abierta).
 - **Nivel 2, con autorización vigente:** solicitar un upgrade al plan inmediatamente superior, con límite por día y vencimiento. **Es solo una solicitud**: no cambia el plan hasta que una persona la aprueba. Enterprise y los planes personalizados no se piden por esta vía.
 - **Nivel 3, siempre una persona:** **NEX nunca cobra, cancela, renueva, emite pagos ni modifica facturas.** No existe ningún evento para editar o borrar una factura, un pago o el historial, y NEX ni siquiera prepara una propuesta de ese tipo.
@@ -470,6 +489,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 `/platform/developers`. El centro para quien construye sobre KYNOVA: aplicaciones, API Keys, webhooks, sandbox, explorador de la API, SDK y el historial de todo. Todo es simulación local: **sin API, OAuth, webhooks ni SDK reales**, sin migraciones, sin dependencias nuevas y sin llamadas externas. Las credenciales son **simuladas** (empiezan por «kyn_sim_» y «whsec_sim_») y nada sale de la simulación.
 
 **Qué ofrece (8 vistas)**
+
 - **Panel:** API Keys, aplicaciones, webhooks, eventos, SDK, sandbox, versiones, consumo, rate limits y logs; las **recomendaciones de KOE**, los límites por empresa, aplicación y llave, el consumo, las **propuestas de NEX** y la autorización de Nivel 2.
 - **API Keys:** crear, editar, revocar, regenerar y expirar, con permisos (scopes) y estado. **La llave completa se muestra una sola vez**, al crearla o regenerarla; el estado solo guarda un prefijo, los últimos cuatro caracteres y un hash, y ningún log la contiene. Una llave nunca puede tener más permisos ni más límite que su aplicación.
 - **Webhooks:** crear, editar, pausar, eliminar, rotar el secreto, simular un evento, reintentar y ver el historial. Cada entrega va firmada (HMAC-SHA256 simulada) y KOE decide cómo sale; si falla se puede reintentar hasta 4 intentos en total (espera declarada de 1, 5 y 30 minutos). Eliminar un webhook lo deja de usar pero **conserva sus entregas y su historial**.
@@ -488,6 +508,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 **Autoridad.** Construyen el propietario y las personas que él nombra; el resto solo lee. Un Worker o la plataforma nunca.
 
 **Constitución de NEX**
+
 - **Nivel 1, prepara:** propuestas de API Key, de webhook o de aplicación. **Una persona las aprueba, y al aprobarlas se aplican como esa persona** (la llave o el secreto se muestran una sola vez a quien aprueba). Si una aprobación rompe una regla, se rechaza y la propuesta sigue abierta.
 - **Nivel 2, con autorización vigente:** solicitar la publicación de una app activa, con límite por día y vencimiento. **Es solo una solicitud**: una persona la decide y hoy no se publica nada.
 - **Nivel 3, siempre una persona:** **NEX nunca crea credenciales reales** (ni siquiera simuladas: solo las prepara como propuesta), **nunca activa una aplicación, nunca publica y nunca elimina logs.** Las propuestas de ese tipo ni siquiera se aceptan.
@@ -504,6 +525,7 @@ Dos datos nuevos en cada definición, pensados para las métricas futuras de KOE
 Una mejora de experiencia, no de negocio: **no hay módulos nuevos, ni APIs, ni migraciones, ni dependencias, y no cambia ninguna regla de negocio, KOE, NEX, reducer ni contrato.** Solo cambia cómo se ve, cómo se navega, cómo carga y cómo se instala la plataforma, y con una auditoría que impide que vuelva la duplicación.
 
 **Design System V2: un solo sistema visual**
+
 - **Dos temas, NOVA Dark y NOVA Light**, con exactamente los mismos componentes: cada tema declara los mismos tokens de color (`app/globals.css`) y solo cambia `data-theme`. NOVA Dark es la identidad (azul petróleo, grafito y dorado); NOVA Light es papel cálido. Se elimina el tema `dark` intermedio y `premium` pasa a llamarse NOVA Dark. El tema elegido se recuerda en el dispositivo y se aplica **antes del primer pintado** (sin parpadeo); cambia con el botón del encabezado.
 - **Componentes compartidos** (`components/ui/`): `Tabs` (barra segmentada, con flechas, Inicio y Fin, y que se desliza en el móvil), `Table` (una tabla con nombre que se desplaza dentro de su caja), `Stat` (la cifra de todo dashboard: etiqueta discreta, número grande, nota), `Dialog` (modal que atrapa el foco, se cierra con Escape y devuelve el foco), `ProductMark` (el ícono y el nombre de cada producto), campos compactos (`INPUT`, `INPUT_FULL`) y esqueletos (`Skeleton`, `SkeletonKpis`, `SkeletonTable`, `SkeletonPage`). Los botones, tarjetas e insignias se actualizan en su sitio.
 - **Se eliminó lo duplicado:** 12 copias de la clase de los campos, 15 barras de pestañas con su marcado y su manejo de teclado propio (incluida la del estudio de creadores), 6 envolturas de tabla, la tarjeta de cifras (`Kpi` y `KpiCard` comparten ahora la jerarquía de `Stat`), la variable `--glow-a` (era idéntica a `--primary`), un tema entero (`dark`) y el color del navegador escrito en dos sitios.
@@ -533,6 +555,7 @@ Una mejora de experiencia, no de negocio: **no hay módulos nuevos, ni APIs, ni 
 La infraestructura sobre la que se conectará todo lo demás, **sin conectar nada todavía**: no hay OpenAI, Claude, Gemini, Stripe, WhatsApp, Gmail ni Outlook, no hay APIs externas, no hay migraciones nuevas, no hay dependencias nuevas, no se usan datos reales y no cambia ningún módulo, ni KOE, ni el inicio de sesión actual. Todo vive en `lib/backend/` (contratos y utilidades puras) y en `lib/db/core-clients.ts` (el único cliente de Supabase del núcleo). La decisión está en el ADR-0011 (Propuesto).
 
 **Qué hay (las 14 áreas del sprint)**
+
 - **Supabase** (`lib/db/core-clients.ts`): configuración desde el Environment Manager, un cliente con la llave publicable (la protege el RLS) y otro con la llave de servicio (salta el RLS: solo en el servidor, solo si existe, solo a través del Secrets Manager). **Perezoso**: no carga la librería ni conecta hasta que alguien pide un cliente, y no guarda sesión propia. `describe()` muestra el host y qué está configurado, nunca una llave.
 - **Auth** (`auth.ts`): estado de la sesión (válida, por renovar o expirada), los pasos declarados de login, refresco y cierre de sesión, rutas protegidas con el permiso que pide cada una (facturación y desarrolladores piden administrador) y permisos por módulo y rol. **Reutiliza** los roles y `can` de `lib/contracts/backend.ts` y las rutas de `lib/auth/paths.ts`; no toca el middleware.
 - **Organización** (`entities.ts`): el contexto de cada petición (`tenant_id`, `organization_id`, `user_id`, `role_id`), validado desde entrada no confiable, y el filtro por empresa para cualquier consulta. No hay una empresa por defecto.
@@ -560,11 +583,11 @@ Toda llamada a IA pasa por una cadena de tres pasos con responsabilidades separa
 Módulo → KOE → AI Cost Optimizer → AI Gateway → Proveedor IA (simulado)
 ```
 
-| Paso | Decide | Nunca conoce | Archivos |
-|------|--------|--------------|----------|
-| **KOE** | Worker, especialidad, prioridad y política; además aplica los límites de la empresa (tokens, ritmo, presupuesto) y arma el prompt | Proveedores y modelos | `koe-ai.ts`, `koe-ai-center.ts`, `koe-ai-catalog.ts`, `koe-ai-messages.ts` |
-| **AI Cost Optimizer** | Modelo recomendado, costo estimado, nivel de confianza y motivo (y los siguientes mejores, como respaldo) | El prompt, los Workers y los proveedores | `ai-cost-optimizer.ts`, `ai-model-registry.ts` |
-| **AI Gateway** | Proveedor, modelo (de la lista que recibe), fallback, reintentos, tiempo máximo y observabilidad | Workers, especialidades y políticas | `gateway-engine.ts`, `gateway-center.ts`, `gateway-catalog.ts`, `gateway-messages.ts` |
+| Paso                  | Decide                                                                                                                            | Nunca conoce                             | Archivos                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| **KOE**               | Worker, especialidad, prioridad y política; además aplica los límites de la empresa (tokens, ritmo, presupuesto) y arma el prompt | Proveedores y modelos                    | `koe-ai.ts`, `koe-ai-center.ts`, `koe-ai-catalog.ts`, `koe-ai-messages.ts`            |
+| **AI Cost Optimizer** | Modelo recomendado, costo estimado, nivel de confianza y motivo (y los siguientes mejores, como respaldo)                         | El prompt, los Workers y los proveedores | `ai-cost-optimizer.ts`, `ai-model-registry.ts`                                        |
+| **AI Gateway**        | Proveedor, modelo (de la lista que recibe), fallback, reintentos, tiempo máximo y observabilidad                                  | Workers, especialidades y políticas      | `gateway-engine.ts`, `gateway-center.ts`, `gateway-catalog.ts`, `gateway-messages.ts` |
 
 - **`AIDecision`** (`ai-decision.ts`): el contrato compartido que KOE produce en cada solicitud: Worker, especialidad, política, prioridad, presupuesto restante, nivel de privacidad y tiempo máximo. **Nunca** incluye proveedor ni modelo: cualquier campo extra se rechaza.
 - **Un solo punto de entrada** (`koe-ai-center.ts`, evento `ai.request`): el llamador (NEX, un Worker o un módulo) indica un **propósito** y un texto por capas. No hay campo de proveedor, modelo ni Worker; si se fuerza uno, se ignora. NEX nunca decide qué IA usar: consulta a KOE igual que cualquiera. El Gateway solo acepta llamadas de KOE (`gateway.execute`).
@@ -585,22 +608,22 @@ Módulo → KOE → AI Cost Optimizer → AI Gateway → Proveedor IA (simulado)
 
 ## 23. Runtime de Agentes IA v1
 
-El bucle que convierte a un Worker en un *agente* (ADR-0013). Solo arquitectura, contratos y simulación: no hay IA real, red, dependencia ni pantalla, no se modifica KOE ni el AI Gateway, y ningún módulo existente lo usa todavía. Vive en `lib/contracts/platform/`.
+El bucle que convierte a un Worker en un _agente_ (ADR-0013). Solo arquitectura, contratos y simulación: no hay IA real, red, dependencia ni pantalla, no se modifica KOE ni el AI Gateway, y ningún módulo existente lo usa todavía. Vive en `lib/contracts/platform/`.
 
 ```
 Persona → sesión → plan (pasos) → motor de Workers (herramientas, memoria, aprobaciones)
                                 → KOE ai.request → AI Cost Optimizer → AI Gateway (simulado)
 ```
 
-| Archivo | Contenido |
-|---------|-----------|
-| `agent-catalog.ts` | Los planes (`Playbook`) como datos, los tipos de paso, los límites de una sesión (con techos), los motivos de parada y los estados |
-| `agent-runtime.ts` | Reglas puras: validar y previsualizar un plan, límites, reintento, bucle, traza (`explainSession`) y métricas (`agentMetrics`) |
-| `agent-center.ts` | Estado por empresa y `reduceAgent`: iniciar, avanzar, correr, aprobar, cancelar, tomar el control y fallas simuladas |
-| `agent-messages.ts` | Los textos por código |
+| Archivo             | Contenido                                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `agent-catalog.ts`  | Los planes (`Playbook`) como datos, los tipos de paso, los límites de una sesión (con techos), los motivos de parada y los estados |
+| `agent-runtime.ts`  | Reglas puras: validar y previsualizar un plan, límites, reintento, bucle, traza (`explainSession`) y métricas (`agentMetrics`)     |
+| `agent-center.ts`   | Estado por empresa y `reduceAgent`: iniciar, avanzar, correr, aprobar, cancelar, tomar el control y fallas simuladas               |
+| `agent-messages.ts` | Los textos por código                                                                                                              |
 
 - **Un agente es un Worker.** Sus herramientas, nivel de datos, memoria y niveles de autonomía vienen del motor de Workers; el plan nunca fija un nivel. Un plan se valida contra el Worker que lo ejecuta al iniciar (herramientas permitidas, datos requeridos, propósitos conocidos, cierre al final).
-- **Pasos**: `think` (pide a la IA un *propósito*, nunca un modelo), `tool`, `remember` y `finish`. Los textos usan `{dato}` que se llena con lo que la persona dio al iniciar. Planes de ejemplo: calificar un prospecto, dar seguimiento, resumen del negocio y recordatorio de cobro (este último pide un enlace de cobro, que siempre espera a una persona).
+- **Pasos**: `think` (pide a la IA un _propósito_, nunca un modelo), `tool`, `remember` y `finish`. Los textos usan `{dato}` que se llena con lo que la persona dio al iniciar. Planes de ejemplo: calificar un prospecto, dar seguimiento, resumen del negocio y recordatorio de cobro (este último pide un enlace de cobro, que siempre espera a una persona).
 - **Sesión**: un plan en marcha, con su ejecución del motor de Workers, su cursor, sus pasos (cada intento queda registrado), el costo gastado y las llamadas a la IA. Estados: en curso, esperando aprobación, escalada, completada, detenida, cancelada y traspasada.
 - **Constitución**: una persona (o la plataforma) inicia; solo una persona aprueba, cancela o toma el control. Una acción de Nivel 3 espera y nada después corre; un rechazo termina la sesión. Quien inició un cobro no lo aprueba.
 - **Límites por sesión**: pasos, llamadas a la IA, presupuesto, tiempo y repeticiones del mismo paso; cada uno con techo. Los interruptores de parada de KOE se revisan antes que cualquier límite.
@@ -616,13 +639,13 @@ Persona → sesión → plan (pasos) → motor de Workers (herramientas, memoria
 
 Renueva por completo la identidad visual (reemplaza el estilo de §20: petróleo y dorado) sin tocar lógica, contratos, KOE, NEX, el AI Gateway ni los Workers. Todo pasa por los tokens y por las piezas compartidas, así que **toda la plataforma cambia a la vez** (Dashboard, CRM, Communications, Organization, Billing, Developer Platform, Insights, Marketplace, Academy, Workers, AI Studio, NEX, KOE y el sitio público) sin editar ninguno de esos módulos. La referencia completa está en `docs/design-system.md` y la viva en `/design-system`.
 
-| Archivo | Qué cambia |
-|---------|------------|
-| `app/globals.css` | Los dos temas con tokens nuevos (azul muy oscuro, azul y cian eléctricos, vidrio, auras), y el aspecto de las piezas compartidas |
-| `tailwind.config.ts`, `app/layout.tsx` | La tipografía de títulos (Manrope, una fuente variable en latín), `primary-deep`, la sombra `glow`, las animaciones `fade-in` y `breathe` |
-| `components/ui/*` | `Badge` (borde fino y luz de estado), `EmptyState` (halo), `Skeleton` (brillo cian), `IconBadge`, `Brand`, `ProductMark`, `PageHeader`, `KpiCard`, `StatusBadge`, `choice` |
-| `components/shell/*` | Barra lateral, barra superior de vidrio y navegación (`.nav-item`) |
-| `lib/theme.ts`, `public/icon-maskable.svg`, `app/icon.svg` | Los colores de la barra del navegador y de los íconos |
+| Archivo                                                    | Qué cambia                                                                                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/globals.css`                                          | Los dos temas con tokens nuevos (azul muy oscuro, azul y cian eléctricos, vidrio, auras), y el aspecto de las piezas compartidas                                           |
+| `tailwind.config.ts`, `app/layout.tsx`                     | La tipografía de títulos (Manrope, una fuente variable en latín), `primary-deep`, la sombra `glow`, las animaciones `fade-in` y `breathe`                                  |
+| `components/ui/*`                                          | `Badge` (borde fino y luz de estado), `EmptyState` (halo), `Skeleton` (brillo cian), `IconBadge`, `Brand`, `ProductMark`, `PageHeader`, `KpiCard`, `StatusBadge`, `choice` |
+| `components/shell/*`                                       | Barra lateral, barra superior de vidrio y navegación (`.nav-item`)                                                                                                         |
+| `lib/theme.ts`, `public/icon-maskable.svg`, `app/icon.svg` | Los colores de la barra del navegador y de los íconos                                                                                                                      |
 
 - **Fondo NOVA Dark** `#060B18` con dos auras (azul y cian) en una sola capa fija; **NOVA Light** en azul frío.
 - **Un sistema de colores unificado:** `primary` azul eléctrico, `accent` cian, `primary-deep` como fin del degradado de la acción principal; sin dorado.
@@ -644,14 +667,14 @@ reductor del módulo (sin cambios) → conector → Event Bus + auditoría centr
                                              → base simulada (platform_events, audit_log, storage_objects) → [Supabase preparado]
 ```
 
-| Archivo (`lib/backend/integration/`) | Contenido |
-|--------------------------------------|-----------|
-| `connector.ts` | El conector: ejecuta el reductor tal cual y lleva lo que el módulo registró al Event Bus y a la auditoría; cuenta, mide y traza cada llamada |
-| `bridges.ts` | Los catorce puentes (Workers, IA de KOE, AI Gateway, runtime de agentes, automatizaciones, Marketplace, Academy, CRM, Billing, Insights, Developer Platform, Communications, Organización y AI Studio) y la telemetría de dominio de la cadena de IA |
-| `persistence.ts` | Filas según el contrato de datos, base simulada y adaptador de Supabase preparado (bloqueado sin datos reales) |
-| `archive.ts` | Storage y Secrets Manager por contratos: archivo cifrado de la auditoría de una empresa |
-| `health.ts`, `coverage.ts` | Siete comprobaciones de salud nuevas y la prueba de que todo lo auditado pasó por el bus |
-| `index.ts` | `connectPlatform(core)`: un conector por módulo, la base y el almacenamiento simulados, y la salud integrada |
+| Archivo (`lib/backend/integration/`) | Contenido                                                                                                                                                                                                                                            |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connector.ts`                       | El conector: ejecuta el reductor tal cual y lleva lo que el módulo registró al Event Bus y a la auditoría; cuenta, mide y traza cada llamada                                                                                                         |
+| `bridges.ts`                         | Los catorce puentes (Workers, IA de KOE, AI Gateway, runtime de agentes, automatizaciones, Marketplace, Academy, CRM, Billing, Insights, Developer Platform, Communications, Organización y AI Studio) y la telemetría de dominio de la cadena de IA |
+| `persistence.ts`                     | Filas según el contrato de datos, base simulada y adaptador de Supabase preparado (bloqueado sin datos reales)                                                                                                                                       |
+| `archive.ts`                         | Storage y Secrets Manager por contratos: archivo cifrado de la auditoría de una empresa                                                                                                                                                              |
+| `health.ts`, `coverage.ts`           | Siete comprobaciones de salud nuevas y la prueba de que todo lo auditado pasó por el bus                                                                                                                                                             |
+| `index.ts`                           | `connectPlatform(core)`: un conector por módulo, la base y el almacenamiento simulados, y la salud integrada                                                                                                                                         |
 
 - **Event Bus y auditoría:** cada entrada nueva de la traza de un módulo se publica con un id determinista (repetir la misma historia no duplica nada) y queda en la auditoría central encadenada; un intento rechazado se audita como `refused` y no genera evento. El resultado del módulo no se toca.
 - **Runtime, IA y Gateway:** al envolver el runtime de agentes se reenvían también el motor de Workers, la solicitud de IA y el Gateway que van dentro. Cada llamada del Gateway deja el evento `koe.ai.call.recorded`, sus métricas (`kynova_ai_gateway_*`) y un span hijo con la duración simulada; cada cambio de estado de una sesión deja `workers.session.changed`. Nunca viaja el texto de un prompt.
@@ -670,13 +693,13 @@ reductor del módulo (sin cambios) → conector → Event Bus + auditoría centr
 
 Conecta el Backend Core con Supabase (ADR-0015). **La autenticación real ya existía** (OTP, cookie, renovación en el middleware, cierre de sesión, rutas protegidas, membresías y roles): no se tocó. Lo nuevo es la migración de las tablas del Backend Core con RLS, la identidad que une la sesión con `tenant_id` y los permisos, los adaptadores de Supabase y las pruebas de aislamiento.
 
-| Pieza | Dónde |
-|-------|-------|
-| Migración con RLS desde su creación | `supabase/migrations/20261110000100_backend_integration.sql` |
-| Pruebas de aislamiento, roles, cadena y borrado | `supabase/tests/backend_integration.sql` (corre en la CI `rls-isolation`) |
-| De la sesión de Supabase Auth al contexto de empresa y a `canUser` / `canUse` | `lib/backend/identity.ts` |
+| Pieza                                                                              | Dónde                                                                       |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Migración con RLS desde su creación                                                | `supabase/migrations/20261110000100_backend_integration.sql`                |
+| Pruebas de aislamiento, roles, cadena y borrado                                    | `supabase/tests/backend_integration.sql` (corre en la CI `rls-isolation`)   |
+| De la sesión de Supabase Auth al contexto de empresa y a `canUser` / `canUse`      | `lib/backend/identity.ts`                                                   |
 | Adaptadores de Supabase (eventos, auditoría, archivos) y `connectSupabasePlatform` | `lib/backend/integration/persistence.ts`, `supabase-storage.ts`, `index.ts` |
-| Salud real y cobertura | `lib/backend/integration/health.ts` |
+| Salud real y cobertura                                                             | `lib/backend/integration/health.ts`                                         |
 
 - **Tablas** (`platform_events`, `platform_audit`, `storage_objects`): RLS activo al crearse; los miembros solo leen; ni `anon` ni la llave de servicio tocan nada; `platform_events` y `platform_audit` son append-only. `platform_audit` es la auditoría central encadenada (la auditoría por fila `audit_log` es otra cosa y no se cambió).
 - **Escritura solo por funciones** (`append_platform_events`, `append_platform_audit`, `register_storage_object`, `retire_storage_object`): comprueban el derecho a escribir en la empresa. La base **exige la continuidad de la cadena de auditoría** (bloqueo por empresa, seq + 1 y hash previo) y la idempotencia de los eventos.
@@ -689,11 +712,13 @@ Conecta el Backend Core con Supabase (ADR-0015). **La autenticación real ya exi
 - **Salud real:** `supabase_reachable` pregunta al proyecto con una lectura filtrada a una empresa inexistente (nunca devuelve datos de nadie); en la comprobación de persistencia, el RLS ya figura como activo donde se aplique la migración.
 
 ### Cómo se verificó, y qué no
+
 - **Pruebas unitarias y de integración** (`lib/backend/identity.test.ts`, `integration/supabase.test.ts`): identidad, permisos, cadena completa de rutas, adaptadores con un cliente simulado que imita las funciones, Storage, salud, cadena entre instancias, y que la migración concuerda con el contrato (columnas, RLS, funciones, políticas de Storage).
 - **SQL:** las migraciones y `backend_integration.sql` se ejecutaron en un Postgres efímero (PGlite) y pasan; se comprobó además que las pruebas detectan tres mutaciones (RLS apagado, un `grant insert`, una política abierta). **No es Supabase real:** la CI de GitHub (`rls-isolation`, Postgres real) y la validación en el proyecto de Supabase son la verificación definitiva.
 - **No se aplicó nada a ningún proyecto de Supabase** y no se inició sesión: la verificación de la cadena de autenticación con el proyecto real sigue esperando el inicio de sesión de la persona en `http://localhost:8787/login`.
 
 ### Para activarlo en un proyecto real (requiere aprobación explícita; AGENTS.md §7.11)
+
 1. Revisar y aprobar el ADR-0015 y la migración; confirmar el entorno (desarrollo o vista previa, **nunca producción primero**).
 2. Correr `supabase/tests/backend_integration.sql` (y los dos anteriores) en una base limpia con las migraciones, y la CI en verde.
 3. Aplicar `20261110000100_backend_integration.sql` al proyecto elegido y repetir las pruebas de aislamiento contra él.
@@ -779,12 +804,12 @@ Ver ADR-0021. El cliente responde unas pocas preguntas y KYNOVA configura su emp
 
 Ver ADR-0022. KYNOVA administra cuatro empresas con su propia plataforma.
 
-| Empresa | Plantilla | Casos de uso |
-|---------|-----------|--------------|
-| Nova Marketing Studio | Agencia de Marketing | Captación, seguimiento, SEO, campañas, redes (a mano) |
-| PSI Sostenible | Empresa Genérica | Prospectos B2B, seguimiento, cotizaciones, productos, distribuidores |
-| Real Estate | Bienes Raíces | Propiedades, leads, seguimiento, agenda, cierre |
-| YouTube Studio | YouTube Faceless | Producción, calendario, guiones, miniaturas, publicaciones, analíticas |
+| Empresa               | Plantilla            | Casos de uso                                                           |
+| --------------------- | -------------------- | ---------------------------------------------------------------------- |
+| Nova Marketing Studio | Agencia de Marketing | Captación, seguimiento, SEO, campañas, redes (a mano)                  |
+| PSI Sostenible        | Empresa Genérica     | Prospectos B2B, seguimiento, cotizaciones, productos, distribuidores   |
+| Real Estate           | Bienes Raíces        | Propiedades, leads, seguimiento, agenda, cierre                        |
+| YouTube Studio        | YouTube Faceless     | Producción, calendario, guiones, miniaturas, publicaciones, analíticas |
 
 - Cada una se crea con el **AI Business Architect** (preguntas, vista previa, un clic) y después se configuran sus casos con CRM, Communications, Billing, Workers, agentes, AI Studio, Automations e Insights.
 - **Datos de ejemplo:** los datos reales siguen bloqueados por las puertas del ADR-0006. **Nada conectado:** ni WhatsApp, ni Stripe, ni MakaPay, ni redes sociales.
@@ -795,17 +820,17 @@ Ver ADR-0022. KYNOVA administra cuatro empresas con su propia plataforma.
 
 Ver ADR-0024. La arquitectura para trabajar sobre las herramientas de los clientes, **sin conectar ninguna API real**: cada proveedor se conectará en un sprint propio sin cambiar esta arquitectura.
 
-| Conector | Proveedor | Sincroniza |
-|----------|-----------|------------|
-| Gmail, Outlook | Google, Microsoft | Correos |
-| Google Calendar, Microsoft Calendar | Google, Microsoft | Eventos |
-| Google Drive, OneDrive | Google, Microsoft | Archivos |
-| WhatsApp Business | Meta | Mensajes, leads |
-| Facebook Pages | Meta | Mensajes, publicaciones, comentarios, leads |
-| Instagram Business | Meta | Mensajes, publicaciones, comentarios |
-| LinkedIn Company | LinkedIn | Publicaciones, comentarios, leads |
-| YouTube | Google | Videos, comentarios |
-| TikTok Business | TikTok | Videos, comentarios, leads |
+| Conector                            | Proveedor         | Sincroniza                                  |
+| ----------------------------------- | ----------------- | ------------------------------------------- |
+| Gmail, Outlook                      | Google, Microsoft | Correos                                     |
+| Google Calendar, Microsoft Calendar | Google, Microsoft | Eventos                                     |
+| Google Drive, OneDrive              | Google, Microsoft | Archivos                                    |
+| WhatsApp Business                   | Meta              | Mensajes, leads                             |
+| Facebook Pages                      | Meta              | Mensajes, publicaciones, comentarios, leads |
+| Instagram Business                  | Meta              | Mensajes, publicaciones, comentarios        |
+| LinkedIn Company                    | LinkedIn          | Publicaciones, comentarios, leads           |
+| YouTube                             | Google            | Videos, comentarios                         |
+| TikTok Business                     | TikTok            | Videos, comentarios, leads                  |
 
 - **Una interfaz** (`ConnectorAdapter`) y **cuatro estados**: Connected, Disconnected, Pending Authorization y Error. Cada conector muestra nombre, proveedor, última sincronización, estado, permisos y empresa propietaria.
 - **OAuth preparado:** PKCE, `state` de un solo uso atado a la empresa, retorno seguro. **No se guardan credenciales a mano:** los tokens solo existen como referencia `secret:...` y las credenciales de la app de KYNOVA se leen por nombre del Secrets Manager (`GOOGLE_*`, `MICROSOFT_*`, `META_*`, `LINKEDIN_*`, `TIKTOK_*`).

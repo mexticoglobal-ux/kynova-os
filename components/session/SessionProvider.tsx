@@ -23,13 +23,30 @@ type SessionValue =
       signOut: () => Promise<void>;
     };
 
-const DEMO_SESSION: SessionValue = { mode: "demo", tenantId: null, role: "owner", can: (permission) => can("owner", permission) };
+const DEMO_SESSION: SessionValue = {
+  mode: "demo",
+  tenantId: null,
+  role: "owner",
+  can: (permission) => can("owner", permission),
+};
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-type BackendInput = { userId: string; email: string | null; displayName: string; memberships: MembershipDto[]; active: MembershipDto };
+type BackendInput = {
+  userId: string;
+  email: string | null;
+  displayName: string;
+  memberships: MembershipDto[];
+  active: MembershipDto;
+};
 
-export function SessionProvider({ children, backend }: { children: ReactNode; backend?: BackendInput }) {
+export function SessionProvider({
+  children,
+  backend,
+}: {
+  children: ReactNode;
+  backend?: BackendInput;
+}) {
   const router = useRouter();
 
   const selectTenant = useCallback(
@@ -46,7 +63,13 @@ export function SessionProvider({ children, backend }: { children: ReactNode; ba
   }, []);
 
   const value = useMemo<SessionValue>(() => {
-    if (!backend) return { mode: "demo", tenantId: null, role: "owner", can: (permission) => can("owner", permission) };
+    if (!backend)
+      return {
+        mode: "demo",
+        tenantId: null,
+        role: "owner",
+        can: (permission) => can("owner", permission),
+      };
     const role = backend.active.role;
     return {
       mode: "backend",

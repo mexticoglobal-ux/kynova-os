@@ -2,9 +2,25 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { applyAll, newPaymentsState, reducePayments, type PaymentsEvent, type PaymentsState } from "@/lib/contracts/platform/ledger";
+import {
+  applyAll,
+  newPaymentsState,
+  reducePayments,
+  type PaymentsEvent,
+  type PaymentsState,
+} from "@/lib/contracts/platform/ledger";
 import { demoEvents } from "@/lib/contracts/platform/payments-demo";
-import { ActivityTab, InvoicesTab, MethodsTab, OverviewTab, PaymentsTab, ReconciliationTab, RefundsTab, SubscriptionsTab, WebhooksTab } from "./PaymentsTabs";
+import {
+  ActivityTab,
+  InvoicesTab,
+  MethodsTab,
+  OverviewTab,
+  PaymentsTab,
+  ReconciliationTab,
+  RefundsTab,
+  SubscriptionsTab,
+  WebhooksTab,
+} from "./PaymentsTabs";
 import { Tabs } from "@/components/ui/Tabs";
 
 const TABS = [
@@ -26,7 +42,12 @@ export const DEMO_ACTORS = [
   { id: "bruno", label: "Bruno (aprueba)" },
 ] as const;
 
-export type TabProps = { state: PaymentsState; dispatch: (event: PaymentsEvent) => void; actor: string; now: () => string };
+export type TabProps = {
+  state: PaymentsState;
+  dispatch: (event: PaymentsEvent) => void;
+  actor: string;
+  now: () => string;
+};
 
 // Local simulation only: nothing here reaches a provider. The same reducer will run on the server once adapters exist.
 export function PaymentsCenter() {
@@ -55,23 +76,51 @@ export function PaymentsCenter() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-muted">Simulación local: no se contacta a ningún proveedor ni se mueve dinero real.</p>
+        <p className="text-sm text-ink-muted">
+          Simulación local: no se contacta a ningún proveedor ni se mueve dinero real.
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-sm text-ink-muted">
             Actuar como
-            <select aria-label="Actuar como" className="rounded-xl border border-line bg-raised px-3 py-1.5 text-ink" value={actor} onChange={(event) => setActor(event.target.value)}>
+            <select
+              aria-label="Actuar como"
+              className="rounded-xl border border-line bg-raised px-3 py-1.5 text-ink"
+              value={actor}
+              onChange={(event) => setActor(event.target.value)}
+            >
               {DEMO_ACTORS.map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
               ))}
             </select>
           </label>
-          <Button size="sm" variant="secondary" disabled={state.payments.length > 0} onClick={loadDemo}>Cargar datos de ejemplo</Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={state.payments.length > 0}
+            onClick={loadDemo}
+          >
+            Cargar datos de ejemplo
+          </Button>
         </div>
       </div>
 
-      <Tabs label="Centro de Pagos" items={TABS} value={tab} onChange={(key) => { setTab(key); setMessage(null); }} />
+      <Tabs
+        label="Centro de Pagos"
+        items={TABS}
+        value={tab}
+        onChange={(key) => {
+          setTab(key);
+          setMessage(null);
+        }}
+      />
 
-      {message && <p role="alert" className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger-soft">{message}</p>}
+      {message && (
+        <p role="alert" className="rounded-xl bg-danger/15 px-3 py-2 text-sm text-danger-soft">
+          {message}
+        </p>
+      )}
 
       <div role="tabpanel" aria-label={TABS.find((item) => item.key === tab)?.label}>
         {tab === "overview" && <OverviewTab {...props} />}

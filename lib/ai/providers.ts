@@ -2,7 +2,17 @@
 // serves each internal model of the registry, with its reference price. Nothing that consumes a model names one: they all go through the Gateway, which maps its
 // internal ids (gw-...) to a provider (gateway-catalog.ts) and, here, to that provider's own model name. Changing a model or a price is a change in this file only.
 
-import { anthropicAdapter, deepseekAdapter, googleAdapter, grokAdapter, mistralAdapter, ollamaAdapter, openaiAdapter, openrouterAdapter, workersAiAdapter } from "./adapters";
+import {
+  anthropicAdapter,
+  deepseekAdapter,
+  googleAdapter,
+  grokAdapter,
+  mistralAdapter,
+  ollamaAdapter,
+  openaiAdapter,
+  openrouterAdapter,
+  workersAiAdapter,
+} from "./adapters";
 import type { ProviderAdapter } from "./types";
 
 export type ProviderConfig = {
@@ -32,25 +42,95 @@ export const PROVIDER_REGISTRY: Readonly<Record<string, ProviderConfig>> = {
   mistral: { adapter: mistralAdapter, connected: false, secret: "MISTRAL_API_KEY" },
   local: { adapter: ollamaAdapter, connected: false, secret: null, addressName: "OLLAMA_BASE_URL" },
 };
-export const CONNECTED_PROVIDERS = Object.entries(PROVIDER_REGISTRY).filter(([, config]) => config.connected).map(([id]) => id);
-export const PREPARED_PROVIDERS = Object.entries(PROVIDER_REGISTRY).filter(([, config]) => !config.connected).map(([id]) => id);
+export const CONNECTED_PROVIDERS = Object.entries(PROVIDER_REGISTRY)
+  .filter(([, config]) => config.connected)
+  .map(([id]) => id);
+export const PREPARED_PROVIDERS = Object.entries(PROVIDER_REGISTRY)
+  .filter(([, config]) => !config.connected)
+  .map(([id]) => id);
 
 /** What a provider-native model costs, in millionths of a dollar per million tokens. REFERENCE prices: verify them against the provider's invoice before relying on them. */
-export type NativeModel = { provider: string; model: string; /** false for a model the chat adapters cannot serve (embeddings). */ chat: boolean; inputMicrosPerM: number; outputMicrosPerM: number };
+export type NativeModel = {
+  provider: string;
+  model: string;
+  /** false for a model the chat adapters cannot serve (embeddings). */ chat: boolean;
+  inputMicrosPerM: number;
+  outputMicrosPerM: number;
+};
 
 /** The provider-native model behind each internal model of the registry (ai-model-registry.ts). Names and prices are configuration to review, not facts. */
 export const NATIVE_MODELS: Readonly<Record<string, NativeModel>> = {
-  "gw-fast-1": { provider: "workers-ai", model: "@cf/zai-org/glm-4.7-flash", chat: true, inputMicrosPerM: 60_500, outputMicrosPerM: 400_000 },
-  "gw-reason-1": { provider: "anthropic", model: "claude-opus-5", chat: true, inputMicrosPerM: 5_000_000, outputMicrosPerM: 25_000_000 },
-  "gw-balanced-1": { provider: "google", model: "gemini-2.5-flash", chat: true, inputMicrosPerM: 300_000, outputMicrosPerM: 2_500_000 },
-  "gw-route-1": { provider: "openrouter", model: "openrouter/auto", chat: true, inputMicrosPerM: 1_000_000, outputMicrosPerM: 3_000_000 },
-  "gw-eu-1": { provider: "mistral", model: "mistral-small-latest", chat: true, inputMicrosPerM: 200_000, outputMicrosPerM: 600_000 },
-  "gw-live-1": { provider: "grok", model: "grok-3-mini", chat: true, inputMicrosPerM: 300_000, outputMicrosPerM: 500_000 },
-  "gw-econ-1": { provider: "deepseek", model: "deepseek-chat", chat: true, inputMicrosPerM: 270_000, outputMicrosPerM: 1_100_000 },
-  "gw-local-1": { provider: "local", model: "llama3.2", chat: true, inputMicrosPerM: 0, outputMicrosPerM: 0 },
-  "gw-embed-1": { provider: "local", model: "nomic-embed-text", chat: false, inputMicrosPerM: 0, outputMicrosPerM: 0 },
+  "gw-fast-1": {
+    provider: "workers-ai",
+    model: "@cf/zai-org/glm-4.7-flash",
+    chat: true,
+    inputMicrosPerM: 60_500,
+    outputMicrosPerM: 400_000,
+  },
+  "gw-reason-1": {
+    provider: "anthropic",
+    model: "claude-opus-5",
+    chat: true,
+    inputMicrosPerM: 5_000_000,
+    outputMicrosPerM: 25_000_000,
+  },
+  "gw-balanced-1": {
+    provider: "google",
+    model: "gemini-2.5-flash",
+    chat: true,
+    inputMicrosPerM: 300_000,
+    outputMicrosPerM: 2_500_000,
+  },
+  "gw-route-1": {
+    provider: "openrouter",
+    model: "openrouter/auto",
+    chat: true,
+    inputMicrosPerM: 1_000_000,
+    outputMicrosPerM: 3_000_000,
+  },
+  "gw-eu-1": {
+    provider: "mistral",
+    model: "mistral-small-latest",
+    chat: true,
+    inputMicrosPerM: 200_000,
+    outputMicrosPerM: 600_000,
+  },
+  "gw-live-1": {
+    provider: "grok",
+    model: "grok-3-mini",
+    chat: true,
+    inputMicrosPerM: 300_000,
+    outputMicrosPerM: 500_000,
+  },
+  "gw-econ-1": {
+    provider: "deepseek",
+    model: "deepseek-chat",
+    chat: true,
+    inputMicrosPerM: 270_000,
+    outputMicrosPerM: 1_100_000,
+  },
+  "gw-local-1": {
+    provider: "local",
+    model: "llama3.2",
+    chat: true,
+    inputMicrosPerM: 0,
+    outputMicrosPerM: 0,
+  },
+  "gw-embed-1": {
+    provider: "local",
+    model: "nomic-embed-text",
+    chat: false,
+    inputMicrosPerM: 0,
+    outputMicrosPerM: 0,
+  },
 };
 
 /** The real cost of a call from the tokens the provider counted. */
-export const costOfNative = (model: NativeModel, inputTokens: number, outputTokens: number): number =>
-  Math.ceil((inputTokens * model.inputMicrosPerM + outputTokens * model.outputMicrosPerM) / 1_000_000);
+export const costOfNative = (
+  model: NativeModel,
+  inputTokens: number,
+  outputTokens: number,
+): number =>
+  Math.ceil(
+    (inputTokens * model.inputMicrosPerM + outputTokens * model.outputMicrosPerM) / 1_000_000,
+  );

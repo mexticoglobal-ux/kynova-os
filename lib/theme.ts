@@ -6,12 +6,19 @@ export type Theme = (typeof THEMES)[number];
 // Obsidian Gold is the default brand theme; Ivory Champagne is its warm light companion.
 export const DEFAULT_THEME: Theme = "nova-dark";
 
-export const THEME_LABEL: Record<Theme, string> = { "nova-dark": "Obsidian Gold", "nova-light": "Ivory Champagne" };
+export const THEME_LABEL: Record<Theme, string> = {
+  "nova-dark": "Obsidian Gold",
+  "nova-light": "Ivory Champagne",
+};
 /** The color of the browser bar and of the installed app's frame for each theme (the canvas token of each theme). */
-export const THEME_COLOR: Record<Theme, string> = { "nova-dark": "#0E0D0A", "nova-light": "#F8F5ED" };
+export const THEME_COLOR: Record<Theme, string> = {
+  "nova-dark": "#0E0D0A",
+  "nova-light": "#F8F5ED",
+};
 
 export const THEME_STORAGE_KEY = "kynova_theme";
-export const isTheme = (value: unknown): value is Theme => typeof value === "string" && (THEMES as readonly string[]).includes(value);
+export const isTheme = (value: unknown): value is Theme =>
+  typeof value === "string" && (THEMES as readonly string[]).includes(value);
 
 // Runs before the first paint (inline in <head>), so a returning visitor never sees the wrong theme flash. Storage can be blocked: it fails closed.
 export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t===${JSON.stringify(THEMES[0])}||t===${JSON.stringify(THEMES[1])})document.documentElement.setAttribute("data-theme",t)}catch(e){}`;

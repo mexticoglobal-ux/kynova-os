@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { EMPTY_NAV_MEMORY, NAV_MEMORY_KEY, parseNavMemory, pushRecent, serializeNavMemory, setCollapsed, toggleFavorite, type NavMemory } from "@/lib/nav-memory";
+import {
+  EMPTY_NAV_MEMORY,
+  NAV_MEMORY_KEY,
+  parseNavMemory,
+  pushRecent,
+  serializeNavMemory,
+  setCollapsed,
+  toggleFavorite,
+  type NavMemory,
+} from "@/lib/nav-memory";
 
 // Keeps the navigation memory (favorites, recents, collapsed sidebar) on this device. Storage can be blocked or empty: it then simply starts empty.
 export function useNavMemory() {
@@ -26,8 +35,17 @@ export function useNavMemory() {
     }
   }, [memory, ready]);
 
-  const toggle = useCallback((href: string) => setMemory((current) => toggleFavorite(current, href)), []);
-  const visit = useCallback((href: string) => setMemory((current) => pushRecent(current, href)), []);
-  const collapse = useCallback((collapsed: boolean) => setMemory((current) => setCollapsed(current, collapsed)), []);
+  const toggle = useCallback(
+    (href: string) => setMemory((current) => toggleFavorite(current, href)),
+    [],
+  );
+  const visit = useCallback(
+    (href: string) => setMemory((current) => pushRecent(current, href)),
+    [],
+  );
+  const collapse = useCallback(
+    (collapsed: boolean) => setMemory((current) => setCollapsed(current, collapsed)),
+    [],
+  );
   return { memory, toggle, visit, collapse };
 }

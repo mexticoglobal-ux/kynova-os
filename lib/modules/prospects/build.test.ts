@@ -6,7 +6,12 @@ import { buildProspectPayload } from "./build";
 
 type Payload = {
   route: string;
-  audit?: { score: number; band: string; answers: Record<string, string>; result: { gaps: unknown[] } };
+  audit?: {
+    score: number;
+    band: string;
+    answers: Record<string, string>;
+    result: { gaps: unknown[] };
+  };
   services: string[];
   contact?: unknown;
   qualification?: unknown;
@@ -15,7 +20,8 @@ type Payload = {
   transcript: unknown[];
   meetingDraft?: string;
 };
-const payloadOf = (state: ChatState, transcript: Parameters<typeof buildProspectPayload>[1] = []) => buildProspectPayload(state, transcript, pack) as unknown as Payload;
+const payloadOf = (state: ChatState, transcript: Parameters<typeof buildProspectPayload>[1] = []) =>
+  buildProspectPayload(state, transcript, pack) as unknown as Payload;
 
 function run(inputs: string[]): ChatState {
   let state = initialState("usted");
@@ -23,7 +29,15 @@ function run(inputs: string[]): ChatState {
   return state;
 }
 
-const hot = ["audit", "Ana", "Café Sol", "moreClients", ...AUDIT_DIMENSIONS.map(() => "none"), "email", "ana@cafesol.example"];
+const hot = [
+  "audit",
+  "Ana",
+  "Café Sol",
+  "moreClients",
+  ...AUDIT_DIMENSIONS.map(() => "none"),
+  "email",
+  "ana@cafesol.example",
+];
 
 describe("prospect payload", () => {
   it("recomputes the score, grade and services from the closed answers", () => {
@@ -40,10 +54,22 @@ describe("prospect payload", () => {
   });
 
   it("prepares the meeting request only for hot or warm prospects with a contact", () => {
-    expect(String((buildProspectPayload(run(hot), [], pack) as Record<string, unknown>).meetingDraft)).toContain("Hola Ana");
+    expect(
+      String((buildProspectPayload(run(hot), [], pack) as Record<string, unknown>).meetingDraft),
+    ).toContain("Hola Ana");
     const cold = ["audit", "Ana", "", "unsure", ...AUDIT_DIMENSIONS.map(() => "optimized"), "none"];
-    expect((buildProspectPayload(run(cold), [], pack) as Record<string, unknown>).meetingDraft).toBeUndefined();
-    expect((buildProspectPayload(run(["human", "Pedro", "email", "pedro@example.test"]), [], pack) as Record<string, unknown>).meetingDraft).toBeUndefined();
+    expect(
+      (buildProspectPayload(run(cold), [], pack) as Record<string, unknown>).meetingDraft,
+    ).toBeUndefined();
+    expect(
+      (
+        buildProspectPayload(
+          run(["human", "Pedro", "email", "pedro@example.test"]),
+          [],
+          pack,
+        ) as Record<string, unknown>
+      ).meetingDraft,
+    ).toBeUndefined();
   });
 
   it("builds a person-only handoff without an audit", () => {
@@ -59,7 +85,11 @@ describe("prospect payload", () => {
   });
 
   it("carries the transcript as stored messages", () => {
-    const payload = payloadOf(run(hot), [{ direction: "out", senderKind: "nex", contentType: "text", body: "Hola" }]);
-    expect(payload.transcript).toEqual([{ direction: "out", senderKind: "nex", contentType: "text", body: "Hola" }]);
+    const payload = payloadOf(run(hot), [
+      { direction: "out", senderKind: "nex", contentType: "text", body: "Hola" },
+    ]);
+    expect(payload.transcript).toEqual([
+      { direction: "out", senderKind: "nex", contentType: "text", body: "Hola" },
+    ]);
   });
 });

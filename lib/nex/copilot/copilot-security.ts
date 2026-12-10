@@ -7,27 +7,50 @@ import { authorize, unsafeForContext, validateQuery } from "@/lib/nex/rag";
 import type { AutonomyLevel, Principal, Role, SuggestedAction } from "./copilot-types";
 
 export { authorize, validateQuery };
-export const ROLE_RANK: Readonly<Record<Role, number>> = { viewer: 1, member: 2, manager: 3, admin: 4, owner: 5 };
-const atLeast = (principal: Principal, role: Role): boolean => principal.kind === "person" && ROLE_RANK[principal.role] >= ROLE_RANK[role];
+export const ROLE_RANK: Readonly<Record<Role, number>> = {
+  viewer: 1,
+  member: 2,
+  manager: 3,
+  admin: 4,
+  owner: 5,
+};
+const atLeast = (principal: Principal, role: Role): boolean =>
+  principal.kind === "person" && ROLE_RANK[principal.role] >= ROLE_RANK[role];
 
 /** Money (ROI, costs, revenue): managers and above, and the system. */
-export const canSeeFinance = (principal: Principal): boolean => principal.kind === "system" || atLeast(principal, "manager");
+export const canSeeFinance = (principal: Principal): boolean =>
+  principal.kind === "system" || atLeast(principal, "manager");
 /** Operational figures (customers, funnel, workers, automations): members and above, active workers and the system. A viewer reads only what memory and the graph let them read. */
-export const canSeeOperations = (principal: Principal): boolean => principal.kind !== "person" || atLeast(principal, "member");
+export const canSeeOperations = (principal: Principal): boolean =>
+  principal.kind !== "person" || atLeast(principal, "member");
 /** Recording a decision in a session: a person (member or above). */
 export const canDecide = (principal: Principal): boolean => atLeast(principal, "member");
 
 /** The role each autonomy level asks for: 1 a member, 2 a manager, 3 an administrator. Even Level 1 needs a person: the Copilot never acts alone. */
-export const APPROVER_BY_LEVEL: Readonly<Record<AutonomyLevel, Role>> = { 1: "member", 2: "manager", 3: "admin" };
+export const APPROVER_BY_LEVEL: Readonly<Record<AutonomyLevel, Role>> = {
+  1: "member",
+  2: "manager",
+  3: "admin",
+};
 export const approverFor = (actionId: string): Role => APPROVER_BY_LEVEL[levelForAction(actionId)];
-export const canApprove = (principal: Principal, action: Pick<SuggestedAction, "approverRole">): boolean => atLeast(principal, action.approverRole);
+export const canApprove = (
+  principal: Principal,
+  action: Pick<SuggestedAction, "approverRole">,
+): boolean => atLeast(principal, action.approverRole);
 /** Who can see a suggested action: not the figures it is built on if the asker may not see them. */
-export const canSeeAction = (principal: Principal, action: Pick<SuggestedAction, "needs">): boolean => (action.needs === "finance" ? canSeeFinance(principal) : canSeeOperations(principal));
+export const canSeeAction = (
+  principal: Principal,
+  action: Pick<SuggestedAction, "needs">,
+): boolean => (action.needs === "finance" ? canSeeFinance(principal) : canSeeOperations(principal));
 
-export const ownerKey = (principal: Principal): string => (principal.kind === "system" ? "system" : `${principal.kind}:${principal.id}`);
+export const ownerKey = (principal: Principal): string =>
+  principal.kind === "system" ? "system" : `${principal.kind}:${principal.id}`;
 
 /** A short free text the Copilot keeps (an objective, a decision): short, and never a credential, restricted data or a disguised instruction. */
-export function validateShortText(value: unknown, max = 120): { ok: true; text: string } | { ok: false; reason: "empty" | "tooLong" | "sensitive" } {
+export function validateShortText(
+  value: unknown,
+  max = 120,
+): { ok: true; text: string } | { ok: false; reason: "empty" | "tooLong" | "sensitive" } {
   if (typeof value !== "string" || value.trim() === "") return { ok: false, reason: "empty" };
   const text = value.trim().replace(/\s+/g, " ");
   if (text.length > max) return { ok: false, reason: "tooLong" };

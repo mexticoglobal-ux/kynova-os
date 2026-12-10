@@ -5,7 +5,12 @@ import type { SpikeItemsResult } from "@/lib/db/spike-items";
 import { es } from "@/lib/i18n/messages/es";
 import { SpikeDashboard } from "./SpikeDashboard";
 
-const show = (result: SpikeItemsResult) => render(<I18nProvider><SpikeDashboard email="persona@example.test" result={result} canaryConfigured={false} /></I18nProvider>);
+const show = (result: SpikeItemsResult) =>
+  render(
+    <I18nProvider>
+      <SpikeDashboard email="persona@example.test" result={result} canaryConfigured={false} />
+    </I18nProvider>,
+  );
 
 describe("spike screen", () => {
   it("says the test table is missing without showing a failure or claiming an isolation result", () => {

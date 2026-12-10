@@ -609,7 +609,8 @@ function Inbox() {
                     )}
                     {approval?.status === "queued" ? (
                       <p role="status" className="mt-3 text-sm text-warning">
-                        Aprobada y en cola. No se envió: el envío automático de WhatsApp está desactivado.
+                        Aprobada y en cola. No se envió: el envío automático de WhatsApp está
+                        desactivado.
                       </p>
                     ) : approval?.status === "expired" ? (
                       <p role="status" className="mt-3 text-sm text-warning">

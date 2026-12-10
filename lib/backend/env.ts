@@ -130,42 +130,48 @@ export const ENV_SPEC: readonly VarSpec[] = [
     name: "MAKAPAY_TOKEN_CURRENCY",
     scope: "server",
     required: [],
-    description: "Declaración explícita del token de cobro. Solo USD 1:1 permite ofrecer un precio de membresía expresado en USD.",
+    description:
+      "Declaración explícita del token de cobro. Solo USD 1:1 permite ofrecer un precio de membresía expresado en USD.",
     pattern: /^USD$/,
   },
   {
     name: "PAYPAL_CLIENT_ID",
     scope: "secret",
     required: [],
-    description: "Identificador de la app del proveedor de pagos en este entorno; solo servidor y por el Secrets Manager.",
+    description:
+      "Identificador de la app del proveedor de pagos en este entorno; solo servidor y por el Secrets Manager.",
     pattern: /^\S{10,500}$/,
   },
   {
     name: "PAYPAL_CLIENT_SECRET",
     scope: "secret",
     required: [],
-    description: "Secreto de la app del proveedor de pagos; solo servidor y por el Secrets Manager.",
+    description:
+      "Secreto de la app del proveedor de pagos; solo servidor y por el Secrets Manager.",
     pattern: /^\S{16,500}$/,
   },
   {
     name: "PAYPAL_WEBHOOK_ID",
     scope: "secret",
     required: [],
-    description: "Identificador del webhook del proveedor de pagos usado para verificar notificaciones; solo servidor.",
+    description:
+      "Identificador del webhook del proveedor de pagos usado para verificar notificaciones; solo servidor.",
     pattern: /^\S{5,200}$/,
   },
   {
     name: "PAYPAL_ENVIRONMENT",
     scope: "server",
     required: [],
-    description: "Entorno explícito del proveedor de pagos para validar notificaciones; sandbox o live.",
+    description:
+      "Entorno explícito del proveedor de pagos para validar notificaciones; sandbox o live.",
     pattern: /^(sandbox|live)$/,
   },
   {
     name: "KYNOVA_PUBLIC_BASE_URL",
     scope: "server",
     required: [],
-    description: "Origen HTTPS público usado para retornos de checkout; localhost solo con el modo de pruebas del proveedor.",
+    description:
+      "Origen HTTPS público usado para retornos de checkout; localhost solo con el modo de pruebas del proveedor.",
     pattern: /^https:\/\/[^\s]+$/,
   },
   {

@@ -18,10 +18,12 @@ describe("Cloudflare Workers AI adapter", () => {
       response: '{"hook":"Inicio","development":"Paso uno","closing":"Comenta"}',
       usage: { prompt_tokens: 42, completion_tokens: 18 },
     }));
-    const result = await workersAiAdapter.complete(callOf({
-      workersAi: { run },
-      gatewayId: "preview-gateway",
-    }));
+    const result = await workersAiAdapter.complete(
+      callOf({
+        workersAi: { run },
+        gatewayId: "preview-gateway",
+      }),
+    );
 
     expect(run).toHaveBeenCalledWith(
       "@cf/zai-org/glm-4.7-flash",
@@ -49,8 +51,12 @@ describe("Cloudflare Workers AI adapter", () => {
   });
 
   it("rejects a response without model text", async () => {
-    await expect(workersAiAdapter.complete(callOf({
-      workersAi: { run: vi.fn(async () => ({ response: "" })) },
-    }))).rejects.toMatchObject({ kind: "parse" });
+    await expect(
+      workersAiAdapter.complete(
+        callOf({
+          workersAi: { run: vi.fn(async () => ({ response: "" })) },
+        }),
+      ),
+    ).rejects.toMatchObject({ kind: "parse" });
   });
 });

@@ -41,7 +41,13 @@ describe("design system primitives", () => {
 
   it("shows a page header with eyebrow, title, subtitle and actions", () => {
     render(
-      <PageHeader icon={Bot} eyebrow="Ventas" title="Pipeline" subtitle="Todo en un lugar" actions={<Button>Acción</Button>}>
+      <PageHeader
+        icon={Bot}
+        eyebrow="Ventas"
+        title="Pipeline"
+        subtitle="Todo en un lugar"
+        actions={<Button>Acción</Button>}
+      >
         <p>Estado</p>
       </PageHeader>,
     );

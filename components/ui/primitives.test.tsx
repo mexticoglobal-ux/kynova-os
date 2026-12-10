@@ -9,11 +9,17 @@ import { Stat } from "./Stat";
 import { Table } from "./Table";
 import { Tabs } from "./Tabs";
 
-const ITEMS = [{ key: "uno", label: "Uno" }, { key: "dos", label: "Dos" }, { key: "tres", label: "Tres" }] as const;
+const ITEMS = [
+  { key: "uno", label: "Uno" },
+  { key: "dos", label: "Dos" },
+  { key: "tres", label: "Tres" },
+] as const;
 
 function TabsHarness({ idPrefix }: { idPrefix?: string }) {
   const [value, setValue] = useState<"uno" | "dos" | "tres">("uno");
-  return <Tabs label="Ejemplo" items={ITEMS} value={value} onChange={setValue} idPrefix={idPrefix} />;
+  return (
+    <Tabs label="Ejemplo" items={ITEMS} value={value} onChange={setValue} idPrefix={idPrefix} />
+  );
 }
 
 describe("Tabs", () => {
@@ -22,7 +28,11 @@ describe("Tabs", () => {
     const list = screen.getByRole("tablist", { name: "Ejemplo" });
     const tabs = within(list).getAllByRole("tab");
     expect(tabs.map((item) => item.textContent)).toEqual(["Uno", "Dos", "Tres"]);
-    expect(tabs.map((item) => item.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
+    expect(tabs.map((item) => item.getAttribute("aria-selected"))).toEqual([
+      "true",
+      "false",
+      "false",
+    ]);
     expect(tabs.map((item) => item.tabIndex)).toEqual([0, -1, -1]);
     fireEvent.click(tabs[2] as HTMLElement);
     expect(screen.getByRole("tab", { name: "Tres" })).toHaveAttribute("aria-selected", "true");
@@ -30,7 +40,8 @@ describe("Tabs", () => {
 
   it("moves with the arrows, Home and End, wraps around and moves the focus too", () => {
     render(<TabsHarness />);
-    const key = (name: string, press: string) => fireEvent.keyDown(screen.getByRole("tab", { name }), { key: press });
+    const key = (name: string, press: string) =>
+      fireEvent.keyDown(screen.getByRole("tab", { name }), { key: press });
     key("Uno", "ArrowRight");
     expect(screen.getByRole("tab", { name: "Dos" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Dos" })).toHaveFocus();
@@ -49,7 +60,10 @@ describe("Tabs", () => {
   it("names its tabs and panels when it is given an id prefix", () => {
     render(<TabsHarness idPrefix="demo" />);
     expect(screen.getByRole("tab", { name: "Dos" })).toHaveAttribute("id", "demo-tab-dos");
-    expect(screen.getByRole("tab", { name: "Dos" })).toHaveAttribute("aria-controls", "demo-panel-dos");
+    expect(screen.getByRole("tab", { name: "Dos" })).toHaveAttribute(
+      "aria-controls",
+      "demo-panel-dos",
+    );
   });
 });
 
@@ -57,9 +71,20 @@ function DialogHarness({ onClose = () => undefined }: { onClose?: () => void }) 
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen(true)}>Abrir</button>
-      <Dialog open={open} onClose={() => { setOpen(false); onClose(); }} label="Ejemplo de diálogo">
-        <button type="button" data-autofocus>Primero</button>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir
+      </button>
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          onClose();
+        }}
+        label="Ejemplo de diálogo"
+      >
+        <button type="button" data-autofocus>
+          Primero
+        </button>
         <button type="button">Último</button>
       </Dialog>
     </div>
@@ -81,7 +106,10 @@ describe("Dialog", () => {
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
     expect(screen.getByRole("button", { name: "Primero" })).toHaveFocus(); // forward from the last goes to the first
-    fireEvent.keyDown(screen.getByRole("button", { name: "Primero" }), { key: "Tab", shiftKey: true });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Primero" }), {
+      key: "Tab",
+      shiftKey: true,
+    });
     expect(last).toHaveFocus(); // backward from the first goes to the last
   });
 
@@ -105,7 +133,15 @@ describe("Dialog", () => {
 
 describe("Table, Stat, Skeleton and ProductMark", () => {
   it("keeps a table named and scrolling inside its own box", () => {
-    const { container } = render(<Table label="Facturas" minWidth={600}><tbody><tr><td>x</td></tr></tbody></Table>);
+    const { container } = render(
+      <Table label="Facturas" minWidth={600}>
+        <tbody>
+          <tr>
+            <td>x</td>
+          </tr>
+        </tbody>
+      </Table>,
+    );
     expect(screen.getByRole("table", { name: "Facturas" })).toHaveStyle({ minWidth: "600px" });
     expect(container.firstElementChild).toHaveClass("table-wrap");
   });

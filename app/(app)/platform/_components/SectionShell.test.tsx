@@ -11,7 +11,11 @@ describe("SectionShell eyebrow", () => {
   });
 
   it("shows the given label instead of the sample-data one (the signed-in dashboard)", () => {
-    render(<SectionShell section="dashboard" eyebrow="Beta · datos de su empresa">x</SectionShell>);
+    render(
+      <SectionShell section="dashboard" eyebrow="Beta · datos de su empresa">
+        x
+      </SectionShell>,
+    );
     expect(screen.getByText("Beta · datos de su empresa")).toBeTruthy();
     expect(screen.queryByText(/datos de ejemplo/)).toBeNull();
   });

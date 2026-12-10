@@ -1,12 +1,12 @@
 # ADR-0040: Cloudflare Workers AI para guiones de Creator en Preview
 
-| Campo | Valor |
-|---|---|
-| **Estado** | Aprobado para integración en Preview; pendiente de evals y activación de una empresa de prueba |
-| **Fecha** | 2026-11-29 |
-| **Decisor** | Jeffrey Hernandez |
-| **Etiquetas** | ia · cloudflare · preview · costes |
-| **Relacionado** | ADR-0036, ADR-0039 |
+| Campo           | Valor                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| **Estado**      | Aprobado para integración en Preview; pendiente de evals y activación de una empresa de prueba |
+| **Fecha**       | 2026-11-29                                                                                     |
+| **Decisor**     | Jeffrey Hernandez                                                                              |
+| **Etiquetas**   | ia · cloudflare · preview · costes                                                             |
+| **Relacionado** | ADR-0036, ADR-0039                                                                             |
 
 ## Decisión
 

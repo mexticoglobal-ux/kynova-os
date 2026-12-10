@@ -1,18 +1,20 @@
 # ADR-0029: NEX RAG Engine, recuperar el mejor contexto antes de responder
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-12 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · rag · recuperación · memoria · grafo · caché · multiempresa · seguridad |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                         |
+| ------------------ | ----------------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                                     |
+| **Fecha**          | 2026-11-12                                                                    |
+| **Decisores**      | Jeffrey Hernandez                                                             |
+| **Etiquetas**      | nex · rag · recuperación · memoria · grafo · caché · multiempresa · seguridad |
+| **Sustituye a**    | —                                                                             |
+| **Sustituido por** | —                                                                             |
 
 ## Contexto
+
 NEX ya tiene memoria (ADR-0027) y un grafo de conocimiento (ADR-0028), pero nada decide **qué parte** de todo eso entra en el contexto antes de responder. Consultar toda la memoria sería caro y arriesgado. Este sprint construye **una capa nueva**, `lib/nex/rag/`, que reutiliza únicamente el Memory Engine y el Knowledge Graph, sin modificar KOE, el AI Gateway, el Runtime, el Backend Core, el Integration Hub, Google Workspace, el Financial Router, las Business Templates, el Business Architect, el Memory Engine ni el Knowledge Graph. No hay pantallas, IA, embeddings ni base de datos.
 
 ## Decisión
+
 1. **Pipeline fijo:** pregunta → analizador → recuperación en memoria → recuperación en el grafo → ranking → constructor de contexto → contexto. Nunca se consulta toda la memoria: solo lo relevante (una palabra coincide, el tipo de conocimiento encaja con lo que se pregunta, o el grafo lo relaciona con lo que coincidió).
 2. **Solo lectura.** El motor recibe los estados de memoria y grafo como valores y llama a sus funciones puras de búsqueda; no llama a ninguno de sus escritores y una prueba lo verifica. Lo que usó (ids de memorias y nodos) se devuelve al llamador, que decide si lo marca como usado. Las demás fuentes (organización, workers, plantillas, arquitecto, insights, CRM, facturación, marketplace, academia, automatizaciones) llegan **a través del grafo**, que ya las lee; el RAG no las toca.
 3. **Reutilización real.** La capa importa de `@/lib/nex/memory` y `@/lib/nex/knowledge` (nada más de la plataforma). Para que los guards de los Sprints 43 y 44 («nadie más importa esta capa todavía») sigan siendo ciertos, se añadió `lib/nex/rag` a su lista de importadores permitidos: **es el único cambio en esos archivos y es solo de tests**.
@@ -25,6 +27,7 @@ NEX ya tiene memoria (ADR-0027) y un grafo de conocimiento (ADR-0028), pero nada
 10. **Observabilidad por empresa, sin la pregunta ni el conocimiento:** consultas, aciertos y fallos, caché (aciertos y fallos), latencia (total, con caché y calculada), memorias y nodos usados, ranking, Top K e intenciones. Los eventos y la auditoría solo llevan cifras e identificadores cortos.
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con los motores reales de memoria y grafo sobre estado en memoria y reloj inyectado. No hay búsqueda semántica: la relevancia es léxica (BM25 de la memoria y palabras del grafo). Un límite heredado: el plegado de plurales del índice de memoria trata distinto «cliente» y «clientes», así que una pregunta en singular puede no coincidir con un texto en plural; la recuperación por tipo existe en parte para cubrir eso.
 - **Sesgo hacia lo conectado:** la centralidad y la distancia favorecen lo que está en el grafo; una memoria sin nodo no suma esos puntos. Los pesos son valores de partida que conviene ajustar con uso real.
 - **Costo:** la huella y las búsquedas recorren listas completas de la empresa en cada pregunta; la caché ahorra el ranking, no la huella. Con persistencia real habrá que indexar y versionar en la base de datos.
@@ -33,4 +36,5 @@ NEX ya tiene memoria (ADR-0027) y un grafo de conocimiento (ADR-0028), pero nada
 - **No hecho a propósito:** ninguna base de datos, llamada de IA, embedding, pantalla, migración ni despliegue.
 
 ## Referencias
+
 ADR-0006, ADR-0009, ADR-0027, ADR-0028, `lib/nex/rag/rag.test.ts`.

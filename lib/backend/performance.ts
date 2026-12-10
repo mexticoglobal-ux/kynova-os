@@ -14,8 +14,14 @@ export class Lazy<T> {
     if (!this.promise) {
       this.promise = Promise.resolve()
         .then(() => this.factory())
-        .then((value) => { this.ready = true; return value; })
-        .catch((error: unknown) => { this.promise = null; throw error; });
+        .then((value) => {
+          this.ready = true;
+          return value;
+        })
+        .catch((error: unknown) => {
+          this.promise = null;
+          throw error;
+        });
     }
     return this.promise;
   }
@@ -29,13 +35,23 @@ export type PoolOptions<T> = {
   max?: number;
   acquireTimeoutMs?: number;
 };
-export type PoolStats = { size: number; idle: number; busy: number; waiting: number; created: number };
+export type PoolStats = {
+  size: number;
+  idle: number;
+  busy: number;
+  waiting: number;
+  created: number;
+};
 
 /** A pool of reusable connections. Items are created on demand up to `max`; extra requests wait their turn and give up after a limit. */
 export class Pool<T> {
   private readonly idle: T[] = [];
   private readonly busy = new Set<T>();
-  private readonly waiters: { resolve: (item: T) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }[] = [];
+  private readonly waiters: {
+    resolve: (item: T) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  }[] = [];
   private creating = 0;
   private created = 0;
   private closed = false;
@@ -48,7 +64,10 @@ export class Pool<T> {
       await this.options.destroy?.(item);
       item = this.idle.pop();
     }
-    if (item !== undefined) { this.busy.add(item); return item; }
+    if (item !== undefined) {
+      this.busy.add(item);
+      return item;
+    }
     if (this.busy.size + this.creating < (this.options.max ?? 4)) {
       this.creating += 1;
       try {
@@ -73,8 +92,16 @@ export class Pool<T> {
   release(item: T): void {
     if (!this.busy.delete(item)) return;
     const waiter = this.waiters.shift();
-    if (waiter) { clearTimeout(waiter.timer); this.busy.add(item); waiter.resolve(item); return; }
-    if (this.closed) { void this.options.destroy?.(item); return; }
+    if (waiter) {
+      clearTimeout(waiter.timer);
+      this.busy.add(item);
+      waiter.resolve(item);
+      return;
+    }
+    if (this.closed) {
+      void this.options.destroy?.(item);
+      return;
+    }
     this.idle.push(item);
   }
 
@@ -89,13 +116,22 @@ export class Pool<T> {
   }
 
   stats(): PoolStats {
-    return { size: this.idle.length + this.busy.size, idle: this.idle.length, busy: this.busy.size, waiting: this.waiters.length, created: this.created };
+    return {
+      size: this.idle.length + this.busy.size,
+      idle: this.idle.length,
+      busy: this.busy.size,
+      waiting: this.waiters.length,
+      created: this.created,
+    };
   }
 
   /** Closes the pool: waiting requests fail and every idle item is destroyed. */
   async drain(): Promise<void> {
     this.closed = true;
-    for (const waiter of this.waiters.splice(0)) { clearTimeout(waiter.timer); waiter.reject(new Error("El pool se cerró.")); }
+    for (const waiter of this.waiters.splice(0)) {
+      clearTimeout(waiter.timer);
+      waiter.reject(new Error("El pool se cerró."));
+    }
     for (const item of this.idle.splice(0)) await this.options.destroy?.(item);
   }
 }
@@ -109,7 +145,9 @@ export class TtlCache<V> {
   private hits = 0;
   private misses = 0;
   private evictions = 0;
-  constructor(private readonly options: { ttlMs: number; maxEntries: number; now?: () => number }) {}
+  constructor(
+    private readonly options: { ttlMs: number; maxEntries: number; now?: () => number },
+  ) {}
 
   private key(tenantId: string, key: string): string {
     if (tenantId.trim() === "") throw new Error("La caché exige una empresa.");
@@ -152,11 +190,20 @@ export class TtlCache<V> {
   /** Drops everything of one company, for example after its plan or its permissions change. */
   invalidateTenant(tenantId: string): number {
     let dropped = 0;
-    for (const [id, entry] of [...this.entries]) if (entry.tenantId === tenantId) { this.entries.delete(id); dropped += 1; }
+    for (const [id, entry] of [...this.entries])
+      if (entry.tenantId === tenantId) {
+        this.entries.delete(id);
+        dropped += 1;
+      }
     return dropped;
   }
 
   stats(): CacheStats {
-    return { hits: this.hits, misses: this.misses, size: this.entries.size, evictions: this.evictions };
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      size: this.entries.size,
+      evictions: this.evictions,
+    };
   }
 }

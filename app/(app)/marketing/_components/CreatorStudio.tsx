@@ -32,7 +32,9 @@ export function CreatorStudio() {
   const isEmpty =
     state.ideas.length === 0 &&
     state.videos.length === 0 &&
-    [state.brief.name, state.brief.topic, state.brief.audience, state.brief.tone].every((text) => text === "") &&
+    [state.brief.name, state.brief.topic, state.brief.audience, state.brief.tone].every(
+      (text) => text === "",
+    ) &&
     state.brief.format === EMPTY_BRIEF.format &&
     state.brief.videosPerWeek === EMPTY_BRIEF.videosPerWeek;
 
@@ -55,7 +57,9 @@ export function CreatorStudio() {
         <Badge tone="primary">{copy.tag}</Badge>
       </div>
       <p className="mt-1 text-sm text-ink-muted">{copy.subtitle}</p>
-      <p className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm text-ink-soft">{copy.notice}</p>
+      <p className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm text-ink-soft">
+        {copy.notice}
+      </p>
       <Link href="/marketing/creator" className={buttonClass("primary", "md", "mt-3 min-h-11")}>
         {copy.guidedLink}
       </Link>
@@ -68,7 +72,11 @@ export function CreatorStudio() {
         <>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {isEmpty && (
-              <button type="button" onClick={actions.loadSample} className={buttonClass("primary", "md", "min-h-11")}>
+              <button
+                type="button"
+                onClick={actions.loadSample}
+                className={buttonClass("primary", "md", "min-h-11")}
+              >
                 {copy.loadSample}
               </button>
             )}
@@ -87,28 +95,62 @@ export function CreatorStudio() {
                   >
                     {copy.resetConfirm}
                   </button>
-                  <button type="button" onClick={() => setConfirmingReset(false)} className={buttonClass("secondary", "md", "min-h-11")}>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(false)}
+                    className={buttonClass("secondary", "md", "min-h-11")}
+                  >
                     {copy.resetCancel}
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirmingReset(true)} className={buttonClass("secondary", "md", "min-h-11")}>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className={buttonClass("secondary", "md", "min-h-11")}
+                >
                   {copy.reset}
                 </button>
               ))}
           </div>
 
-          <Tabs label={copy.tabsLabel} idPrefix={ids} items={TABS.map((name) => ({ key: name, label: copy.tabs[name] }))} value={tab} onChange={setTab} className="mt-5" />
+          <Tabs
+            label={copy.tabsLabel}
+            idPrefix={ids}
+            items={TABS.map((name) => ({ key: name, label: copy.tabs[name] }))}
+            value={tab}
+            onChange={setTab}
+            className="mt-5"
+          />
 
-          <div role="tabpanel" id={`${ids}-panel-${tab}`} aria-labelledby={`${ids}-tab-${tab}`} className="mt-5">
+          <div
+            role="tabpanel"
+            id={`${ids}-panel-${tab}`}
+            aria-labelledby={`${ids}-tab-${tab}`}
+            className="mt-5"
+          >
             {tab === "brief" && <BriefTab brief={state.brief} onChange={actions.updateBrief} />}
             {tab === "ideas" && (
-              <IdeasTab ideas={state.ideas} videos={state.videos} actions={actions} onCreateScript={createScript} onOpenScript={openScript} />
+              <IdeasTab
+                ideas={state.ideas}
+                videos={state.videos}
+                actions={actions}
+                onCreateScript={createScript}
+                onOpenScript={openScript}
+              />
             )}
             {tab === "scripts" && (
-              <ScriptsTab videos={state.videos} selectedId={videoId} onSelect={setVideoId} onGoIdeas={() => setTab("ideas")} actions={actions} />
+              <ScriptsTab
+                videos={state.videos}
+                selectedId={videoId}
+                onSelect={setVideoId}
+                onGoIdeas={() => setTab("ideas")}
+                actions={actions}
+              />
             )}
-            {tab === "production" && <ProductionTab videos={state.videos} onOpen={openScript} actions={actions} />}
+            {tab === "production" && (
+              <ProductionTab videos={state.videos} onOpen={openScript} actions={actions} />
+            )}
           </div>
         </>
       )}

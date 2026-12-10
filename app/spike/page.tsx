@@ -17,5 +17,7 @@ export default async function SupabaseSpikePage() {
   const result = await readSpikeItems(supabase);
   const email = typeof auth?.claims?.email === "string" ? auth.claims.email : "";
 
-  return <SpikeDashboard email={email} result={result} canaryConfigured={config.canaryConfigured} />;
+  return (
+    <SpikeDashboard email={email} result={result} canaryConfigured={config.canaryConfigured} />
+  );
 }

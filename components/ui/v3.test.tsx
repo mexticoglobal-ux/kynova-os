@@ -56,7 +56,11 @@ describe("badges", () => {
 
 describe("empty states and loading", () => {
   it("shows what is missing and what to do, with a breathing light that is not announced", () => {
-    const { container } = render(<EmptyState icon={Inbox} title="Aún no hay nada">Cree el primero.</EmptyState>);
+    const { container } = render(
+      <EmptyState icon={Inbox} title="Aún no hay nada">
+        Cree el primero.
+      </EmptyState>,
+    );
     expect(screen.getByText("Aún no hay nada")).toBeInTheDocument();
     expect(screen.getByText("Cree el primero.")).toBeInTheDocument();
     const halo = container.querySelector(".empty-halo");
@@ -98,7 +102,9 @@ describe("marks", () => {
         <IconBadge icon={Inbox} tone="accent" />
       </div>,
     );
-    const [primary, accent] = Array.from(container.querySelectorAll("span.inline-flex")) as HTMLElement[];
+    const [primary, accent] = Array.from(
+      container.querySelectorAll("span.inline-flex"),
+    ) as HTMLElement[];
     expect(primary?.className).toContain("from-primary/25");
     expect(accent?.className).toContain("from-accent/25");
     expect(primary?.className).toContain("ring-inset");

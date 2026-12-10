@@ -8,12 +8,15 @@ paths:
 # Regla UI
 
 ## Propósito
+
 Garantizar una interfaz consistente, accesible, rápida y alineada con la identidad visual de KYNOVA OS.
 
 ## Cuándo se activa
+
 Al crear o modificar páginas, layouts, componentes, estilos o navegación en `app/`, `components/` o `tailwind.config.ts`.
 
 ## Reglas obligatorias
+
 1. Server Components por defecto; `"use client"` solo si hay estado, efectos, eventos o animación.
 2. La frontera cliente se mantiene lo más baja posible en el árbol de componentes.
 3. Estilos solo con Tailwind; sin estilos inline ni hojas de estilo nuevas fuera de `app/globals.css`.
@@ -30,6 +33,7 @@ Al crear o modificar páginas, layouts, componentes, estilos o navegación en `a
 14. Toda ruta pública define metadatos propios (título y descripción).
 
 ## Checklist
+
 - [ ] Se buscó un componente existente antes de crear uno nuevo.
 - [ ] `"use client"` justificado o ausente.
 - [ ] Sin colores ni medidas fuera de los tokens.
@@ -41,9 +45,11 @@ Al crear o modificar páginas, layouts, componentes, estilos o navegación en `a
 - [ ] Metadatos definidos en rutas públicas.
 
 ## Definición de terminado
+
 Verificación de `AGENTS.md` §7.9 en verde y checklist completo.
 
 ## Referencias
+
 - Acceso a datos e IA: `AGENTS.md` §7.2–7.4.
 - Identidad visual, componentes base y patrones: `framework/standards/ui.md`.
 - Especificación de páginas: `framework/templates/page.md`.

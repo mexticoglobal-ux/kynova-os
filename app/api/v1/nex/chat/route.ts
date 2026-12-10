@@ -2,7 +2,12 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { api, fail, ok, readBody } from "@/lib/api/handler";
 import { can } from "@/lib/contracts/backend";
 import { parseNexChatInput, parseNexChatOutput } from "@/lib/contracts/nex-chat";
-import { chatActivatedFor, createAiBudgetServerStore, createNexChatCall, NEX_CHAT_AI } from "@/lib/ai/nex-chat";
+import {
+  chatActivatedFor,
+  createAiBudgetServerStore,
+  createNexChatCall,
+  NEX_CHAT_AI,
+} from "@/lib/ai/nex-chat";
 import type { WorkersAiBinding } from "@/lib/ai/types";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +26,11 @@ export const POST = api(async ({ db, userId, request }) => {
   try {
     const context = await getCloudflareContext({ async: true });
     workerEnv = context.env as typeof workerEnv;
-    const stringBindings = Object.fromEntries(Object.entries(context.env).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+    const stringBindings = Object.fromEntries(
+      Object.entries(context.env).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    );
     env = { ...process.env, ...stringBindings };
   } catch {
     return fail("not_configured", 503);
@@ -43,7 +52,8 @@ export const POST = api(async ({ db, userId, request }) => {
   });
   if (!call) return fail("not_configured", 503);
   if (!call.controlled.fits(call.prompt)) return fail("input_too_large", 413);
-  if (!(await call.controlled.budget.reserve().catch(() => false))) return fail("budget_unavailable", 429);
+  if (!(await call.controlled.budget.reserve().catch(() => false)))
+    return fail("budget_unavailable", 429);
 
   let raw: string;
   try {

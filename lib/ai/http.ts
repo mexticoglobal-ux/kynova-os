@@ -13,12 +13,24 @@ export function kindOfStatus(status: number): ProviderErrorKind {
 }
 
 /** Sends a JSON POST. A failed status, a network failure and an abort all become a ProviderError. */
-export async function postJson(fetchImpl: typeof fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal): Promise<Response> {
+export async function postJson(
+  fetchImpl: typeof fetch,
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+  signal: AbortSignal,
+): Promise<Response> {
   let response: Response;
   try {
-    response = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal });
+    response = await fetchImpl(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal,
+    });
   } catch (error) {
-    if (signal.aborted || (error instanceof Error && error.name === "AbortError")) throw new ProviderError("timeout");
+    if (signal.aborted || (error instanceof Error && error.name === "AbortError"))
+      throw new ProviderError("timeout");
     throw new ProviderError("network");
   }
   if (!response.ok) {
@@ -66,7 +78,9 @@ async function* lines(response: Response): AsyncGenerator<string, void> {
 }
 
 /** Server-sent events: the `data:` payload of each event (and its `event:` name when there is one). */
-export async function* sseEvents(response: Response): AsyncGenerator<{ event: string | null; data: string }, void> {
+export async function* sseEvents(
+  response: Response,
+): AsyncGenerator<{ event: string | null; data: string }, void> {
   let event: string | null = null;
   const data: string[] = [];
   for await (const line of lines(response)) {
@@ -110,4 +124,5 @@ export function at(value: unknown, ...path: (string | number)[]): unknown {
   return current;
 }
 export const text = (value: unknown): string => (typeof value === "string" ? value : "");
-export const count = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : undefined);
+export const count = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : undefined;

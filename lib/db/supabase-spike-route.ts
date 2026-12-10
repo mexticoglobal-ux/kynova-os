@@ -4,13 +4,29 @@ import { isSessionCookie } from "./supabase-auth-cookies";
 import { getSupabaseSpikeConfig } from "./supabase-spike-config";
 
 /** `signingIn`: for the routes that establish a session (ask for a code or link, verify it, exchange it). They do not read the old session (see supabase-auth-cookies.ts, rule 2). Signing out must read it. */
-export function createSupabaseSpikeRouteClient(request: NextRequest, response: NextResponse, options: { signingIn?: boolean } = {}) {
+export function createSupabaseSpikeRouteClient(
+  request: NextRequest,
+  response: NextResponse,
+  options: { signingIn?: boolean } = {},
+) {
   const config = getSupabaseSpikeConfig();
   if (!config) throw new Error("Supabase spike is not configured.");
-  const old = new Set(options.signingIn ? request.cookies.getAll().map(({ name }) => name).filter(isSessionCookie) : []);
+  const old = new Set(
+    options.signingIn
+      ? request.cookies
+          .getAll()
+          .map(({ name }) => name)
+          .filter(isSessionCookie)
+      : [],
+  );
 
   return createServerClient(config.url, config.publishableKey, {
-    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" },
+    cookieOptions: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    },
     cookies: {
       getAll: () => request.cookies.getAll().filter(({ name }) => !old.has(name)),
       setAll(cookiesToSet) {

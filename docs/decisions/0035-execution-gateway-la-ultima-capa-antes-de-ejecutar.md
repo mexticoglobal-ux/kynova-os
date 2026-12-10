@@ -1,18 +1,20 @@
 # ADR-0035: Execution Gateway, la última capa antes de la ejecución real
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-13 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · gateway · solicitud de ejecución · validación · aprobación · dependencias · nivel 3 · multiempresa · determinismo |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                                                                               |
+| **Fecha**          | 2026-11-13                                                                                                              |
+| **Decisores**      | Jeffrey Hernandez                                                                                                       |
+| **Etiquetas**      | nex · gateway · solicitud de ejecución · validación · aprobación · dependencias · nivel 3 · multiempresa · determinismo |
+| **Sustituye a**    | —                                                                                                                       |
+| **Sustituido por** | —                                                                                                                       |
 
 ## Contexto
+
 El Runtime Orchestrator (ADR-0032) decide qué se ejecuta, el Worker Runtime (ADR-0033) cómo vive cada Worker y el Worker OS (ADR-0034) qué es capaz de hacer. Falta la pieza que, justo antes de ejecutar, **valida todo junto** y deja una solicitud de ejecución clara. Este sprint construye **una capa nueva**, `lib/nex/execution-gateway/`, sin modificar KOE, el AI Gateway, el Runtime, el Backend Core, el Integration Hub, los Connectors, el Worker Runtime, el Worker OS, el Copilot, el RAG, el Knowledge Graph, la Memoria, el Runtime Orchestrator ni el Execution Engine. **No ejecuta nada**: no llama a APIs, Connectors, Runtime, Workers ni IA, no aprueba y no cambia ninguna autorización.
 
 ## Decisión
+
 1. **Flujo y parada:** plan aprobado → Runtime Orchestrator → Worker Runtime → Worker OS → Execution Gateway → **Execution Request** → **STOP**. No existe ningún estado «enviado» o «ejecutando»: una solicitud Ready es la descripción de un trabajo, y `dispatch` solo **lista** las solicitudes Ready en orden, sin cambiar nada.
 2. **Hechos planos, sin importar otras capas:** el Gateway recibe como datos estructurales lo que dicen las otras capas (el plan y sus pasos, el estado y la versión del worker en el Worker Runtime, y el estado, las capacidades, herramientas, permisos y límites del worker en el Worker OS). Un sprint posterior decide cómo alimentarlo.
 3. **Ocho estados y nada más:** Pending, Validated, WaitingApproval, Ready, Blocked, Rejected, Cancelled y Expired, con una tabla cerrada. Una solicitud solo llega a Ready pasando por Validated; Rejected, Cancelled y Expired son finales.
@@ -31,6 +33,7 @@ El Runtime Orchestrator (ADR-0032) decide qué se ejecuta, el Worker Runtime (AD
 16. **Multiempresa y determinismo:** los hechos, las solicitudes y las métricas están aislados por empresa (un plan o un worker de otra empresa no existe para esta); sin reloj, azar, red, base de datos ni IA, y el mismo guion da el mismo estado, registro y métricas.
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con hechos de ejemplo escritos a mano; **no** se probó con las estructuras reales de las otras capas (importarlas habría roto sus propias pruebas de aislamiento). El sprint que conecte tendrá que escribir el adaptador y probar que encaja. Los límites de timeout, el máximo de reintentos (5), la vigencia de una solicitud (1 hora) y la regla de versión son **valores de partida míos**.
 - **Interpretaciones a confirmar:** (a) «el Gateway nunca aprueba» y «solo personas pueden aprobar» se resolvieron leyendo la aprobación del plan como un hecho y exigiendo que quien la dio sea una persona con el rol del nivel; por eso no hay un evento de aprobar aquí; (b) un worker en Busy con capacidad libre se acepta; (c) Background se agregó como quinta prioridad y el plan puede traerla; (d) un Worker Runtime y un Worker OS con versiones distintas bloquean.
 - **Una solicitud por paso:** el id es `er:<plan>:<paso>`; una solicitud terminada (rechazada, cancelada o expirada) impide crear otra igual. Reintentar un paso con una solicitud nueva requerirá un número de revisión: queda pendiente.
@@ -39,4 +42,5 @@ El Runtime Orchestrator (ADR-0032) decide qué se ejecuta, el Worker Runtime (AD
 - **No hecho a propósito:** ninguna ejecución, Runtime o Workers reales, APIs, IA, Docker, Kubernetes, Event Bus real, base de datos, persistencia, WebSockets, pantallas, migración ni despliegue.
 
 ## Referencias
+
 ADR-0009, ADR-0031, ADR-0032, ADR-0033, ADR-0034, `lib/nex/execution-gateway/execution-gateway.test.ts`.

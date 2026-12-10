@@ -13,15 +13,15 @@ Primero analizas y decides; después ejecutas dentro del alcance aprobado; al fi
 
 ## 2. Stack de KYNOVA OS
 
-| Capa | Tecnología |
-|------|------------|
-| Framework | Next.js 15 (App Router) · React 19 · TypeScript 5 |
-| UI | Tailwind CSS 3 · Framer Motion 11 · lucide-react · clsx |
-| Plataforma | Cloudflare Workers vía OpenNext · AI Gateway · KV · R2 · Hyperdrive |
-| IA | Workers AI y proveedores adicionales, siempre detrás de `lib/ai/` |
-| Datos | Supabase (Postgres + RLS por tenant), acceso solo por `lib/db/` |
-| Contratos | Esquemas compartidos en `lib/contracts/` |
-| Repositorio | GitHub (CI, revisión de PRs, previews) |
+| Capa        | Tecnología                                                          |
+| ----------- | ------------------------------------------------------------------- |
+| Framework   | Next.js 15 (App Router) · React 19 · TypeScript 5                   |
+| UI          | Tailwind CSS 3 · Framer Motion 11 · lucide-react · clsx             |
+| Plataforma  | Cloudflare Workers vía OpenNext · AI Gateway · KV · R2 · Hyperdrive |
+| IA          | Workers AI y proveedores adicionales, siempre detrás de `lib/ai/`   |
+| Datos       | Supabase (Postgres + RLS por tenant), acceso solo por `lib/db/`     |
+| Contratos   | Esquemas compartidos en `lib/contracts/`                            |
+| Repositorio | GitHub (CI, revisión de PRs, previews)                              |
 
 Comandos: la fuente de verdad son los `scripts` de `package.json`. Typecheck: `npx tsc --noEmit`.
 Si un componente del stack aún no existe en el repo, consulta `docs/STATE.md` antes de asumirlo.
@@ -47,11 +47,11 @@ Si un componente del stack aún no existe en el repo, consulta `docs/STATE.md` a
 
 - Viven en `.claude/rules/` y se cargan **automáticamente** según la ruta que tocas:
 
-| Regla | Aplica a |
-|-------|----------|
-| `ui.md` | `app/**`, `components/**` |
-| `api.md` | `app/api/**` |
-| `ai.md` | `lib/ai/**`, `prompts/**` |
+| Regla     | Aplica a                   |
+| --------- | -------------------------- |
+| `ui.md`   | `app/**`, `components/**`  |
+| `api.md`  | `app/api/**`               |
+| `ai.md`   | `lib/ai/**`, `prompts/**`  |
 | `data.md` | `supabase/**`, `lib/db/**` |
 
 - No las cargues manualmente ni copies su contenido en Skills o respuestas.
@@ -59,12 +59,12 @@ Si un componente del stack aún no existe en el repo, consulta `docs/STATE.md` a
 
 ## 6. Cómo usar MEMORY
 
-| Archivo | Leer | Escribir |
-|---------|------|----------|
-| `docs/STATE.md` | Al iniciar toda tarea M o L | Cambió el foco, el estado de un módulo, la deuda o hay trabajo en curso |
-| `docs/decisions/` | Antes de cambios estructurales (busca por tema; no leas todos) | Toda decisión estructural → nuevo ADR desde `0000-template.md` |
-| `docs/DOMAIN.md` | Si la tarea toca semántica de negocio | Se descubre o define un concepto de dominio |
-| `docs/modules/` | Si la tarea toca un módulo concreto | Cambia el alcance o el contrato de un módulo |
+| Archivo           | Leer                                                           | Escribir                                                                |
+| ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `docs/STATE.md`   | Al iniciar toda tarea M o L                                    | Cambió el foco, el estado de un módulo, la deuda o hay trabajo en curso |
+| `docs/decisions/` | Antes de cambios estructurales (busca por tema; no leas todos) | Toda decisión estructural → nuevo ADR desde `0000-template.md`          |
+| `docs/DOMAIN.md`  | Si la tarea toca semántica de negocio                          | Se descubre o define un concepto de dominio                             |
+| `docs/modules/`   | Si la tarea toca un módulo concreto                            | Cambia el alcance o el contrato de un módulo                            |
 
 - Precedencia: código > ADR vigente > `STATE.md` > memoria personal.
 - No registres en MEMORY lo que git ya registra (qué archivos cambiaron, diffs, historial).
@@ -74,11 +74,11 @@ Si un componente del stack aún no existe en el repo, consulta `docs/STATE.md` a
 
 Aplica `AGENTS.md` §5 y tradúcelo así en Claude Code:
 
-| Tamaño | Workflow | En Claude Code |
-|--------|----------|----------------|
-| **S** | W1 | Ejecuta directamente; verifica con los hooks. Sin brief visible ni agentes |
-| **M** | W2 | Brief breve → Skill de dominio → verificación → `/code-review` → `kyn-ship` |
-| **L** | W3 | Explore → modo plan (agente Plan si hay alternativas reales) → ADR → aprobación → fases → `/code-review` + `/security-review` → `kyn-ship` |
+| Tamaño | Workflow | En Claude Code                                                                                                                             |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **S**  | W1       | Ejecuta directamente; verifica con los hooks. Sin brief visible ni agentes                                                                 |
+| **M**  | W2       | Brief breve → Skill de dominio → verificación → `/code-review` → `kyn-ship`                                                                |
+| **L**  | W3       | Explore → modo plan (agente Plan si hay alternativas reales) → ADR → aprobación → fases → `/code-review` + `/security-review` → `kyn-ship` |
 
 - Las banderas de riesgo elevan el tamaño **antes** de elegir workflow.
 - Incidente en producción → W4. Preguntas o análisis → W5 (sin editar).
@@ -86,22 +86,22 @@ Aplica `AGENTS.md` §5 y tradúcelo así en Claude Code:
 
 **Mapa de roles a herramientas**
 
-| Rol (`AGENTS.md` §6) | Herramienta en Claude Code |
-|----------------------|----------------------------|
-| Brain | Sesión principal |
-| Explorer | Agente nativo Explore |
-| Planner | Modo plan + agente nativo Plan |
-| Reviewer | `/code-review` |
-| Security | `/security-review` |
+| Rol (`AGENTS.md` §6) | Herramienta en Claude Code     |
+| -------------------- | ------------------------------ |
+| Brain                | Sesión principal               |
+| Explorer             | Agente nativo Explore          |
+| Planner              | Modo plan + agente nativo Plan |
+| Reviewer             | `/code-review`                 |
+| Security             | `/security-review`             |
 
 **Skills de KAF**
 
-| Skill | Dominio |
-|-------|---------|
-| `kyn-data` | Esquema, migraciones, RLS, tipos generados |
-| `kyn-ai` | NEX, prompts, proveedores, evals |
-| `kyn-module` | Módulos de negocio de punta a punta |
-| `kyn-ship` | Cierre: verificar, actualizar MEMORY, commit, PR, deploy |
+| Skill        | Dominio                                                  |
+| ------------ | -------------------------------------------------------- |
+| `kyn-data`   | Esquema, migraciones, RLS, tipos generados               |
+| `kyn-ai`     | NEX, prompts, proveedores, evals                         |
+| `kyn-module` | Módulos de negocio de punta a punta                      |
+| `kyn-ship`   | Cierre: verificar, actualizar MEMORY, commit, PR, deploy |
 
 Si la tarea cruza dominios, el orden es: datos → contratos → IA → módulo.
 
@@ -132,19 +132,19 @@ Si la tarea cruza dominios, el orden es: datos → contratos → IA → módulo.
 
 ## 10. Referencias
 
-| Archivo | Propósito |
-|---------|-----------|
-| `AGENTS.md` | Reglas, flujo, clasificación, roles y reglas no negociables (fuente de verdad) |
-| `.claude/settings.json` | Permisos, hooks de verificación y guardas |
-| `.claude/rules/` | Estándares por área |
-| `.claude/skills/` | `kyn-data`, `kyn-ai`, `kyn-module`, `kyn-ship` |
-| `.claude/commands/` | `/kyn-status`, `/kyn-brief`, `/kyn-adr`, `/kyn-handoff` |
-| `.mcp.json` | Servidores MCP del proyecto: GitHub, Cloudflare, Supabase |
-| `wrangler.jsonc` | Bindings y entornos de Cloudflare |
-| `docs/STATE.md` | Estado vivo, foco, trabajo en curso y deuda |
-| `docs/decisions/` | ADRs |
-| `docs/DOMAIN.md` | Glosario y modelo de negocio |
-| `docs/modules/` | Documentación por módulo |
-| `framework/` | Catálogo (`REGISTRY.md`), versión, workflows, estándares complementarios y plantillas |
-| `prompts/` | Prompts de producto de NEX y sus evals |
-| `CLAUDE.local.md` | Preferencias personales (no versionado) |
+| Archivo                 | Propósito                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `AGENTS.md`             | Reglas, flujo, clasificación, roles y reglas no negociables (fuente de verdad)        |
+| `.claude/settings.json` | Permisos, hooks de verificación y guardas                                             |
+| `.claude/rules/`        | Estándares por área                                                                   |
+| `.claude/skills/`       | `kyn-data`, `kyn-ai`, `kyn-module`, `kyn-ship`                                        |
+| `.claude/commands/`     | `/kyn-status`, `/kyn-brief`, `/kyn-adr`, `/kyn-handoff`                               |
+| `.mcp.json`             | Servidores MCP del proyecto: GitHub, Cloudflare, Supabase                             |
+| `wrangler.jsonc`        | Bindings y entornos de Cloudflare                                                     |
+| `docs/STATE.md`         | Estado vivo, foco, trabajo en curso y deuda                                           |
+| `docs/decisions/`       | ADRs                                                                                  |
+| `docs/DOMAIN.md`        | Glosario y modelo de negocio                                                          |
+| `docs/modules/`         | Documentación por módulo                                                              |
+| `framework/`            | Catálogo (`REGISTRY.md`), versión, workflows, estándares complementarios y plantillas |
+| `prompts/`              | Prompts de producto de NEX y sus evals                                                |
+| `CLAUDE.local.md`       | Preferencias personales (no versionado)                                               |

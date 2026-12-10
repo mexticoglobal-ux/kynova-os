@@ -14,7 +14,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     return (
       <main className="grid min-h-screen place-items-center p-6">
         <p role="alert" className="card max-w-md p-6 text-center text-ink-soft">
-          No pudimos conectar con el servidor. Tus datos están a salvo: recarga la página en un momento.
+          No pudimos conectar con el servidor. Tus datos están a salvo: recarga la página en un
+          momento.
         </p>
       </main>
     );
@@ -33,7 +34,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!state.active) redirect("/onboarding");
   const { session, active } = state;
   return (
-    <SessionProvider backend={{ userId: session.userId, email: session.email, displayName: session.displayName, memberships: session.memberships, active }}>
+    <SessionProvider
+      backend={{
+        userId: session.userId,
+        email: session.email,
+        displayName: session.displayName,
+        memberships: session.memberships,
+        active,
+      }}
+    >
       <PipelineProvider backend={{ tenantId: active.tenantId }} seed={false}>
         <AppShell>{children}</AppShell>
       </PipelineProvider>

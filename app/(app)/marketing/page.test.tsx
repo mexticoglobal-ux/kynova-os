@@ -24,11 +24,21 @@ describe("Marketing page", () => {
     );
 
     const pageTitle = screen.getByRole("heading", { level: 1, name: es.modules.marketing.title });
-    const studioTitle = await screen.findByRole("heading", { level: 2, name: es.creatorStudio.title });
-    const campaigns = screen.getByRole("heading", { level: 2, name: es.modules.marketing.tableTitle });
+    const studioTitle = await screen.findByRole("heading", {
+      level: 2,
+      name: es.creatorStudio.title,
+    });
+    const campaigns = screen.getByRole("heading", {
+      level: 2,
+      name: es.modules.marketing.tableTitle,
+    });
 
-    expect(pageTitle.compareDocumentPosition(studioTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(studioTitle.compareDocumentPosition(campaigns) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      pageTitle.compareDocumentPosition(studioTitle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      studioTitle.compareDocumentPosition(campaigns) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getAllByText(es.common.demoData).length).toBeGreaterThan(0);
   });
 });

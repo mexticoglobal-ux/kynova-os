@@ -16,5 +16,7 @@ export function loadPrompt(id: string): LoadedPrompt | null {
 export function instructionsOf(id: string, options: { allowDraft?: boolean } = {}): string | null {
   const prompt = loadPrompt(id);
   if (!prompt) return null;
-  return prompt.status === "active" || (options.allowDraft === true && prompt.status === "draft") ? prompt.instructions : null;
+  return prompt.status === "active" || (options.allowDraft === true && prompt.status === "draft")
+    ? prompt.instructions
+    : null;
 }

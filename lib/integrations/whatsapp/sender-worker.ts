@@ -10,21 +10,36 @@ import { sendApprovedWhatsappText, type WhatsappCloudConfig } from "./send-appro
 export type WhatsappSenderDeps = {
   claim(): Promise<ClaimedReply[]>;
   credential(tenantId: string, integrationAccountId: string): Promise<WhatsappCloudConfig | null>;
-  send(config: WhatsappCloudConfig, message: { approval: "approved"; recipient: string; text: string }): Promise<OutboxResult>;
+  send(
+    config: WhatsappCloudConfig,
+    message: { approval: "approved"; recipient: string; text: string },
+  ): Promise<OutboxResult>;
   complete(id: string, claimToken: string, result: OutboxResult): Promise<unknown>;
 };
 
-export type WhatsappSenderSummary = { disabled: true } | { disabled: false; claimed: number; completed: number };
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+export type WhatsappSenderSummary =
+  { disabled: true } | { disabled: false; claimed: number; completed: number };
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-function approvedText(reply: ClaimedReply): { approval: "approved"; recipient: string; text: string } | null {
+function approvedText(
+  reply: ClaimedReply,
+): { approval: "approved"; recipient: string; text: string } | null {
   const text = isRecord(reply.payload.text) ? reply.payload.text.body : null;
-  if (reply.payload.type !== "text" || typeof reply.payload.to !== "string" || typeof text !== "string") return null;
+  if (
+    reply.payload.type !== "text" ||
+    typeof reply.payload.to !== "string" ||
+    typeof text !== "string"
+  )
+    return null;
   return { approval: "approved", recipient: reply.payload.to, text };
 }
 
 /** Processes only human-approved text. Disabled unless Preview explicitly opts in. */
-export async function runWhatsappSender(enabled: boolean, deps: WhatsappSenderDeps): Promise<WhatsappSenderSummary> {
+export async function runWhatsappSender(
+  enabled: boolean,
+  deps: WhatsappSenderDeps,
+): Promise<WhatsappSenderSummary> {
   if (!enabled) return { disabled: true };
   const replies = await deps.claim();
   let completed = 0;
@@ -67,7 +82,8 @@ export async function runWhatsappSenderFromEnv(env: EnvSource): Promise<Whatsapp
   const client = await new SupabaseClients(loadConfig(env), secrets).serviceClient();
   return runWhatsappSender(true, {
     claim: () => claimWhatsappReplies(client, 10, 120),
-    credential: (tenantId, accountId) => loadWhatsappCredential(client, secrets, tenantId, accountId),
+    credential: (tenantId, accountId) =>
+      loadWhatsappCredential(client, secrets, tenantId, accountId),
     send: sendApprovedWhatsappText,
     complete: (id, claimToken, result) => completeWhatsappReply(client, id, claimToken, result),
   });

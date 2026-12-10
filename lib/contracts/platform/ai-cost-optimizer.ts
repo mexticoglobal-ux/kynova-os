@@ -6,13 +6,26 @@
 import type { Clearance, ModelClass, Priority } from "./koe-registry";
 import { PRIORITY_RANK } from "./koe-registry";
 import type { AiSpecialty, PolicyId } from "./ai-decision";
-import { MODEL_REGISTRY, PRIVACY_RANK, costOf, knownRegion, policyFor, requiredPrivacy, unknownModels, type ModelPolicy, type ModelProfile } from "./ai-model-registry";
+import {
+  MODEL_REGISTRY,
+  PRIVACY_RANK,
+  costOf,
+  knownRegion,
+  policyFor,
+  requiredPrivacy,
+  unknownModels,
+  type ModelPolicy,
+  type ModelProfile,
+} from "./ai-model-registry";
 
 /** KOE validates what a company configures through these, so it never has to read the registry itself. */
 export { knownRegion, unknownModels };
 
 /** What a model must be able to do for each specialty. */
-export const SPECIALTY_NEEDS: Record<AiSpecialty, { needs: readonly ModelClass[]; tools: boolean }> = {
+export const SPECIALTY_NEEDS: Record<
+  AiSpecialty,
+  { needs: readonly ModelClass[]; tools: boolean }
+> = {
   conversation: { needs: ["fast", "multilingual"], tools: false },
   summarization: { needs: ["reasoning", "multilingual"], tools: false },
   analysis: { needs: ["reasoning", "multilingual"], tools: false },
@@ -39,7 +52,12 @@ export type OptimizerInput = {
   size: WorkSize;
   models?: readonly ModelProfile[];
 };
-export type RankedModel = { model: string; label: string; score: number; estimatedCostMicros: number };
+export type RankedModel = {
+  model: string;
+  label: string;
+  score: number;
+  estimatedCostMicros: number;
+};
 export type Recommendation = {
   /** The recommended model, or `null` when none fits. */
   model: string | null;
@@ -54,40 +72,67 @@ export type Recommendation = {
 };
 
 /** Why a model cannot serve the work. Empty when it can. */
-export function rejections(profile: ModelProfile, input: OptimizerInput, policy: ModelPolicy): string[] {
+export function rejections(
+  profile: ModelProfile,
+  input: OptimizerInput,
+  policy: ModelPolicy,
+): string[] {
   const spec = SPECIALTY_NEEDS[input.specialty];
   const reasons: string[] = [];
   if (!profile.enabled) reasons.push("desactivado");
-  if (input.allowedModels.length > 0 && !input.allowedModels.includes(profile.id)) reasons.push("no permitido por la empresa");
+  if (input.allowedModels.length > 0 && !input.allowedModels.includes(profile.id))
+    reasons.push("no permitido por la empresa");
   const missing = spec.needs.filter((need) => !profile.capabilities.includes(need));
   if (missing.length > 0) reasons.push(`sin capacidad: ${missing.join(", ")}`);
-  if (profile.maxContextTokens < input.size.inputTokens + input.size.outputTokens) reasons.push("contexto insuficiente");
+  if (profile.maxContextTokens < input.size.inputTokens + input.size.outputTokens)
+    reasons.push("contexto insuficiente");
   if (spec.tools && !profile.supportsTools) reasons.push("sin herramientas");
-  if (PRIVACY_RANK[profile.privacy] < requiredPrivacy(input.privacy, policy)) reasons.push("privacidad insuficiente para estos datos");
-  if (input.region && !profile.regions.includes(input.region)) reasons.push("fuera de la región de la empresa");
+  if (PRIVACY_RANK[profile.privacy] < requiredPrivacy(input.privacy, policy))
+    reasons.push("privacidad insuficiente para estos datos");
+  if (input.region && !profile.regions.includes(input.region))
+    reasons.push("fuera de la región de la empresa");
   return reasons;
 }
 
 /** A score from 0 to 100 under the policy's weights. Cost is judged against the other candidates, so the same model scores differently in a different field. */
-export function scoreModel(profile: ModelProfile, policy: ModelPolicy, candidates: readonly ModelProfile[]): number {
+export function scoreModel(
+  profile: ModelProfile,
+  policy: ModelPolicy,
+  candidates: readonly ModelProfile[],
+): number {
   const costs = candidates.map((item) => item.costMicrosPer1k);
   const low = Math.min(...costs);
   const high = Math.max(...costs);
   const parts = {
-    cost: high === low ? 1 : (high - profile.costMicrosPer1k) / (high - low), quality: (profile.quality - 1) / 4, speed: (profile.speed - 1) / 4, privacy: PRIVACY_RANK[profile.privacy] / PRIVACY_RANK.local,
+    cost: high === low ? 1 : (high - profile.costMicrosPer1k) / (high - low),
+    quality: (profile.quality - 1) / 4,
+    speed: (profile.speed - 1) / 4,
+    privacy: PRIVACY_RANK[profile.privacy] / PRIVACY_RANK.local,
   };
   const w = policy.weights;
-  return Math.round(((parts.cost * w.cost + parts.quality * w.quality + parts.speed * w.speed + parts.privacy * w.privacy) / (w.cost + w.quality + w.speed + w.privacy)) * 100);
+  return Math.round(
+    ((parts.cost * w.cost +
+      parts.quality * w.quality +
+      parts.speed * w.speed +
+      parts.privacy * w.privacy) /
+      (w.cost + w.quality + w.speed + w.privacy)) *
+      100,
+  );
 }
 
 /** How sure the recommendation is: a clear lead, a single fit, or a close call, lowered when the budget is nearly used. */
-export function confidenceOf(ranking: readonly RankedModel[], withinBudget: boolean, budgetMicros: number | null): Confidence {
+export function confidenceOf(
+  ranking: readonly RankedModel[],
+  withinBudget: boolean,
+  budgetMicros: number | null,
+): Confidence {
   const first = ranking[0];
   if (!first || !withinBudget) return "low";
   const second = ranking[1];
   const lead = second ? first.score - second.score : 100;
   let level: Confidence = lead >= 15 ? "high" : lead >= 5 ? "medium" : "low";
-  if (level === "high" && budgetMicros !== null && first.estimatedCostMicros > budgetMicros * 0.8) level = "medium";
+  if (level === "high" && budgetMicros !== null && first.estimatedCostMicros > budgetMicros * 0.8)
+    level = "medium";
   return level;
 }
 
@@ -102,20 +147,43 @@ export function optimize(input: OptimizerInput): Recommendation {
   const eligible: ModelProfile[] = [];
   for (const profile of models) {
     const reasons = rejections(profile, input, policy);
-    if (reasons.length === 0) eligible.push(profile); else rejected.push({ model: profile.id, reasons });
+    if (reasons.length === 0) eligible.push(profile);
+    else rejected.push({ model: profile.id, reasons });
   }
   const tokens = input.size.inputTokens + input.size.outputTokens;
   const prefersQuality = PRIORITY_RANK[input.priority] >= PRIORITY_RANK.high;
   const ranked = eligible
-    .map((profile) => ({ profile, score: scoreModel(profile, policy, eligible), estimatedCostMicros: costOf(profile, tokens) }))
-    .sort((a, b) => b.score - a.score || (prefersQuality ? b.profile.quality - a.profile.quality : 0) || a.estimatedCostMicros - b.estimatedCostMicros || a.profile.id.localeCompare(b.profile.id));
-  const ranking: RankedModel[] = ranked.map((item) => ({ model: item.profile.id, label: item.profile.label, score: item.score, estimatedCostMicros: item.estimatedCostMicros }));
+    .map((profile) => ({
+      profile,
+      score: scoreModel(profile, policy, eligible),
+      estimatedCostMicros: costOf(profile, tokens),
+    }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        (prefersQuality ? b.profile.quality - a.profile.quality : 0) ||
+        a.estimatedCostMicros - b.estimatedCostMicros ||
+        a.profile.id.localeCompare(b.profile.id),
+    );
+  const ranking: RankedModel[] = ranked.map((item) => ({
+    model: item.profile.id,
+    label: item.profile.label,
+    score: item.score,
+    estimatedCostMicros: item.estimatedCostMicros,
+  }));
   const top = ranking[0];
   const estimatedCostMicros = top?.estimatedCostMicros ?? 0;
   const withinBudget = input.budgetMicros === null || estimatedCostMicros <= input.budgetMicros;
   return {
-    model: top?.model ?? null, alternatives: ranking.slice(1).map((item) => item.model), ranking, rejected, estimatedCostMicros, withinBudget,
+    model: top?.model ?? null,
+    alternatives: ranking.slice(1).map((item) => item.model),
+    ranking,
+    rejected,
+    estimatedCostMicros,
+    withinBudget,
     confidence: confidenceOf(ranking, withinBudget, input.budgetMicros),
-    reason: top ? `${top.label} · ${policy.label} · puntaje ${top.score}` : `ningún modelo cumple: ${rejected.map((item) => `${item.model} (${item.reasons[0] ?? "?"})`).join("; ")}`,
+    reason: top
+      ? `${top.label} · ${policy.label} · puntaje ${top.score}`
+      : `ningún modelo cumple: ${rejected.map((item) => `${item.model} (${item.reasons[0] ?? "?"})`).join("; ")}`,
   };
 }

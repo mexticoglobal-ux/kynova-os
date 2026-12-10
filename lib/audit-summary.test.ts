@@ -5,12 +5,22 @@ import { DIMENSION_COPY } from "@/lib/audit-copy";
 import { NOVA_DRAFT_PACK } from "@/lib/audit-packs/nova-draft";
 import { buildSummary, scoreStatus } from "./audit-summary";
 
-const all = (level: MaturityLevel): AuditAnswers => Object.fromEntries(AUDIT_DIMENSIONS.map((dimension) => [dimension, level])) as AuditAnswers;
+const all = (level: MaturityLevel): AuditAnswers =>
+  Object.fromEntries(AUDIT_DIMENSIONS.map((dimension) => [dimension, level])) as AuditAnswers;
 const catalog = NOVA_DRAFT_PACK.catalog;
 
 describe("consultant summary", () => {
   it("always answers the five questions, with the three biggest gaps as opportunities", () => {
-    const summary = buildSummary(runAudit({ ...all("defined"), capture: "none", web: "none", followUp: "adHoc", social: "adHoc" }), { catalog });
+    const summary = buildSummary(
+      runAudit({
+        ...all("defined"),
+        capture: "none",
+        web: "none",
+        followUp: "adHoc",
+        social: "adHoc",
+      }),
+      { catalog },
+    );
     expect(summary.found.length).toBeGreaterThanOrEqual(2);
     expect(summary.opportunities.map((o) => o.dimension)).toEqual(["capture", "web", "followUp"]);
     expect(summary.first).toContain(DIMENSION_COPY.capture.opportunity.action);
@@ -40,13 +50,18 @@ describe("consultant summary", () => {
 
   it("speaks in usted or tú and names the business when given", () => {
     const result = runAudit(all("none"));
-    expect(buildSummary(result, { treatment: "usted", businessName: " Café Sol " }).found[0]).toMatch(/^Según lo que usted me indicó, Café Sol/);
-    expect(buildSummary(result, { treatment: "tu" }).found[0]).toMatch(/^Según lo que me indicaste, tu negocio/);
+    expect(
+      buildSummary(result, { treatment: "usted", businessName: " Café Sol " }).found[0],
+    ).toMatch(/^Según lo que usted me indicó, Café Sol/);
+    expect(buildSummary(result, { treatment: "tu" }).found[0]).toMatch(
+      /^Según lo que me indicaste, tu negocio/,
+    );
   });
 
   it("never mentions prices, deadlines or guaranteed results in any copy", () => {
     const text = JSON.stringify([DIMENSION_COPY, NOVA_DRAFT_PACK.services]).toLowerCase();
-    for (const word of ["$", "garantiz", "precio", "días hábiles"]) expect(text).not.toContain(word);
+    for (const word of ["$", "garantiz", "precio", "días hábiles"])
+      expect(text).not.toContain(word);
     expect(text).not.toMatch(/en \d+ (días|semanas|meses)/);
   });
 
@@ -62,9 +77,15 @@ describe("consultant summary", () => {
   it("gives the score a plain-language status that names what to improve", () => {
     const intermediate = runAudit({ ...all("defined"), capture: "none", automation: "adHoc" });
     expect(intermediate.band).toBe("intermediate");
-    expect(scoreStatus(intermediate)).toBe("Su empresa tiene una buena base, pero existen oportunidades importantes para atraer más clientes y automatizar procesos.");
+    expect(scoreStatus(intermediate)).toBe(
+      "Su empresa tiene una buena base, pero existen oportunidades importantes para atraer más clientes y automatizar procesos.",
+    );
     expect(scoreStatus(intermediate, "tu")).toMatch(/^Tu empresa tiene una buena base/);
-    expect(scoreStatus(runAudit(all("none")), "usted", "Café Sol")).toMatch(/^Café Sol está empezando a construir su base digital, y existen oportunidades importantes para atraer más clientes/);
-    expect(scoreStatus(runAudit(all("optimized")))).toMatch(/base digital sólida, y el siguiente paso es sostener y medir/);
+    expect(scoreStatus(runAudit(all("none")), "usted", "Café Sol")).toMatch(
+      /^Café Sol está empezando a construir su base digital, y existen oportunidades importantes para atraer más clientes/,
+    );
+    expect(scoreStatus(runAudit(all("optimized")))).toMatch(
+      /base digital sólida, y el siguiente paso es sostener y medir/,
+    );
   });
 });

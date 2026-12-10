@@ -67,7 +67,8 @@ export const TASK_STATUS: Record<TaskStatus, { label: string; tone: BadgeTone; m
     queued: {
       label: "Aprobada",
       tone: "primary",
-      meaning: "Paquete aprobado y enviado a la cola de NEX. La generación empezará cuando el ejecutor esté habilitado.",
+      meaning:
+        "Paquete aprobado y enviado a la cola de NEX. La generación empezará cuando el ejecutor esté habilitado.",
     },
     running: {
       label: "En curso",

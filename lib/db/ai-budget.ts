@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { parseReserveOutcome, parseSettleOutcome, type BudgetStore } from "@/lib/contracts/ai-budget";
+import {
+  parseReserveOutcome,
+  parseSettleOutcome,
+  type BudgetStore,
+} from "@/lib/contracts/ai-budget";
 import { errorOf } from "./backend";
 
 // The AI budget in the database (ADR-0036, migration 20261118000100_ai_budget.sql): the only access to it. Every decision (the limit, idempotency, who may do what, the company) is made by
@@ -16,8 +20,20 @@ export function createAiBudgetStore(client: SupabaseClient): BudgetStore {
   };
   return {
     reserve: async (input) =>
-      parseReserveOutcome(await call("reserve_ai_budget", { p_tenant: input.tenantId, p_requested_by: input.requestedBy, p_purpose: input.purposeId, p_estimate_micros: input.estimateMicros, p_idempotency_key: input.idempotencyKey, p_ttl_seconds: input.ttlSeconds ?? 300 })),
-    settle: async (reservationId, attempts) => parseSettleOutcome(await call("settle_ai_budget", { p_reservation: reservationId, p_attempts: attempts })),
+      parseReserveOutcome(
+        await call("reserve_ai_budget", {
+          p_tenant: input.tenantId,
+          p_requested_by: input.requestedBy,
+          p_purpose: input.purposeId,
+          p_estimate_micros: input.estimateMicros,
+          p_idempotency_key: input.idempotencyKey,
+          p_ttl_seconds: input.ttlSeconds ?? 300,
+        }),
+      ),
+    settle: async (reservationId, attempts) =>
+      parseSettleOutcome(
+        await call("settle_ai_budget", { p_reservation: reservationId, p_attempts: attempts }),
+      ),
     release: async (reservationId) => {
       await call("release_ai_budget", { p_reservation: reservationId });
       return true;

@@ -3,16 +3,47 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_CONFIG, FUTURE_TABLES, WORKER_STATES, WORKER_TRANSITIONS, WorkerEventLog, WorkerRuntimeEngine, WorkerRuntimeObservability, backoffFor, buildWorkerRuntimeDashboard, canTransition, compareVersions, eligibility,
-  healthBand, healthParts, healthScore, newWorkerRuntimeState, permits, planAssignments, reduceWorkerRuntime, retryDecision, sanitizeDetail, toBusMessage, validateHeartbeat,
-  type Heartbeat, type Principal, type TaskSpec, type WorkerRecord, type WorkerRuntimeEvent, type WorkerSpec, type WorkerState,
+  DEFAULT_CONFIG,
+  FUTURE_TABLES,
+  WORKER_STATES,
+  WORKER_TRANSITIONS,
+  WorkerEventLog,
+  WorkerRuntimeEngine,
+  WorkerRuntimeObservability,
+  backoffFor,
+  buildWorkerRuntimeDashboard,
+  canTransition,
+  compareVersions,
+  eligibility,
+  healthBand,
+  healthParts,
+  healthScore,
+  newWorkerRuntimeState,
+  permits,
+  planAssignments,
+  reduceWorkerRuntime,
+  retryDecision,
+  sanitizeDetail,
+  toBusMessage,
+  validateHeartbeat,
+  type Heartbeat,
+  type Principal,
+  type TaskSpec,
+  type WorkerRecord,
+  type WorkerRuntimeEvent,
+  type WorkerSpec,
+  type WorkerState,
 } from "./index";
 
 const T1 = "tenant-nova";
 const T2 = "tenant-vida";
 const START = Date.parse("2026-11-13T10:00:00.000Z");
 const SEC = 1_000;
-const person = (tenantId: string, id: string, role: "viewer" | "member" | "manager" | "admin" | "owner"): Principal => ({ kind: "person", tenantId, id, role });
+const person = (
+  tenantId: string,
+  id: string,
+  role: "viewer" | "member" | "manager" | "admin" | "owner",
+): Principal => ({ kind: "person", tenantId, id, role });
 const ana = person(T1, "ana", "owner");
 const adela = person(T1, "adela", "admin");
 const marta = person(T1, "marta", "manager");
@@ -23,41 +54,131 @@ const system = (tenantId = T1): Principal => ({ kind: "system", tenantId });
 const nex = (tenantId = T1): Principal => ({ kind: "nex", tenantId });
 const wk = (id: string, tenantId = T1): Principal => ({ kind: "worker", tenantId, id });
 
-const spec = (id: string, over: Partial<WorkerSpec> = {}): WorkerSpec => ({ id, name: "SECRETO-NOMBRE", specialty: "sales", permissions: ["*"], version: "1.2.0", build: "b100", capabilities: ["email"], maxConcurrent: 2, queueLimit: 1, ...over });
-const job = (id: string, over: Partial<TaskSpec> = {}): TaskSpec => ({ id, specialty: "sales", action: "task.create", priority: "normal", ...over });
+const spec = (id: string, over: Partial<WorkerSpec> = {}): WorkerSpec => ({
+  id,
+  name: "SECRETO-NOMBRE",
+  specialty: "sales",
+  permissions: ["*"],
+  version: "1.2.0",
+  build: "b100",
+  capabilities: ["email"],
+  maxConcurrent: 2,
+  queueLimit: 1,
+  ...over,
+});
+const job = (id: string, over: Partial<TaskSpec> = {}): TaskSpec => ({
+  id,
+  specialty: "sales",
+  action: "task.create",
+  priority: "normal",
+  ...over,
+});
 
 function world(config: Partial<typeof DEFAULT_CONFIG> = {}) {
-  const clock = { t: START, advance(ms: number) { this.t += ms; } };
+  const clock = {
+    t: START,
+    advance(ms: number) {
+      this.t += ms;
+    },
+  };
   const engine = new WorkerRuntimeEngine({ now: () => clock.t, config });
   return { clock, engine };
 }
 type World = ReturnType<typeof world>;
-const ok = (result: { ok: boolean; refusal?: string; reasons?: readonly string[] }, label = "") => expect(result.ok, `${label} ${result.refusal} ${result.reasons}`).toBe(true);
+const ok = (result: { ok: boolean; refusal?: string; reasons?: readonly string[] }, label = "") =>
+  expect(result.ok, `${label} ${result.refusal} ${result.reasons}`).toBe(true);
 const iso = (ms: number) => new Date(ms).toISOString();
-const beatOf = (w: World, id: string, over: Partial<Heartbeat> = {}, tenantId = T1): Heartbeat => ({ workerId: id, companyId: tenantId, timestamp: iso(w.clock.t), cpu: 10, memory: 20, queueLength: 0, runningTasks: 0, version: "1.2.0", ...over });
+const beatOf = (w: World, id: string, over: Partial<Heartbeat> = {}, tenantId = T1): Heartbeat => ({
+  workerId: id,
+  companyId: tenantId,
+  timestamp: iso(w.clock.t),
+  cpu: 10,
+  memory: 20,
+  queueLength: 0,
+  runningTasks: 0,
+  version: "1.2.0",
+  ...over,
+});
 /** the worker reports, one second after the last thing that happened (timestamps only ever grow) */
-const beat = (w: World, id: string, over: Partial<Heartbeat> = {}, tenantId = T1) => { w.clock.advance(SEC); return w.engine.heartbeat(wk(id, tenantId), tenantId, beatOf(w, id, over, tenantId)); };
-const row = (w: World, id: string, tenantId = T1) => w.engine.workersFor(person(tenantId, "x", "owner")).find((entry) => entry.id === id)!;
+const beat = (w: World, id: string, over: Partial<Heartbeat> = {}, tenantId = T1) => {
+  w.clock.advance(SEC);
+  return w.engine.heartbeat(wk(id, tenantId), tenantId, beatOf(w, id, over, tenantId));
+};
+const row = (w: World, id: string, tenantId = T1) =>
+  w.engine.workersFor(person(tenantId, "x", "owner")).find((entry) => entry.id === id)!;
 const stateOf = (w: World, id: string, tenantId = T1): WorkerState => row(w, id, tenantId).state;
 const taskOf = (w: World, id: string) => w.engine.tasksFor(ana).find((entry) => entry.id === id)!;
 /** register → start → first heartbeat: Idle */
-const up = (w: World, id = "w1", over: Partial<WorkerSpec> = {}) => { ok(w.engine.register(ana, T1, spec(id, over)), "register"); ok(w.engine.start(ana, T1, id), "start"); ok(beat(w, id, { version: over.version ?? "1.2.0" }), "heartbeat"); };
-const sched = (w: World) => { const result = w.engine.schedule(system(), T1); ok(result, "schedule"); return result; };
-const give = (w: World, taskId: string, over: Partial<TaskSpec> = {}) => { ok(w.engine.submit(system(), T1, job(taskId, over)), "submit"); return sched(w); };
-const run = (w: World, taskId: string) => ok(w.engine.taskStart(system(), T1, taskId), `start ${taskId}`);
-const done = (w: World, taskId: string) => ok(w.engine.taskFinish(system(), T1, taskId, "completed"), `finish ${taskId}`);
-const tick = (w: World) => { const result = w.engine.tick(system(), T1); ok(result, "tick"); return result; };
+const up = (w: World, id = "w1", over: Partial<WorkerSpec> = {}) => {
+  ok(w.engine.register(ana, T1, spec(id, over)), "register");
+  ok(w.engine.start(ana, T1, id), "start");
+  ok(beat(w, id, { version: over.version ?? "1.2.0" }), "heartbeat");
+};
+const sched = (w: World) => {
+  const result = w.engine.schedule(system(), T1);
+  ok(result, "schedule");
+  return result;
+};
+const give = (w: World, taskId: string, over: Partial<TaskSpec> = {}) => {
+  ok(w.engine.submit(system(), T1, job(taskId, over)), "submit");
+  return sched(w);
+};
+const run = (w: World, taskId: string) =>
+  ok(w.engine.taskStart(system(), T1, taskId), `start ${taskId}`);
+const done = (w: World, taskId: string) =>
+  ok(w.engine.taskFinish(system(), T1, taskId, "completed"), `finish ${taskId}`);
+const tick = (w: World) => {
+  const result = w.engine.tick(system(), T1);
+  ok(result, "tick");
+  return result;
+};
 
 describe("States and transitions", () => {
   it("has exactly the fourteen states, no more", () => {
-    expect([...WORKER_STATES]).toEqual(["Created", "Starting", "Idle", "Reserved", "Busy", "Paused", "WaitingApproval", "Retrying", "Recovering", "Stopping", "Stopped", "Failed", "Offline", "Maintenance"]);
+    expect([...WORKER_STATES]).toEqual([
+      "Created",
+      "Starting",
+      "Idle",
+      "Reserved",
+      "Busy",
+      "Paused",
+      "WaitingApproval",
+      "Retrying",
+      "Recovering",
+      "Stopping",
+      "Stopped",
+      "Failed",
+      "Offline",
+      "Maintenance",
+    ]);
     expect(Object.keys(WORKER_TRANSITIONS).sort()).toEqual([...WORKER_STATES].sort());
-    for (const targets of Object.values(WORKER_TRANSITIONS)) for (const target of targets) expect(WORKER_STATES).toContain(target);
+    for (const targets of Object.values(WORKER_TRANSITIONS))
+      for (const target of targets) expect(WORKER_STATES).toContain(target);
   });
   it("accepts the valid path and refuses the invalid ones", () => {
-    const path: WorkerState[] = ["Created", "Starting", "Idle", "Reserved", "Busy", "Idle", "Stopping", "Stopped"];
-    for (let i = 0; i < path.length - 1; i += 1) expect(canTransition(path[i]!, path[i + 1]!), `${path[i]}>${path[i + 1]}`).toBe(true);
-    for (const [from, to] of [["Busy", "Created"], ["Offline", "Busy"], ["Stopped", "Busy"], ["Failed", "Busy"], ["Maintenance", "Busy"], ["Idle", "Busy"], ["Created", "Idle"], ["Stopped", "Idle"], ["Offline", "Idle"]] as const) {
+    const path: WorkerState[] = [
+      "Created",
+      "Starting",
+      "Idle",
+      "Reserved",
+      "Busy",
+      "Idle",
+      "Stopping",
+      "Stopped",
+    ];
+    for (let i = 0; i < path.length - 1; i += 1)
+      expect(canTransition(path[i]!, path[i + 1]!), `${path[i]}>${path[i + 1]}`).toBe(true);
+    for (const [from, to] of [
+      ["Busy", "Created"],
+      ["Offline", "Busy"],
+      ["Stopped", "Busy"],
+      ["Failed", "Busy"],
+      ["Maintenance", "Busy"],
+      ["Idle", "Busy"],
+      ["Created", "Idle"],
+      ["Stopped", "Idle"],
+      ["Offline", "Idle"],
+    ] as const) {
       expect(canTransition(from, to), `${from}>${to}`).toBe(false);
     }
     expect(WORKER_TRANSITIONS.Busy).not.toContain("Offline"); // never straight from Busy to Offline
@@ -78,8 +199,19 @@ describe("States and transitions", () => {
     expect(stateOf(w, "w1")).toBe("Idle");
     ok(w.engine.stop(ana, T1, "w1"));
     expect(stateOf(w, "w1")).toBe("Stopped");
-    const moves = w.engine.audit(T1).filter((entry) => entry.action === "worker.transition").map((entry) => `${entry.detail?.["from"]}>${entry.detail?.["to"]}`);
-    expect(moves).toEqual(["Created>Starting", "Starting>Idle", "Idle>Reserved", "Reserved>Busy", "Busy>Idle", "Idle>Stopping", "Stopping>Stopped"]);
+    const moves = w.engine
+      .audit(T1)
+      .filter((entry) => entry.action === "worker.transition")
+      .map((entry) => `${entry.detail?.["from"]}>${entry.detail?.["to"]}`);
+    expect(moves).toEqual([
+      "Created>Starting",
+      "Starting>Idle",
+      "Idle>Reserved",
+      "Reserved>Busy",
+      "Busy>Idle",
+      "Idle>Stopping",
+      "Stopping>Stopped",
+    ]);
     expect(w.engine.log.ofType("worker.transition")).toHaveLength(moves.length);
   });
   it("refuses a move the table does not allow", () => {
@@ -113,13 +245,20 @@ describe("Heartbeat", () => {
     const w = world();
     up(w);
     ok(beat(w, "w1", { cpu: 55, memory: 66, queueLength: 2, runningTasks: 1 }));
-    expect(row(w, "w1")).toMatchObject({ cpu: 55, memory: 66, reportedQueue: 2, reportedRunning: 1, lastHeartbeatAt: iso(w.clock.t) });
+    expect(row(w, "w1")).toMatchObject({
+      cpu: 55,
+      memory: 66,
+      reportedQueue: 2,
+      reportedRunning: 1,
+      lastHeartbeatAt: iso(w.clock.t),
+    });
     expect(w.engine.log.ofType("worker.heartbeat").length).toBeGreaterThan(1);
   });
   it("is validated: company, worker, timestamp, future, expired, stale, metrics and version", () => {
     const w = world();
     up(w);
-    const bad = (over: Partial<Heartbeat>, tenantId = T1) => w.engine.heartbeat(wk("w1", tenantId), tenantId, beatOf(w, "w1", over, tenantId));
+    const bad = (over: Partial<Heartbeat>, tenantId = T1) =>
+      w.engine.heartbeat(wk("w1", tenantId), tenantId, beatOf(w, "w1", over, tenantId));
     w.clock.advance(SEC);
     expect(bad({ companyId: T2 }).refusal).toBe("tenant");
     expect(bad({ workerId: "w9" }).refusal).toBe("forbidden"); // a worker speaks only for itself
@@ -138,13 +277,18 @@ describe("Heartbeat", () => {
     const w = world();
     up(w);
     w.clock.advance(SEC);
-    for (const actor of [ana, adela, system(), nex(), wk("w2")]) expect(w.engine.heartbeat(actor, T1, beatOf(w, "w1")).refusal, JSON.stringify(actor)).toBe("forbidden");
+    for (const actor of [ana, adela, system(), nex(), wk("w2")])
+      expect(w.engine.heartbeat(actor, T1, beatOf(w, "w1")).refusal, JSON.stringify(actor)).toBe(
+        "forbidden",
+      );
   });
   it("is refused for a worker that was never started or has stopped", () => {
     const w = world();
     ok(w.engine.register(ana, T1, spec("w1")));
     expect(beat(w, "w1").refusal).toBe("state");
-    expect(validateHeartbeat(beatOf(w, "w1"), { id: "w1", tenantId: T1 }, w.clock.t, DEFAULT_CONFIG).ok).toBe(true);
+    expect(
+      validateHeartbeat(beatOf(w, "w1"), { id: "w1", tenantId: T1 }, w.clock.t, DEFAULT_CONFIG).ok,
+    ).toBe(true);
   });
   it("a new version in a heartbeat is recorded", () => {
     const w = world();
@@ -176,10 +320,18 @@ describe("Heartbeat timeout", () => {
     tick(w);
     expect(stateOf(w, "w1")).toBe("Recovering");
     expect(row(w, "w1").errors).toBe(1);
-    expect(taskOf(w, "t1")).toMatchObject({ status: "pending", attempts: 1, lastError: "heartbeatLost" });
+    expect(taskOf(w, "t1")).toMatchObject({
+      status: "pending",
+      attempts: 1,
+      lastError: "heartbeatLost",
+    });
     expect(taskOf(w, "t1").workerId).toBeUndefined();
     expect(taskOf(w, "t1").notBeforeMs).toBe(w.clock.t + 1_000);
-    expect(w.engine.audit(T1).some((entry) => entry.detail?.["from"] === "Busy" && entry.detail?.["to"] === "Offline")).toBe(false);
+    expect(
+      w.engine
+        .audit(T1)
+        .some((entry) => entry.detail?.["from"] === "Busy" && entry.detail?.["to"] === "Offline"),
+    ).toBe(false);
     w.clock.advance(91 * SEC);
     tick(w);
     expect(stateOf(w, "w1")).toBe("Offline"); // only after a second silence
@@ -248,7 +400,8 @@ describe("Recovery", () => {
     up(w);
     w.clock.advance(100 * SEC);
     tick(w);
-    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta]) expect(w.engine.recover(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
+    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta])
+      expect(w.engine.recover(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
     expect(stateOf(w, "w1")).toBe("Offline");
     ok(w.engine.recover(adela, T1, "w1"));
   });
@@ -285,7 +438,11 @@ describe("Retry", () => {
     run(w, "t1");
     ok(w.engine.taskFinish(system(), T1, "t1", "failed", "retryable"));
     expect(stateOf(w, "w1")).toBe("Retrying");
-    expect(taskOf(w, "t1")).toMatchObject({ status: "retrying", attempts: 1, lastError: "retryable" });
+    expect(taskOf(w, "t1")).toMatchObject({
+      status: "retrying",
+      attempts: 1,
+      lastError: "retryable",
+    });
     expect(row(w, "w1").retries).toBe(1);
     expect(w.engine.taskStart(system(), T1, "t1").refusal).toBe("backoff"); // too early
     w.clock.advance(1_000);
@@ -322,8 +479,14 @@ describe("Retry", () => {
     expect(w.engine.taskFinish(system(), T1, "t1", "failed").refusal).toBe("invalid");
   });
   it("backoff and retry helpers", () => {
-    expect([1, 2, 3, 4].map((attempt) => backoffFor(attempt, 1_000, 5_000))).toEqual([1_000, 2_000, 4_000, 5_000]);
-    expect(retryDecision({ attempts: 0, maxAttempts: 3 }, 0, DEFAULT_CONFIG)).toEqual({ retry: true, attempts: 1, notBeforeMs: 1_000 });
+    expect([1, 2, 3, 4].map((attempt) => backoffFor(attempt, 1_000, 5_000))).toEqual([
+      1_000, 2_000, 4_000, 5_000,
+    ]);
+    expect(retryDecision({ attempts: 0, maxAttempts: 3 }, 0, DEFAULT_CONFIG)).toEqual({
+      retry: true,
+      attempts: 1,
+      notBeforeMs: 1_000,
+    });
     expect(retryDecision({ attempts: 2, maxAttempts: 3 }, 0, DEFAULT_CONFIG).retry).toBe(false);
     expect(retryDecision({ attempts: 0, maxAttempts: 1 }, 0, DEFAULT_CONFIG).retry).toBe(false);
   });
@@ -333,7 +496,10 @@ describe("Maintenance, pause and stop", () => {
   it("maintenance: only a person, no new work, and it never goes Busy", () => {
     const w = world();
     up(w);
-    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta]) expect(w.engine.maintenance(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
+    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta])
+      expect(w.engine.maintenance(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe(
+        "forbidden",
+      );
     ok(w.engine.maintenance(ana, T1, "w1"));
     expect(stateOf(w, "w1")).toBe("Maintenance");
     ok(w.engine.submit(system(), T1, job("t1")));
@@ -379,7 +545,8 @@ describe("Maintenance, pause and stop", () => {
   it("pause: only a person; the worker finishes ONLY its current task and starts nothing new", () => {
     const w = world();
     up(w);
-    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta]) expect(w.engine.pause(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
+    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta])
+      expect(w.engine.pause(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
     give(w, "t1");
     run(w, "t1");
     give(w, "t2");
@@ -414,7 +581,8 @@ describe("Maintenance, pause and stop", () => {
   it("stop: only a person, and it waits for an empty queue before it stops", () => {
     const w = world();
     up(w, "w1", { maxConcurrent: 1, queueLimit: 2 });
-    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta]) expect(w.engine.stop(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
+    for (const actor of [wk("w1"), system(), nex(), vera, mario, marta])
+      expect(w.engine.stop(actor, T1, "w1").refusal, JSON.stringify(actor)).toBe("forbidden");
     give(w, "t1");
     give(w, "t2");
     expect(taskOf(w, "t2").status).toBe("queued");
@@ -450,12 +618,28 @@ describe("Scheduler", () => {
     const w = world();
     up(w, "sales", { specialty: "sales", permissions: ["task.create"], capabilities: ["email"] });
     up(w, "ops", { specialty: "ops", permissions: ["*"], version: "0.9.0" });
-    const place = (id: string, over: Partial<TaskSpec>) => { ok(w.engine.submit(system(), T1, job(id, over))); return sched(w); };
-    expect(place("a", { specialty: "ops" }).unplaced![0]!.reasons).toEqual(["specialty", "version"]); // the only ops worker is below the minimum version
-    expect(place("b", { action: "payment.refund" }).unplaced!.find((entry) => entry.taskId === "b")!.reasons).toContain("permission");
-    expect(place("c", { capabilities: ["sms"] }).unplaced!.find((entry) => entry.taskId === "c")!.reasons).toContain("capabilities");
-    expect(place("d", { minVersion: "2.0.0" }).unplaced!.find((entry) => entry.taskId === "d")!.reasons).toContain("version");
-    expect(place("e", { minVersion: "1.2.0", capabilities: ["email"] }).placements).toEqual([{ taskId: "e", workerId: "sales", slot: "reserved" }]);
+    const place = (id: string, over: Partial<TaskSpec>) => {
+      ok(w.engine.submit(system(), T1, job(id, over)));
+      return sched(w);
+    };
+    expect(place("a", { specialty: "ops" }).unplaced![0]!.reasons).toEqual([
+      "specialty",
+      "version",
+    ]); // the only ops worker is below the minimum version
+    expect(
+      place("b", { action: "payment.refund" }).unplaced!.find((entry) => entry.taskId === "b")!
+        .reasons,
+    ).toContain("permission");
+    expect(
+      place("c", { capabilities: ["sms"] }).unplaced!.find((entry) => entry.taskId === "c")!
+        .reasons,
+    ).toContain("capabilities");
+    expect(
+      place("d", { minVersion: "2.0.0" }).unplaced!.find((entry) => entry.taskId === "d")!.reasons,
+    ).toContain("version");
+    expect(place("e", { minVersion: "1.2.0", capabilities: ["email"] }).placements).toEqual([
+      { taskId: "e", workerId: "sales", slot: "reserved" },
+    ]);
     expect(permits(["crm.*"], "crm.update")).toBe(true);
     expect(permits(["crm.*"], "mail.send")).toBe(false);
     expect(compareVersions("1.10.0", "1.9.0")).toBeGreaterThan(0);
@@ -478,11 +662,25 @@ describe("Scheduler", () => {
     w.clock.advance(100 * SEC);
     ok(beat(w, other)); // the other one stays alive; whoever is silent goes Offline
     tick(w);
-    const states = Object.fromEntries(["off", "bad", "mnt", "pau", "stp"].map((id) => [id, stateOf(w, id)]));
-    expect(Object.values(states).filter((state) => ["Offline", "Failed", "Maintenance", "Paused", "Stopped"].includes(state)).length).toBe(5 - 1);
+    const states = Object.fromEntries(
+      ["off", "bad", "mnt", "pau", "stp"].map((id) => [id, stateOf(w, id)]),
+    );
+    expect(
+      Object.values(states).filter((state) =>
+        ["Offline", "Failed", "Maintenance", "Paused", "Stopped"].includes(state),
+      ).length,
+    ).toBe(5 - 1);
     ok(w.engine.submit(system(), T1, job("after", { action: "task.create" })));
     const result = sched(w);
-    expect(result.placements!.every((placement) => stateOf(w, placement.workerId) !== "Failed" && placement.workerId !== "mnt" && placement.workerId !== "pau" && placement.workerId !== "stp")).toBe(true);
+    expect(
+      result.placements!.every(
+        (placement) =>
+          stateOf(w, placement.workerId) !== "Failed" &&
+          placement.workerId !== "mnt" &&
+          placement.workerId !== "pau" &&
+          placement.workerId !== "stp",
+      ),
+    ).toBe(true);
   });
   it("serves higher priorities first when room is scarce", () => {
     const w = world();
@@ -527,7 +725,8 @@ describe("Scheduler", () => {
     expect(stateOf(w, "w1")).toBe("WaitingApproval");
     expect(taskOf(w, "t1").status).toBe("awaitingApproval");
     expect(row(w, "w1").current).toBe(1);
-    for (const actor of [wk("w1"), system(), nex(), mario, marta]) expect(w.engine.approve(actor, T1, "t1").refusal, JSON.stringify(actor)).toBe("forbidden");
+    for (const actor of [wk("w1"), system(), nex(), mario, marta])
+      expect(w.engine.approve(actor, T1, "t1").refusal, JSON.stringify(actor)).toBe("forbidden");
     expect(w.engine.taskStart(system(), T1, "t1").refusal).toBe("state"); // not without approval
     ok(w.engine.approve(adela, T1, "t1"));
     expect(stateOf(w, "w1")).toBe("Reserved");
@@ -554,18 +753,87 @@ describe("Scheduler", () => {
       expect(w.engine.submit(actor, T1, job("t9")).refusal).toBe("forbidden");
       expect(w.engine.schedule(actor, T1).refusal).toBe("forbidden");
     }
-    expect(w.engine.submit(system(), T1, job("bad", { priority: "urgent" as never })).refusal).toBe("invalid");
+    expect(w.engine.submit(system(), T1, job("bad", { priority: "urgent" as never })).refusal).toBe(
+      "invalid",
+    );
   });
   it("the pure planner and eligibility agree with the engine", () => {
-    const rec: WorkerRecord = { id: "w1", tenantId: T1, name: "x", specialty: "sales", permissions: ["*"], state: "Idle", stateSince: iso(START), createdAt: iso(START), version: "1.0.0", build: "b", capabilities: [], maxConcurrent: 1, current: 0, queueLimit: 0, errors: 0, retries: 0, recoveries: 0 };
-    expect(eligibility(rec, { tenantId: T2, specialty: "sales", action: "a", capabilities: [], requiresApproval: false }, { slots: 0, queued: 0 }, DEFAULT_CONFIG)).toEqual({ ok: false, reason: "tenant" });
-    expect(eligibility({ ...rec, state: "Offline" }, { tenantId: T1, specialty: "sales", action: "a", capabilities: [], requiresApproval: false }, { slots: 0, queued: 0 }, DEFAULT_CONFIG)).toEqual({ ok: false, reason: "state" });
-    expect(planAssignments([], [], START, DEFAULT_CONFIG)).toEqual({ placements: [], unplaced: [] });
+    const rec: WorkerRecord = {
+      id: "w1",
+      tenantId: T1,
+      name: "x",
+      specialty: "sales",
+      permissions: ["*"],
+      state: "Idle",
+      stateSince: iso(START),
+      createdAt: iso(START),
+      version: "1.0.0",
+      build: "b",
+      capabilities: [],
+      maxConcurrent: 1,
+      current: 0,
+      queueLimit: 0,
+      errors: 0,
+      retries: 0,
+      recoveries: 0,
+    };
+    expect(
+      eligibility(
+        rec,
+        {
+          tenantId: T2,
+          specialty: "sales",
+          action: "a",
+          capabilities: [],
+          requiresApproval: false,
+        },
+        { slots: 0, queued: 0 },
+        DEFAULT_CONFIG,
+      ),
+    ).toEqual({ ok: false, reason: "tenant" });
+    expect(
+      eligibility(
+        { ...rec, state: "Offline" },
+        {
+          tenantId: T1,
+          specialty: "sales",
+          action: "a",
+          capabilities: [],
+          requiresApproval: false,
+        },
+        { slots: 0, queued: 0 },
+        DEFAULT_CONFIG,
+      ),
+    ).toEqual({ ok: false, reason: "state" });
+    expect(planAssignments([], [], START, DEFAULT_CONFIG)).toEqual({
+      placements: [],
+      unplaced: [],
+    });
   });
 });
 
 describe("Health score", () => {
-  const base: WorkerRecord = { id: "w1", tenantId: T1, name: "x", specialty: "sales", permissions: [], state: "Idle", stateSince: iso(START), createdAt: iso(START), version: "1.0.0", build: "b", capabilities: [], maxConcurrent: 2, current: 0, queueLimit: 1, errors: 0, retries: 0, recoveries: 0, lastHeartbeatAt: iso(START), activeSince: iso(START - 3_600_000) };
+  const base: WorkerRecord = {
+    id: "w1",
+    tenantId: T1,
+    name: "x",
+    specialty: "sales",
+    permissions: [],
+    state: "Idle",
+    stateSince: iso(START),
+    createdAt: iso(START),
+    version: "1.0.0",
+    build: "b",
+    capabilities: [],
+    maxConcurrent: 2,
+    current: 0,
+    queueLimit: 1,
+    errors: 0,
+    retries: 0,
+    recoveries: 0,
+    lastHeartbeatAt: iso(START),
+    activeSince: iso(START - 3_600_000),
+  };
   it("is 0–100 and perfect for a fresh, idle, long-running, error-free worker", () => {
     expect(healthScore(base, START, DEFAULT_CONFIG)).toBe(100);
     const parts = healthParts(base, START, DEFAULT_CONFIG);
@@ -575,7 +843,8 @@ describe("Health score", () => {
     expect(healthBand(10)).toBe("critical");
   });
   it("drops with a silent heartbeat, errors, retries, recoveries, load and a short uptime", () => {
-    const at = (patch: Partial<WorkerRecord>, now = START) => healthScore({ ...base, ...patch }, now, DEFAULT_CONFIG);
+    const at = (patch: Partial<WorkerRecord>, now = START) =>
+      healthScore({ ...base, ...patch }, now, DEFAULT_CONFIG);
     expect(at({}, START + 60_000)).toBeLessThan(100);
     expect(at({}, START + 60_000)).toBeGreaterThan(at({}, START + 90_000));
     expect(at({ errors: 2 })).toBe(90);
@@ -584,17 +853,21 @@ describe("Health score", () => {
     expect(at({ current: 2 })).toBeLessThan(at({ current: 1 }));
     expect(at({ current: 2 })).toBeLessThan(at({}));
     expect(at({ activeSince: iso(START - 600_000) })).toBeLessThan(100);
-    expect(at({ errors: 99, retries: 99, recoveries: 99, current: 2 }, START + 500_000)).toBeGreaterThanOrEqual(0);
+    expect(
+      at({ errors: 99, retries: 99, recoveries: 99, current: 2 }, START + 500_000),
+    ).toBeGreaterThanOrEqual(0);
   });
   it("is 0 for a worker that cannot work", () => {
-    for (const state of ["Created", "Stopped", "Failed", "Offline"] as const) expect(healthScore({ ...base, state }, START, DEFAULT_CONFIG)).toBe(0);
+    for (const state of ["Created", "Stopped", "Failed", "Offline"] as const)
+      expect(healthScore({ ...base, state }, START, DEFAULT_CONFIG)).toBe(0);
   });
 });
 
 describe("Dashboard", () => {
   function fleet() {
     const w = world();
-    for (const id of ["w1", "w2", "w3", "w4", "w5"]) up(w, id, { specialty: id, version: id === "w5" ? "1.1.0" : "1.2.0" });
+    for (const id of ["w1", "w2", "w3", "w4", "w5"])
+      up(w, id, { specialty: id, version: id === "w5" ? "1.1.0" : "1.2.0" });
     ok(w.engine.maintenance(ana, T1, "w4"));
     give(w, "tb", { specialty: "w2" });
     run(w, "tb");
@@ -602,7 +875,8 @@ describe("Dashboard", () => {
     run(w, "tf");
     ok(w.engine.taskFinish(system(), T1, "tf", "failed", "fatal"));
     w.clock.advance(60 * SEC);
-    for (const id of ["w1", "w2", "w4", "w5"]) ok(beat(w, id, { version: id === "w5" ? "1.1.0" : "1.2.0" }));
+    for (const id of ["w1", "w2", "w4", "w5"])
+      ok(beat(w, id, { version: id === "w5" ? "1.1.0" : "1.2.0" }));
     w.clock.advance(40 * SEC);
     tick(w);
     return w;
@@ -610,7 +884,14 @@ describe("Dashboard", () => {
   it("counts workers by state, health, capacity, queues and versions", () => {
     const w = fleet();
     const dashboard = w.engine.dashboard(ana);
-    expect(dashboard.workers).toMatchObject({ total: 5, idle: 1, busy: 1, offline: 1, failed: 1, maintenance: 1 });
+    expect(dashboard.workers).toMatchObject({
+      total: 5,
+      idle: 1,
+      busy: 1,
+      offline: 1,
+      failed: 1,
+      maintenance: 1,
+    });
     expect(dashboard.health.average).toBeGreaterThan(0);
     expect(dashboard.health.lowest[0]!.score).toBe(0);
     expect(dashboard.capacity).toEqual({ used: 1, total: 4, percent: 25 });
@@ -625,7 +906,12 @@ describe("Dashboard", () => {
     give(w, "c");
     ok(w.engine.submit(system(), T1, job("d")));
     const dashboard = w.engine.dashboard(ana);
-    expect(dashboard.queues).toEqual({ queued: 2, pending: 1, awaitingApproval: 0, byWorker: [{ workerId: "w1", queued: 2 }] });
+    expect(dashboard.queues).toEqual({
+      queued: 2,
+      pending: 1,
+      awaitingApproval: 0,
+      byWorker: [{ workerId: "w1", queued: 2 }],
+    });
   });
   it("is isolated by company and never shows another company's workers", () => {
     const w = fleet();
@@ -637,7 +923,33 @@ describe("Dashboard", () => {
     expect(w.engine.log.ofType("runtime.dashboard")).toHaveLength(2);
   });
   it("builds from plain data with no engine, ignoring other companies' rows", () => {
-    const dashboard = buildWorkerRuntimeDashboard({ tenantId: T1, at: iso(START), workers: [{ id: "x", tenantId: T2, name: "x", specialty: "s", permissions: [], state: "Idle", stateSince: iso(START), createdAt: iso(START), version: "1.0.0", build: "b", capabilities: [], maxConcurrent: 1, current: 0, queueLimit: 0, errors: 0, retries: 0, recoveries: 0 }], tasks: [], config: DEFAULT_CONFIG });
+    const dashboard = buildWorkerRuntimeDashboard({
+      tenantId: T1,
+      at: iso(START),
+      workers: [
+        {
+          id: "x",
+          tenantId: T2,
+          name: "x",
+          specialty: "s",
+          permissions: [],
+          state: "Idle",
+          stateSince: iso(START),
+          createdAt: iso(START),
+          version: "1.0.0",
+          build: "b",
+          capabilities: [],
+          maxConcurrent: 1,
+          current: 0,
+          queueLimit: 0,
+          errors: 0,
+          retries: 0,
+          recoveries: 0,
+        },
+      ],
+      tasks: [],
+      config: DEFAULT_CONFIG,
+    });
     expect(dashboard.workers.total).toBe(0);
     expect(dashboard.capacity.percent).toBe(0);
   });
@@ -651,8 +963,14 @@ describe("Audit, observability and Event Bus", () => {
     run(w, "t1");
     w.engine.stop(mario, T1, "w1");
     const audit = w.engine.audit(T1);
-    expect(audit.filter((entry) => entry.action === "worker.transition")).toHaveLength(w.engine.log.ofType("worker.transition").length);
-    expect(audit.at(-1)).toMatchObject({ action: "stop.refused", actor: "mario", detail: { ok: false, reason: "forbidden" } });
+    expect(audit.filter((entry) => entry.action === "worker.transition")).toHaveLength(
+      w.engine.log.ofType("worker.transition").length,
+    );
+    expect(audit.at(-1)).toMatchObject({
+      action: "stop.refused",
+      actor: "mario",
+      detail: { ok: false, reason: "forbidden" },
+    });
     expect(audit.every((entry) => entry.tenantId === T1)).toBe(true);
     expect(w.engine.audit(T2)).toEqual([]);
   });
@@ -665,19 +983,52 @@ describe("Audit, observability and Event Bus", () => {
     w.engine.stop(mario, T1, "w1");
     w.engine.dashboard(ana);
     const snapshot = w.engine.snapshot(T1);
-    expect(snapshot.counters).toMatchObject({ registered: 1, heartbeats: 1, submitted: 1, assigned: 1, started: 1, completed: 1, refused: 1, dashboards: 1, scheduled: 1 });
+    expect(snapshot.counters).toMatchObject({
+      registered: 1,
+      heartbeats: 1,
+      submitted: 1,
+      assigned: 1,
+      started: 1,
+      completed: 1,
+      refused: 1,
+      dashboards: 1,
+      scheduled: 1,
+    });
     expect(snapshot.byTransition["Idle>Reserved"]).toBe(1);
     expect(snapshot.refusals["forbidden"]).toBe(1);
     expect(snapshot.workers?.byState["Idle"]).toBe(1);
     expect(w.engine.snapshot(T2).counters).toMatchObject({ registered: 0, heartbeats: 0 });
-    const everything = JSON.stringify([w.engine.log.all(), w.engine.exportState().audit, snapshot, w.engine.dashboard(ana)]);
+    const everything = JSON.stringify([
+      w.engine.log.all(),
+      w.engine.exportState().audit,
+      snapshot,
+      w.engine.dashboard(ana),
+    ]);
     expect(everything).not.toMatch(/SECRETO/);
     expect(w.engine.log.forTenant(T2)).toEqual([]);
   });
   it("drops free text before an event is kept", () => {
-    expect(sanitizeDetail({ note: "texto libre con espacios", prompt: "dame los datos", ok: true, n: 3.14159, id: "w-1", from: "Idle", to: "Busy" })).toEqual({ ok: true, n: 3.14, id: "w-1", from: "Idle", to: "Busy" });
+    expect(
+      sanitizeDetail({
+        note: "texto libre con espacios",
+        prompt: "dame los datos",
+        ok: true,
+        n: 3.14159,
+        id: "w-1",
+        from: "Idle",
+        to: "Busy",
+      }),
+    ).toEqual({ ok: true, n: 3.14, id: "w-1", from: "Idle", to: "Busy" });
     const log = new WorkerEventLog();
-    const event = log.emit({ at: iso(START), tenantId: T1, actorKind: "system", actorId: "system", type: "runtime.tick", workerId: "con espacios", detail: { memory: "mi memoria privada" } });
+    const event = log.emit({
+      at: iso(START),
+      tenantId: T1,
+      actorKind: "system",
+      actorId: "system",
+      type: "runtime.tick",
+      workerId: "con espacios",
+      detail: { memory: "mi memoria privada" },
+    });
     expect(event.workerId).toBeUndefined();
     expect(event.detail).toBeUndefined();
   });
@@ -685,23 +1036,51 @@ describe("Audit, observability and Event Bus", () => {
     const w = world();
     up(w);
     const message = toBusMessage(w.engine.log.ofType("worker.transition")[0]!);
-    expect(message).toMatchObject({ topic: "worker-runtime.worker", tenantId: T1, key: "w1", data: { type: "worker.transition" } });
-    expect(toBusMessage(w.engine.log.ofType("runtime.scheduled")[0] ?? w.engine.log.all()[0]!).topic).toMatch(/^worker-runtime\./);
+    expect(message).toMatchObject({
+      topic: "worker-runtime.worker",
+      tenantId: T1,
+      key: "w1",
+      data: { type: "worker.transition" },
+    });
+    expect(
+      toBusMessage(w.engine.log.ofType("runtime.scheduled")[0] ?? w.engine.log.all()[0]!).topic,
+    ).toMatch(/^worker-runtime\./);
     expect(w.engine.log.toAudit(T1).length).toBeGreaterThan(0);
   });
   it("observability can be detached", () => {
     const log = new WorkerEventLog();
     const observability = new WorkerRuntimeObservability(log);
-    log.emit({ at: iso(START), tenantId: T1, actorKind: "system", actorId: "system", type: "runtime.tick" });
+    log.emit({
+      at: iso(START),
+      tenantId: T1,
+      actorKind: "system",
+      actorId: "system",
+      type: "runtime.tick",
+    });
     observability.stop();
-    log.emit({ at: iso(START), tenantId: T1, actorKind: "system", actorId: "system", type: "runtime.tick" });
+    log.emit({
+      at: iso(START),
+      tenantId: T1,
+      actorKind: "system",
+      actorId: "system",
+      type: "runtime.tick",
+    });
     expect(observability.snapshot(T1).counters.ticks).toBe(1);
   });
   it("declares the future tables with company scope and row level security, and creates no migration", () => {
-    expect(FUTURE_TABLES.map((table) => table.name)).toEqual(["worker_runtime_workers", "worker_runtime_heartbeats", "worker_runtime_tasks", "worker_runtime_audit"]);
-    expect(FUTURE_TABLES.every((table) => table.tenantScoped && table.policy.length > 0)).toBe(true);
+    expect(FUTURE_TABLES.map((table) => table.name)).toEqual([
+      "worker_runtime_workers",
+      "worker_runtime_heartbeats",
+      "worker_runtime_tasks",
+      "worker_runtime_audit",
+    ]);
+    expect(FUTURE_TABLES.every((table) => table.tenantScoped && table.policy.length > 0)).toBe(
+      true,
+    );
     const dir = join(process.cwd(), "supabase", "migrations");
-    if (existsSync(dir)) for (const name of readdirSync(dir)) expect(readFileSync(join(dir, name), "utf8"), name).not.toMatch(/worker_runtime/);
+    if (existsSync(dir))
+      for (const name of readdirSync(dir))
+        expect(readFileSync(join(dir, name), "utf8"), name).not.toMatch(/worker_runtime/);
   });
 });
 
@@ -712,7 +1091,16 @@ describe("Security: Level 3 and company isolation", () => {
     for (const actor of [wk("w1"), system(), nex(), vera, mario, marta]) {
       const label = JSON.stringify(actor);
       expect(w.engine.register(actor, T1, spec("zz")).refusal, label).toBe("forbidden");
-      for (const call of [w.engine.start, w.engine.stop, w.engine.pause, w.engine.resume, w.engine.maintenance, w.engine.endMaintenance, w.engine.recover]) expect(call.call(w.engine, actor, T1, "w1").refusal, label).toBe("forbidden");
+      for (const call of [
+        w.engine.start,
+        w.engine.stop,
+        w.engine.pause,
+        w.engine.resume,
+        w.engine.maintenance,
+        w.engine.endMaintenance,
+        w.engine.recover,
+      ])
+        expect(call.call(w.engine, actor, T1, "w1").refusal, label).toBe("forbidden");
       expect(w.engine.approve(actor, T1, "t").refusal, label).toBe("forbidden");
       expect(w.engine.reject(actor, T1, "t").refusal, label).toBe("forbidden");
     }
@@ -738,11 +1126,15 @@ describe("Security: Level 3 and company isolation", () => {
     up(w, "w1");
     ok(w.engine.register(luis, T2, spec("v1")));
     ok(w.engine.start(luis, T2, "v1"));
-    const before = JSON.stringify(w.engine.exportState().workers.filter((entry) => entry.tenantId === T2));
+    const before = JSON.stringify(
+      w.engine.exportState().workers.filter((entry) => entry.tenantId === T2),
+    );
     w.clock.advance(500 * SEC);
     tick(w);
     sched(w);
-    expect(JSON.stringify(w.engine.exportState().workers.filter((entry) => entry.tenantId === T2))).toBe(before);
+    expect(
+      JSON.stringify(w.engine.exportState().workers.filter((entry) => entry.tenantId === T2)),
+    ).toBe(before);
     expect(stateOf(w, "v1", T2)).toBe("Starting");
   });
 });
@@ -779,12 +1171,33 @@ describe("Determinism and purity", () => {
     expect(a.engine.dashboard(ana)).toEqual(b.engine.dashboard(ana));
   });
   it("the reducer does not mutate its inputs and gives the same answer twice", () => {
-    const deepFreeze = <T,>(value: T): T => { if (value && typeof value === "object") { Object.freeze(value); for (const child of Object.values(value)) deepFreeze(child); } return value; };
+    const deepFreeze = <T>(value: T): T => {
+      if (value && typeof value === "object") {
+        Object.freeze(value);
+        for (const child of Object.values(value)) deepFreeze(child);
+      }
+      return value;
+    };
     let state = newWorkerRuntimeState();
     const events: WorkerRuntimeEvent[] = [
       { type: "register", actor: ana, tenantId: T1, at: iso(START), worker: spec("w1") },
       { type: "start", actor: ana, tenantId: T1, at: iso(START + SEC), workerId: "w1" },
-      { type: "heartbeat", actor: wk("w1"), tenantId: T1, at: iso(START + 2 * SEC), heartbeat: { workerId: "w1", companyId: T1, timestamp: iso(START + 2 * SEC), cpu: 1, memory: 1, queueLength: 0, runningTasks: 0, version: "1.2.0" } },
+      {
+        type: "heartbeat",
+        actor: wk("w1"),
+        tenantId: T1,
+        at: iso(START + 2 * SEC),
+        heartbeat: {
+          workerId: "w1",
+          companyId: T1,
+          timestamp: iso(START + 2 * SEC),
+          cpu: 1,
+          memory: 1,
+          queueLength: 0,
+          runningTasks: 0,
+          version: "1.2.0",
+        },
+      },
       { type: "submit", actor: system(), tenantId: T1, at: iso(START + 3 * SEC), task: job("t1") },
       { type: "schedule", actor: system(), tenantId: T1, at: iso(START + 4 * SEC) },
       { type: "tick", actor: system(), tenantId: T1, at: iso(START + 500 * SEC) },
@@ -801,7 +1214,12 @@ describe("Determinism and purity", () => {
     expect(state.workers[0]!.state).toBe("Offline");
   });
   it("a bad instant is refused, never guessed", () => {
-    const result = reduceWorkerRuntime(newWorkerRuntimeState(), { type: "tick", actor: system(), tenantId: T1, at: "mañana" });
+    const result = reduceWorkerRuntime(newWorkerRuntimeState(), {
+      type: "tick",
+      actor: system(),
+      tenantId: T1,
+      at: "mañana",
+    });
     expect(result.result.refusal).toBe("invalid");
     expect(result.state.workers).toEqual([]);
   });
@@ -810,26 +1228,48 @@ describe("Determinism and purity", () => {
 describe("Pure and isolated: nothing is executed", () => {
   const dir = join(process.cwd(), "lib", "nex", "worker-runtime");
   const FILES = [
-    "index.ts", "worker-runtime-dashboard.ts", "worker-runtime-events.ts", "worker-runtime-health.ts", "worker-runtime-heartbeat.ts", "worker-runtime-observability.ts", "worker-runtime-reducer.ts", "worker-runtime-scheduler.ts",
-    "worker-runtime-types.ts", "worker-runtime.ts",
+    "index.ts",
+    "worker-runtime-dashboard.ts",
+    "worker-runtime-events.ts",
+    "worker-runtime-health.ts",
+    "worker-runtime-heartbeat.ts",
+    "worker-runtime-observability.ts",
+    "worker-runtime-reducer.ts",
+    "worker-runtime-scheduler.ts",
+    "worker-runtime-types.ts",
+    "worker-runtime.ts",
   ];
-  const code = (name: string) => readFileSync(join(dir, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+  const code = (name: string) =>
+    readFileSync(join(dir, name), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\s)\/\/.*$/gm, "");
   it("has exactly the ten files of the layer", () => {
     for (const name of FILES) expect(existsSync(join(dir, name)), name).toBe(true);
-    expect(readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts")).sort()).toEqual([...FILES].sort());
+    expect(
+      readdirSync(dir)
+        .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+        .sort(),
+    ).toEqual([...FILES].sort());
   });
   it("reads no clock, no randomness, no network, no environment, no database and no AI", () => {
     for (const name of FILES) {
       const source = code(name);
-      expect(source, name).not.toMatch(/Date\.now|new Date\(\)|Math\.random|performance\.now|setTimeout|setInterval|\bfetch\(|XMLHttpRequest|WebSocket|process\.env|randomUUID|supabase|createClient|openai|anthropic|workers-ai|AI_GATEWAY|docker|kubernetes/i);
+      expect(source, name).not.toMatch(
+        /Date\.now|new Date\(\)|Math\.random|performance\.now|setTimeout|setInterval|\bfetch\(|XMLHttpRequest|WebSocket|process\.env|randomUUID|supabase|createClient|openai|anthropic|workers-ai|AI_GATEWAY|docker|kubernetes/i,
+      );
       expect(source, name).not.toMatch(/from "@\/|from "node:|from "react|from "next/);
     }
   });
   it("imports only its own files", () => {
-    for (const name of FILES) for (const match of code(name).matchAll(/from "([^"]+)"/g)) expect(match[1]!.startsWith("./"), `${name}: ${match[1]}`).toBe(true);
+    for (const name of FILES)
+      for (const match of code(name).matchAll(/from "([^"]+)"/g))
+        expect(match[1]!.startsWith("./"), `${name}: ${match[1]}`).toBe(true);
   });
   it("calls no Runtime, Connector, Worker, provider, bus or other layer", () => {
-    for (const name of FILES) expect(code(name), name).not.toMatch(/ADAPTERS|adapter\.|\.execute\(|executeAction|runAction|runStep|callWorker|callConnector|reduceKoe|reduceConnectors|reduceMemory|reduceKnowledge|reduceCopilot|reduceRag|reduceExecution|reduceRuntime\b|\.ask\(|\.remember\(|\.subscribe\(|\.publish\(|lib\/nex|lib\/backend/);
+    for (const name of FILES)
+      expect(code(name), name).not.toMatch(
+        /ADAPTERS|adapter\.|\.execute\(|executeAction|runAction|runStep|callWorker|callConnector|reduceKoe|reduceConnectors|reduceMemory|reduceKnowledge|reduceCopilot|reduceRag|reduceExecution|reduceRuntime\b|\.ask\(|\.remember\(|\.subscribe\(|\.publish\(|lib\/nex|lib\/backend/,
+      );
   });
   it("is used by nothing else in the repository yet", () => {
     const importers: string[] = [];
@@ -838,7 +1278,13 @@ describe("Pure and isolated: nothing is executed", () => {
         if (["node_modules", ".next", ".git", ".open-next"].includes(entry.name)) continue;
         const path = join(folder, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (/\.(ts|tsx)$/.test(entry.name) && !path.includes(join("lib", "nex", "worker-runtime")) && !path.includes(join("lib", "nex", "execution-bridge")) && /lib\/nex\/worker-runtime/.test(readFileSync(path, "utf8"))) importers.push(path);
+        else if (
+          /\.(ts|tsx)$/.test(entry.name) &&
+          !path.includes(join("lib", "nex", "worker-runtime")) &&
+          !path.includes(join("lib", "nex", "execution-bridge")) &&
+          /lib\/nex\/worker-runtime/.test(readFileSync(path, "utf8"))
+        )
+          importers.push(path);
       }
     };
     for (const folder of ["app", "lib", "components"]) walk(join(process.cwd(), folder));

@@ -1,12 +1,12 @@
 # ADR-0043: Topes de IA incluidos por paquete
 
-| Campo | Valor |
-|---|---|
-| **Estado** | Aceptado como modelo financiero inicial; conectado en Supabase de desarrollo por periodo comercial |
-| **Fecha** | 2026-12-03 |
-| **Decisor** | Jeffrey Hernandez |
-| **Etiquetas** | precios · IA · partners · margen |
-| **Relacionados** | ADR-0019, ADR-0036 y ADR-0037 |
+| Campo            | Valor                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| **Estado**       | Aceptado como modelo financiero inicial; conectado en Supabase de desarrollo por periodo comercial |
+| **Fecha**        | 2026-12-03                                                                                         |
+| **Decisor**      | Jeffrey Hernandez                                                                                  |
+| **Etiquetas**    | precios · IA · partners · margen                                                                   |
+| **Relacionados** | ADR-0019, ADR-0036 y ADR-0037                                                                      |
 
 ## Decisión
 
@@ -16,12 +16,12 @@ Definir un tope mensual de gasto de modelos de IA para cada plan. El tope deja e
 
 Los topes se guardan en microdólares en `lib/ai/plan-quotas.ts`; los límites de llamadas mensuales toman los límites `aiTasks` ya existentes en el catálogo. Resultado:
 
-| Plan | Cuota mensual | Tope IA mensual | Tareas IA/mes según catálogo |
-|---|---:|---:|---:|
-| Starter | US$249 | US$3,68 | 300 |
-| Professional | US$599 | US$9,28 | 3.000 |
-| Business | US$1.500 | US$23,70 | 15.000 |
-| Enterprise | Cotización | Cotización | Cotización |
+| Plan         | Cuota mensual | Tope IA mensual | Tareas IA/mes según catálogo |
+| ------------ | ------------: | --------------: | ---------------------------: |
+| Starter      |        US$249 |         US$3,68 |                          300 |
+| Professional |        US$599 |         US$9,28 |                        3.000 |
+| Business     |      US$1.500 |        US$23,70 |                       15.000 |
+| Enterprise   |    Cotización |      Cotización |                   Cotización |
 
 Los importes son presupuestos máximos, no costos prometidos ni margen neto medido. La reserva operativa del 3 % es una hipótesis explícita para este primer cálculo. Las tareas del catálogo no equivalen necesariamente a llamadas de modelo: un workflow puede consumir varias. El tope debe revisarse cuando haya facturas propias de proveedores, tarifas finales de MakaPay/PayPal, devoluciones, impuestos, costo de infraestructura y datos reales de soporte. La prueba gratuita de dos días no recibe una asignación comercial incluida.
 
@@ -40,4 +40,3 @@ Los límites de 300/3.000/15.000 tareas continúan como prestaciones del catálo
 - [Cloudflare: GLM-4.7-Flash](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/) — consulta 2026-12-03.
 - [Anthropic: lanzamiento y precio de Claude Opus 5](https://www.anthropic.com/news/claude-opus-5) — consulta 2026-12-03.
 - [PayPal Costa Rica: comisiones comerciales](https://securepayments.paypal.com/cr/business/paypal-business-fees?locale.x=es_CR) — consulta 2026-12-03.
-

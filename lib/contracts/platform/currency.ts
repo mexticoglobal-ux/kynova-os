@@ -16,8 +16,10 @@ export const CURRENCIES = {
 export type CurrencyCode = keyof typeof CURRENCIES;
 export const CURRENCY_CODES = Object.keys(CURRENCIES) as CurrencyCode[];
 
-export const isCurrency = (code: string): code is CurrencyCode => Object.prototype.hasOwnProperty.call(CURRENCIES, code);
-export const isCrypto = (code: string): boolean => isCurrency(code) && CURRENCIES[code].kind === "crypto";
+export const isCurrency = (code: string): code is CurrencyCode =>
+  Object.prototype.hasOwnProperty.call(CURRENCIES, code);
+export const isCrypto = (code: string): boolean =>
+  isCurrency(code) && CURRENCIES[code].kind === "crypto";
 
 export function formatMinor(money: Money, locale = "es-CR"): string {
   const decimals = isCurrency(money.currency) ? CURRENCIES[money.currency].decimals : 2;
@@ -29,7 +31,11 @@ export function formatMinor(money: Money, locale = "es-CR"): string {
 export type FxRate = { from: CurrencyCode; to: CurrencyCode; rate: number };
 
 /** Converts using a direct rate or the inverse of the opposite one. Returns null when no usable rate exists. */
-export function convertMinor(money: Money, to: CurrencyCode, rates: readonly FxRate[]): Money | null {
+export function convertMinor(
+  money: Money,
+  to: CurrencyCode,
+  rates: readonly FxRate[],
+): Money | null {
   if (money.currency === to) return money;
   if (!isCurrency(money.currency)) return null;
   const direct = rates.find((rate) => rate.from === money.currency && rate.to === to);
@@ -41,7 +47,11 @@ export function convertMinor(money: Money, to: CurrencyCode, rates: readonly FxR
 }
 
 /** Adds amounts in different currencies into one reporting currency. Currencies without a rate are listed, never guessed. */
-export function totalIn(reporting: CurrencyCode, amounts: readonly Money[], rates: readonly FxRate[]): { total: Money; missing: string[] } {
+export function totalIn(
+  reporting: CurrencyCode,
+  amounts: readonly Money[],
+  rates: readonly FxRate[],
+): { total: Money; missing: string[] } {
   let total = 0;
   const missing = new Set<string>();
   for (const amount of amounts) {
@@ -55,7 +65,8 @@ export function totalIn(reporting: CurrencyCode, amounts: readonly Money[], rate
 /** Sums by currency without converting anything. */
 export function sumByCurrency(amounts: readonly Money[]): Record<string, number> {
   const sums: Record<string, number> = {};
-  for (const amount of amounts) sums[amount.currency] = (sums[amount.currency] ?? 0) + amount.amountMinor;
+  for (const amount of amounts)
+    sums[amount.currency] = (sums[amount.currency] ?? 0) + amount.amountMinor;
   return sums;
 }
 

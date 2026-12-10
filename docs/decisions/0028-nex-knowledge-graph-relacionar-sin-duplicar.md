@@ -1,18 +1,20 @@
 # ADR-0028: NEX Knowledge Graph, relacionar el conocimiento de la empresa sin duplicarlo
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-12 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · grafo · conocimiento · multiempresa · determinismo · seguridad |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                |
+| ------------------ | -------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                            |
+| **Fecha**          | 2026-11-12                                                           |
+| **Decisores**      | Jeffrey Hernandez                                                    |
+| **Etiquetas**      | nex · grafo · conocimiento · multiempresa · determinismo · seguridad |
+| **Sustituye a**    | —                                                                    |
+| **Sustituido por** | —                                                                    |
 
 ## Contexto
+
 El NEX Memory Engine (ADR-0027) guarda conocimiento útil por empresa, pero cada memoria vive sola. Para que NEX entienda cómo se conectan las cosas (quién creó qué, qué depende de qué, qué decisión afectó a qué cliente) hace falta una red de relaciones. Este sprint construye **una capa nueva**, `lib/nex/knowledge/`, sin modificar KOE, el AI Gateway, el Runtime, el Backend Core, el Integration Hub, Google Workspace, el Financial Router, las Business Templates, el Business Architect ni el NEX Memory Engine. No hay pantallas, IA ni base de datos: solo reductores puros y arquitectura determinista.
 
 ## Decisión
+
 1. **El grafo referencia, nunca copia.** Un nodo lleva `referenceId` (el id de la cosa en el módulo que la posee), tipo, confianza, importancia, permisos, fechas y etiquetas de archivo; **no** lleva texto, nombre, dirección ni el resumen de una memoria. Una referencia, categoría o etiqueta que parezca una credencial o una dirección de contacto se rechaza.
 2. **Sin duplicados por construcción.** El id de un nodo es `n:<tipo>:<referencia>` y el de una relación `e:<desde>|<relación>|<hasta>`: lo mismo es siempre lo mismo. Ver una relación otra vez la refuerza (`observations`), no la repite.
 3. **Veinte tipos de nodo y dieciséis relaciones**, con una tabla que dice qué tipo puede estar en cada extremo de cada relación. La empresa es la raíz: no pertenece a nada y nada la contiene.
@@ -28,6 +30,7 @@ El NEX Memory Engine (ADR-0027) guarda conocimiento útil por empresa, pero cada
 13. **Observabilidad por empresa, sin conocimiento:** nodos, relaciones, construcciones, búsquedas, recorridos por tipo, ranking, latencia, aciertos, fallos y rechazos por motivo; los eventos solo llevan cifras e identificadores cortos y pueden darse en la forma de auditoría de la plataforma.
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con estado en memoria y reloj inyectado. Salvo la memoria (verificada contra el motor real), las demás fuentes del constructor se probaron con **registros de ejemplo**: no existe todavía un adaptador que lea cada módulo real (CRM, facturación, etc.) y los entregue como registros.
 - **Búsqueda léxica:** el texto se compara con la referencia, la categoría y las etiquetas, no con el contenido de las memorias (el grafo no lo tiene). Para encontrar por significado hace falta consultar el Memory Engine con los ids que el grafo devuelva.
 - **Un hecho de aprobación viene de una fuente:** el constructor puede registrar que una persona aprobó algo porque la fuente así lo dice (por ejemplo, quien confirmó una memoria); la operación directa `edge.link` sigue siendo solo de personas.
@@ -36,4 +39,5 @@ El NEX Memory Engine (ADR-0027) guarda conocimiento útil por empresa, pero cada
 - **No hecho a propósito:** ninguna base de datos, llamada de IA, pantalla, migración ni despliegue; ningún sprint anterior se modificó.
 
 ## Referencias
+
 ADR-0006, ADR-0009, ADR-0026, ADR-0027, `lib/nex/knowledge/knowledge.test.ts`.

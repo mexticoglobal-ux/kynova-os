@@ -5,14 +5,32 @@ import type { SupabaseSpikeStatus } from "@/lib/contracts/supabase-spike";
 import { SpikeLoginForm } from "./SpikeLoginForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Supabase spike", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Supabase spike",
+  robots: { index: false, follow: false },
+};
 
-const STATUSES: readonly SupabaseSpikeStatus[] = ["setup", "sent", "required", "signed_out", "error"];
+const STATUSES: readonly SupabaseSpikeStatus[] = [
+  "setup",
+  "sent",
+  "required",
+  "signed_out",
+  "error",
+];
 
-export default async function SupabaseSpikeLoginPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function SupabaseSpikeLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const config = getSupabaseSpikeConfig();
   const params = await searchParams;
-  const status = config && STATUSES.includes(params.status as SupabaseSpikeStatus) ? (params.status as SupabaseSpikeStatus) : config ? "error" : "setup";
+  const status =
+    config && STATUSES.includes(params.status as SupabaseSpikeStatus)
+      ? (params.status as SupabaseSpikeStatus)
+      : config
+        ? "error"
+        : "setup";
 
   let authenticated = false;
   if (config) {

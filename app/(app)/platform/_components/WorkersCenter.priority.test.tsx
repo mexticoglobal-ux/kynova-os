@@ -5,8 +5,12 @@ import { WorkersCenter } from "./WorkersCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const loadSample = () => fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
-const actAs = (id: string) => fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: id } });
+const loadSample = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
+const actAs = (id: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+    target: { value: id },
+  });
 const alertText = () => screen.getByRole("alert").textContent ?? "";
 const worker = (name: string) => within(screen.getByLabelText(`Worker ${name}`));
 
@@ -15,7 +19,9 @@ describe("Workers center: priority and estimated cost", () => {
     render(<WorkersCenter />);
     const coordinator = worker("Coordinador");
     expect(coordinator.getByText("Prioridad Alta")).toBeTruthy();
-    expect(coordinator.getByText(/Costo estimado por ejecución: US\$ 0\.0040 \(estimado\)/)).toBeTruthy();
+    expect(
+      coordinator.getByText(/Costo estimado por ejecución: US\$ 0\.0040 \(estimado\)/),
+    ).toBeTruthy();
     expect(worker("Analista de reportes").getByText("Prioridad Baja")).toBeTruthy();
     expect(worker("Cobranza").getByText("Prioridad Normal")).toBeTruthy();
   });
@@ -35,14 +41,22 @@ describe("Workers center: priority and estimated cost", () => {
     loadSample();
     const sales = () => worker("Asistente comercial");
     expect(sales().getByText("Prioridad Alta")).toBeTruthy();
-    fireEvent.change(sales().getByLabelText("Prioridad de sales"), { target: { value: "critical" } });
+    fireEvent.change(sales().getByLabelText("Prioridad de sales"), {
+      target: { value: "critical" },
+    });
     fireEvent.click(sales().getByRole("button", { name: "Guardar configuración" }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(sales().getAllByText("Prioridad Crítica").length).toBeGreaterThan(0);
     actAs("vida-lucia");
-    expect(within(screen.getByLabelText("Worker Asistente comercial")).getByText("Prioridad Alta")).toBeTruthy(); // Vida's view of the catalog default
+    expect(
+      within(screen.getByLabelText("Worker Asistente comercial")).getByText("Prioridad Alta"),
+    ).toBeTruthy(); // Vida's view of the catalog default
     actAs("nex");
-    fireEvent.click(within(screen.getByLabelText("Worker Asistente comercial")).getByRole("button", { name: "Guardar configuración" }));
+    fireEvent.click(
+      within(screen.getByLabelText("Worker Asistente comercial")).getByRole("button", {
+        name: "Guardar configuración",
+      }),
+    );
     expect(alertText()).toContain("un Worker no puede");
   });
 
@@ -50,7 +64,9 @@ describe("Workers center: priority and estimated cost", () => {
     render(<WorkersCenter />);
     loadSample();
     tab("Ejecuciones");
-    expect(screen.getAllByText(/^Prioridad (Alta|Normal|Baja|Crítica)$/).length).toBeGreaterThanOrEqual(5);
+    expect(
+      screen.getAllByText(/^Prioridad (Alta|Normal|Baja|Crítica)$/).length,
+    ).toBeGreaterThanOrEqual(5);
     expect(screen.getAllByText(/^Est\. US\$ /).length).toBeGreaterThanOrEqual(4);
   });
 
@@ -58,10 +74,16 @@ describe("Workers center: priority and estimated cost", () => {
     render(<WorkersCenter />);
     tab("Crear");
     const review = within(screen.getByLabelText("Revisión del Worker"));
-    fireEvent.change(screen.getByLabelText("Prioridad del Worker"), { target: { value: "critical" } });
-    fireEvent.change(screen.getByLabelText("Costo estimado por ejecución"), { target: { value: "-5" } });
+    fireEvent.change(screen.getByLabelText("Prioridad del Worker"), {
+      target: { value: "critical" },
+    });
+    fireEvent.change(screen.getByLabelText("Costo estimado por ejecución"), {
+      target: { value: "-5" },
+    });
     expect(review.getByText(/Falta: costo estimado por ejecución/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Costo estimado por ejecución"), { target: { value: "2500" } });
+    fireEvent.change(screen.getByLabelText("Costo estimado por ejecución"), {
+      target: { value: "2500" },
+    });
     expect(review.queryByText(/Falta: costo estimado por ejecución/)).toBeNull();
     expect(screen.getByText(/US\$ 0\.0025/)).toBeTruthy();
   });

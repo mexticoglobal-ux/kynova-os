@@ -12,7 +12,20 @@ describe("integration registry", () => {
   });
 
   it("knows only the declared providers", () => {
-    for (const provider of ["webChat", "whatsapp", "facebook", "instagram", "email", "form", "stripe", "paypal", "makapay", "makawallet", "sinpe"]) expect(isKnownProvider(provider)).toBe(true);
+    for (const provider of [
+      "webChat",
+      "whatsapp",
+      "facebook",
+      "instagram",
+      "email",
+      "form",
+      "stripe",
+      "paypal",
+      "makapay",
+      "makawallet",
+      "sinpe",
+    ])
+      expect(isKnownProvider(provider)).toBe(true);
     expect(isKnownProvider("telegram")).toBe(false);
   });
 });

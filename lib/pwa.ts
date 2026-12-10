@@ -3,7 +3,9 @@
 export const SW_URL = "/sw.js";
 export const OFFLINE_URL = "/offline";
 
-export async function registerServiceWorker(nav: Pick<Navigator, "serviceWorker"> | { serviceWorker?: undefined } = navigator): Promise<boolean> {
+export async function registerServiceWorker(
+  nav: Pick<Navigator, "serviceWorker"> | { serviceWorker?: undefined } = navigator,
+): Promise<boolean> {
   if (!nav.serviceWorker) return false;
   try {
     await nav.serviceWorker.register(SW_URL, { scope: "/" });
@@ -20,7 +22,10 @@ export function isStandalone(win: Window = window): boolean {
 }
 
 // The browser offers to install the app once; the prompt is kept until the person asks for it.
-type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+type InstallEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
 let deferred: InstallEvent | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());

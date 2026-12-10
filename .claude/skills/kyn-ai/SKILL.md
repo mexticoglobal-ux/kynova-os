@@ -6,9 +6,11 @@ description: Diseña y ejecuta cambios en la capa de IA de KYNOVA OS — capacid
 # kyn-ai
 
 ## Propósito
+
 Construir capacidades de IA seguras, intercambiables entre proveedores, medibles con evals y controladas en coste.
 
 ## Cuándo usarlo
+
 - Crear o cambiar una capacidad o herramienta de NEX.
 - Crear o modificar un prompt de producto o sus evals.
 - Añadir o cambiar un modelo, un proveedor o la configuración de AI Gateway.
@@ -16,11 +18,13 @@ Construir capacidades de IA seguras, intercambiables entre proveedores, medibles
 - Como paso de `kyn-module` cuando el módulo incorpora IA.
 
 ## Cuándo NO usarlo
+
 - Cambios de UI del chat de NEX que no alteran su comportamiento.
 - Persistencia de datos de IA: el esquema corresponde a `kyn-data`.
 - Preguntas generales sobre modelos sin cambio en el producto (workflow W5).
 
 ## Entradas
+
 - Capacidad requerida: qué debe lograr el usuario y qué no debe ocurrir nunca.
 - Datos que la capacidad necesita y su sensibilidad.
 - Acciones con efectos que podría ejecutar NEX.
@@ -28,6 +32,7 @@ Construir capacidades de IA seguras, intercambiables entre proveedores, medibles
 - Estado actual: `docs/STATE.md`, ADRs de IA vigentes, registro de modelos, prompts y evals existentes.
 
 ## Procedimiento
+
 1. Clasificar como mínimo **M**; elevar a **L** si añade herramientas con efectos, proveedores nuevos o datos sensibles.
 2. Leer `docs/STATE.md`, los ADRs de IA relevantes, el registro de modelos y los prompts y evals existentes de la capacidad.
 3. Buscar capacidades, prompts o herramientas existentes reutilizables.
@@ -48,6 +53,7 @@ Construir capacidades de IA seguras, intercambiables entre proveedores, medibles
 18. Entregar el cierre a `kyn-ship`.
 
 ## Checklist
+
 - [ ] Clasificación correcta y aprobación obtenida cuando aplica.
 - [ ] Reutilización evaluada.
 - [ ] Contrato de entrada, salida y errores en `lib/contracts/`.
@@ -61,11 +67,13 @@ Construir capacidades de IA seguras, intercambiables entre proveedores, medibles
 - [ ] Evals en verde con ambos proveedores.
 
 ## Definición de terminado
+
 Evals en verde con el proveedor principal y el de respaldo, typecheck, lint, tests y build en verde,
 `/security-review` sin hallazgos altos o críticos cuando aplica, y ninguna llamada a modelos fuera de
 `lib/ai/` ni de AI Gateway.
 
 ## Salida
+
 - Contrato de la capacidad en `lib/contracts/`.
 - Prompt versionado en `prompts/` y evals en `prompts/evals/`.
 - Implementación en `lib/ai/` y, si aplica, en la API de NEX.

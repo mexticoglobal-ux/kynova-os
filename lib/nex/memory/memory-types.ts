@@ -1,22 +1,45 @@
 // NEX Memory Engine: the vocabulary. NEX remembers USEFUL KNOWLEDGE per company, never whole conversations, prompts, credentials or restricted personal data. Everything is plain data
 // handled by pure reducers: no clock (every event carries `at`), no database, no network, no AI.
 
-export const MEMORY_TYPES = ["conversation", "business", "customer", "document", "workflow", "decision", "preference", "learning", "system"] as const;
+export const MEMORY_TYPES = [
+  "conversation",
+  "business",
+  "customer",
+  "document",
+  "workflow",
+  "decision",
+  "preference",
+  "learning",
+  "system",
+] as const;
 export type MemoryType = (typeof MEMORY_TYPES)[number];
 
 export const ROLES = ["viewer", "member", "manager", "admin", "owner"] as const;
 export type Role = (typeof ROLES)[number];
-export const ROLE_RANK: Readonly<Record<Role, number>> = { viewer: 1, member: 2, manager: 3, admin: 4, owner: 5 };
+export const ROLE_RANK: Readonly<Record<Role, number>> = {
+  viewer: 1,
+  member: 2,
+  manager: 3,
+  admin: 4,
+  owner: 5,
+};
 
 /** Who asks. Every principal belongs to ONE company: a memory of another company is never visible to it. */
 export type Principal =
   | { kind: "person"; tenantId: string; id: string; role: Role }
   | { kind: "worker"; tenantId: string; id: string }
   | { kind: "system"; tenantId: string };
-export const principalId = (principal: Principal): string => (principal.kind === "system" ? "system" : principal.id);
+export const principalId = (principal: Principal): string =>
+  principal.kind === "system" ? "system" : principal.id;
 
 export type Visibility = "tenant" | "restricted" | "private";
-export type MemoryPermissions = { visibility: Visibility; minRole: Role; roles: readonly Role[]; workerIds: readonly string[]; userIds: readonly string[] };
+export type MemoryPermissions = {
+  visibility: Visibility;
+  minRole: Role;
+  roles: readonly Role[];
+  workerIds: readonly string[];
+  userIds: readonly string[];
+};
 export type MemorySource = { kind: "worker" | "person" | "system" | "import"; ref?: string };
 export type MemoryStatus = "active" | "archived" | "expired";
 export type Vote = "up" | "down";
@@ -58,8 +81,18 @@ export type Memory = {
   readonly confirmedBy?: string;
 };
 
-export type AuditEntry = { at: string; actor: string; tenantId: string; action: string; detail?: Readonly<Record<string, string | number | boolean>> };
-export type MemoryState = { readonly memories: readonly Memory[]; readonly seq: Readonly<Record<string, number>>; readonly audit: readonly AuditEntry[] };
+export type AuditEntry = {
+  at: string;
+  actor: string;
+  tenantId: string;
+  action: string;
+  detail?: Readonly<Record<string, string | number | boolean>>;
+};
+export type MemoryState = {
+  readonly memories: readonly Memory[];
+  readonly seq: Readonly<Record<string, number>>;
+  readonly audit: readonly AuditEntry[];
+};
 
 export type RememberInput = {
   type: MemoryType;
@@ -81,9 +114,28 @@ export type RememberInput = {
 };
 export const LEARN_KINDS = ["preference", "decision", "process", "workstyle"] as const;
 export type LearnKind = (typeof LEARN_KINDS)[number];
-export type LearnInput = { kind: LearnKind; summary?: string; notes?: string; tags?: readonly string[]; workerId?: string; source?: MemorySource };
+export type LearnInput = {
+  kind: LearnKind;
+  summary?: string;
+  notes?: string;
+  tags?: readonly string[];
+  workerId?: string;
+  source?: MemorySource;
+};
 
-export type Refusal = "tenant" | "forbidden" | "workerInactive" | "invalid" | "secret" | "prompt" | "transcript" | "restricted" | "rules" | "notFound" | "important" | "limit";
+export type Refusal =
+  | "tenant"
+  | "forbidden"
+  | "workerInactive"
+  | "invalid"
+  | "secret"
+  | "prompt"
+  | "transcript"
+  | "restricted"
+  | "rules"
+  | "notFound"
+  | "important"
+  | "limit";
 
 type Base = { tenantId: string; actor: Principal; at: string };
 export type MemoryEvent =
@@ -100,15 +152,53 @@ export type MemoryEvent =
   | (Base & { type: "sweep" });
 
 export const MEMORY_EVENT_TYPES = [
-  "memory.created", "memory.updated", "memory.merged", "memory.refused", "memory.used", "memory.searched", "memory.feedback", "memory.confirmed", "memory.pinned",
-  "memory.archived", "memory.restored", "memory.expired", "memory.deleted", "memory.compressed", "memory.permissions_changed", "memory.learned", "memory.swept",
+  "memory.created",
+  "memory.updated",
+  "memory.merged",
+  "memory.refused",
+  "memory.used",
+  "memory.searched",
+  "memory.feedback",
+  "memory.confirmed",
+  "memory.pinned",
+  "memory.archived",
+  "memory.restored",
+  "memory.expired",
+  "memory.deleted",
+  "memory.compressed",
+  "memory.permissions_changed",
+  "memory.learned",
+  "memory.swept",
 ] as const;
 export type MemoryEventType = (typeof MEMORY_EVENT_TYPES)[number];
 /** What happened, without the knowledge itself: ids, counts and short identifiers. */
-export type MemoryEventInput = { at: string; tenantId: string; actorKind: Principal["kind"]; actorId: string; type: MemoryEventType; memoryId?: string; detail?: Readonly<Record<string, unknown>> };
+export type MemoryEventInput = {
+  at: string;
+  tenantId: string;
+  actorKind: Principal["kind"];
+  actorId: string;
+  type: MemoryEventType;
+  memoryId?: string;
+  detail?: Readonly<Record<string, unknown>>;
+};
 
-export type SweepReport = { archived: readonly string[]; expired: readonly string[]; deleted: readonly string[]; compressed: readonly string[]; kept: number };
-export type MemoryResult = { ok: boolean; refusal?: Refusal; reasons?: readonly string[]; memory?: Memory; merged?: boolean; sweep?: SweepReport; used?: readonly string[]; events: readonly MemoryEventInput[] };
+export type SweepReport = {
+  archived: readonly string[];
+  expired: readonly string[];
+  deleted: readonly string[];
+  compressed: readonly string[];
+  kept: number;
+};
+export type MemoryResult = {
+  ok: boolean;
+  refusal?: Refusal;
+  reasons?: readonly string[];
+  memory?: Memory;
+  merged?: boolean;
+  sweep?: SweepReport;
+  used?: readonly string[];
+  events: readonly MemoryEventInput[];
+};
 export type MemoryOutcome = { state: MemoryState; result: MemoryResult };
 /** The company decides which workers are active; this layer never guesses. */
 export type MemoryEnv = { isWorkerActive(tenantId: string, workerId: string): boolean };

@@ -8,12 +8,39 @@ export type TabItem<K extends string> = { key: K; label: string };
 // The one tab control of the product: a segmented bar that scrolls on a phone and works with the keyboard
 // (arrows, Home and End move between tabs; only the selected tab is in the tab order). The look lives in app/globals.css (.tabs, .tab).
 // With `idPrefix`, each tab gets the ids a panel needs (`${idPrefix}-tab-KEY` and aria-controls `${idPrefix}-panel-KEY`).
-export function Tabs<K extends string>({ label, items, value, onChange, idPrefix, className }: { label: string; items: readonly TabItem<K>[]; value: K; onChange: (key: K) => void; idPrefix?: string; className?: string }) {
+export function Tabs<K extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  idPrefix,
+  className,
+}: {
+  label: string;
+  items: readonly TabItem<K>[];
+  value: K;
+  onChange: (key: K) => void;
+  idPrefix?: string;
+  className?: string;
+}) {
   const nodes = useRef(new Map<K, HTMLButtonElement>());
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = items.length - 1;
-    const target = event.key === "ArrowRight" ? (index === last ? 0 : index + 1) : event.key === "ArrowLeft" ? (index === 0 ? last : index - 1) : event.key === "Home" ? 0 : event.key === "End" ? last : -1;
+    const target =
+      event.key === "ArrowRight"
+        ? index === last
+          ? 0
+          : index + 1
+        : event.key === "ArrowLeft"
+          ? index === 0
+            ? last
+            : index - 1
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : -1;
     const next = items[target];
     if (!next) return;
     event.preventDefault();

@@ -13,7 +13,10 @@ export type WhatsappAccountProvision = {
 };
 
 /** Atomically stores one verified WhatsApp number and its encrypted credential. Server-only service client. */
-export async function provisionWhatsappSenderAccount(client: SupabaseClient, input: WhatsappAccountProvision): Promise<string> {
+export async function provisionWhatsappSenderAccount(
+  client: SupabaseClient,
+  input: WhatsappAccountProvision,
+): Promise<string> {
   const { data, error } = await client.rpc("provision_whatsapp_sender_account", {
     p_tenant: input.tenantId,
     p_user: input.userId,
@@ -30,8 +33,13 @@ export async function provisionWhatsappSenderAccount(client: SupabaseClient, inp
 }
 
 /** Called only by the public Meta verification handshake. Both parameters are SHA-256 hashes. */
-export async function verifyWhatsappWebhookAccount(client: SupabaseClient, inboundKeyHash: string, verifyTokenHash: string): Promise<boolean> {
-  if (!/^[0-9a-f]{64}$/.test(inboundKeyHash) || !/^[0-9a-f]{64}$/.test(verifyTokenHash)) return false;
+export async function verifyWhatsappWebhookAccount(
+  client: SupabaseClient,
+  inboundKeyHash: string,
+  verifyTokenHash: string,
+): Promise<boolean> {
+  if (!/^[0-9a-f]{64}$/.test(inboundKeyHash) || !/^[0-9a-f]{64}$/.test(verifyTokenHash))
+    return false;
   const { data, error } = await client.rpc("verify_whatsapp_webhook_token", {
     p_inbound_key_hash: inboundKeyHash,
     p_verify_token_hash: verifyTokenHash,

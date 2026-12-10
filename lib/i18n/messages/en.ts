@@ -76,30 +76,61 @@ export const en: Messages = {
     },
     benefits: {
       title: "Your whole business, one intelligence",
-      subtitle: "NEX brings your company context into one conversation and helps you coordinate the work ahead.",
+      subtitle:
+        "NEX brings your company context into one conversation and helps you coordinate the work ahead.",
       items: [
-        { title: "AI that works for you", body: "NEX spots opportunities, risks and pending tasks before you have to look for them." },
-        { title: "All in one", body: "CRM, marketing, finance, automation and analytics connected from day one." },
-        { title: "Data-driven decisions", body: "Real-time metrics and an easy-to-read business health score." },
-        { title: "Fast and secure", body: "Global edge infrastructure, data isolated per company and role-based access." },
+        {
+          title: "AI that works for you",
+          body: "NEX spots opportunities, risks and pending tasks before you have to look for them.",
+        },
+        {
+          title: "All in one",
+          body: "CRM, marketing, finance, automation and analytics connected from day one.",
+        },
+        {
+          title: "Data-driven decisions",
+          body: "Real-time metrics and an easy-to-read business health score.",
+        },
+        {
+          title: "Fast and secure",
+          body: "Global edge infrastructure, data isolated per company and role-based access.",
+        },
       ],
     },
     useCases: {
       title: "Built for businesses that want to grow",
       subtitle: "Templates and workflows ready for your industry.",
       items: [
-        { title: "Real estate agencies", body: "Property portfolio, viewings, prospects and closings in one place." },
-        { title: "Marketing agencies", body: "Campaigns, clients and measurable results with automatic reports." },
-        { title: "Professional services", body: "Sales pipeline, invoicing and client follow-up without spreadsheets." },
+        {
+          title: "Real estate agencies",
+          body: "Property portfolio, viewings, prospects and closings in one place.",
+        },
+        {
+          title: "Marketing agencies",
+          body: "Campaigns, clients and measurable results with automatic reports.",
+        },
+        {
+          title: "Professional services",
+          body: "Sales pipeline, invoicing and client follow-up without spreadsheets.",
+        },
       ],
     },
     testimonials: {
       title: "What we aim to achieve with every client",
       note: "Illustrative testimonials: KYNOVA is in its launch phase.",
       items: [
-        { quote: "Now I start the day knowing exactly which clients to call and why.", role: "Sales director · Real estate agency" },
-        { quote: "We went from five tools to one. The team saves hours every week.", role: "Founder · Marketing agency" },
-        { quote: "NEX's cash forecast helped us plan the quarter with peace of mind.", role: "Manager · Professional services" },
+        {
+          quote: "Now I start the day knowing exactly which clients to call and why.",
+          role: "Sales director · Real estate agency",
+        },
+        {
+          quote: "We went from five tools to one. The team saves hours every week.",
+          role: "Founder · Marketing agency",
+        },
+        {
+          quote: "NEX's cash forecast helped us plan the quarter with peace of mind.",
+          role: "Manager · Professional services",
+        },
       ],
     },
     comparison: {
@@ -137,9 +168,18 @@ export const en: Messages = {
     start: "Get started",
     contact: "Talk to sales",
     plans: {
-      starter: { name: "Starter", description: "For professionals and small teams getting started." },
-      professional: { name: "Professional", description: "For growing businesses that want to automate." },
-      business: { name: "Business", description: "For companies with several teams and more volume." },
+      starter: {
+        name: "Starter",
+        description: "For professionals and small teams getting started.",
+      },
+      professional: {
+        name: "Professional",
+        description: "For growing businesses that want to automate.",
+      },
+      business: {
+        name: "Business",
+        description: "For companies with several teams and more volume.",
+      },
       enterprise: { name: "Enterprise", description: "For organizations with tailored needs." },
     },
     compareTitle: "Compare plans",
@@ -182,13 +222,22 @@ export const en: Messages = {
       customerExperience: "Customer experience",
       growth: "Growth",
     },
-    kpis: { revenueToday: "Today's revenue", newLeads: "New leads", conversion: "Conversion rate", activeClients: "Active clients" },
+    kpis: {
+      revenueToday: "Today's revenue",
+      newLeads: "New leads",
+      conversion: "Conversion rate",
+      activeClients: "Active clients",
+    },
     vsYesterday: "vs. yesterday",
     revenueTrend: "Revenue over the last 12 months",
     channels: "Leads by channel",
     channelNames: { web: "Web", social: "Social media", referral: "Referrals", ads: "Advertising" },
     recommended: "Recommended actions",
-    actions: ["Follow up with 3 uncontacted leads", "Review this quarter's ad budget", "Approve 2 pending invoices"],
+    actions: [
+      "Follow up with 3 uncontacted leads",
+      "Review this quarter's ad budget",
+      "Approve 2 pending invoices",
+    ],
     months: ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"],
   },
   nex: {
@@ -244,7 +293,12 @@ export const en: Messages = {
           software: "Software / technology",
           other: "Other",
         },
-        teamSize: { solo: "Just me", small: "2 to 10 people", medium: "11 to 50 people", large: "More than 50 people" },
+        teamSize: {
+          solo: "Just me",
+          small: "2 to 10 people",
+          medium: "11 to 50 people",
+          large: "More than 50 people",
+        },
         channel: {
           web: "Website",
           social: "Social media",
@@ -277,8 +331,17 @@ export const en: Messages = {
     suggestions: "Suggestions",
     quickActions: "Quick actions",
     examples: "Examples",
-    suggestionItems: ["Summarize my week", "Which leads need follow-up?", "Forecast next month's cash flow"],
-    quickActionItems: ["Draft a follow-up email", "Create a campaign for this month", "Show me overdue invoices", "Which properties have no viewings?"],
+    suggestionItems: [
+      "Summarize my week",
+      "Which leads need follow-up?",
+      "Forecast next month's cash flow",
+    ],
+    quickActionItems: [
+      "Draft a follow-up email",
+      "Create a campaign for this month",
+      "Show me overdue invoices",
+      "Which properties have no viewings?",
+    ],
     exampleItems: [
       "Which marketing channel has the best return?",
       "Which clients are at risk of churning?",
@@ -298,9 +361,9 @@ export const en: Messages = {
       properties:
         "3 properties have had no viewings for over 30 days. I recommend updating photos and adjusting the description. Shall I draft new descriptions?",
       email:
-        "Here's a draft: \"Hi, I wanted to pick up our conversation about your project. Would a short call this week work for you?\" Shall I personalize it for each lead?",
+        'Here\'s a draft: "Hi, I wanted to pick up our conversation about your project. Would a short call this week work for you?" Shall I personalize it for each lead?',
       campaign:
-        "Campaign proposal: \"Seasonal offer\", 3 weeks, Google Ads and email, USD 1,200 budget and a 60-lead target. Shall I create it as a draft?",
+        'Campaign proposal: "Seasonal offer", 3 weeks, Google Ads and email, USD 1,200 budget and a 60-lead target. Shall I create it as a draft?',
       fallback:
         "Got it. Once NEX is connected to your data I'll give you a precise answer. Meanwhile, try one of the suggestions.",
     },
@@ -322,7 +385,8 @@ export const en: Messages = {
     sendCode: "Send code",
     code: "Verification code (6–10 digits)",
     verifyCode: "Verify code",
-    checkEmail: "If the account exists, check its authorized inbox. Use the link or enter the code.",
+    checkEmail:
+      "If the account exists, check its authorized inbox. Use the link or enter the code.",
     signedOut: "Signed out.",
     authRequired: "Sign in with a test account to continue.",
     setup: "The test project is not configured. Add the required variables to .dev.vars.",
@@ -330,7 +394,8 @@ export const en: Messages = {
     user: "Test account",
     rows: "Rows visible through RLS",
     noRows: "This account has no membership and no visible rows.",
-    notProvisioned: "Your session is valid, but the test table (spike_items) does not exist in this environment. The row-level security test was not run.",
+    notProvisioned:
+      "Your session is valid, but the test table (spike_items) does not exist in this environment. The row-level security test was not run.",
     sampleData: "Fictional item",
     tenantId: "Tenant ID",
     signOut: "Sign out",
@@ -378,7 +443,8 @@ export const en: Messages = {
     title: "Creator studio · faceless YouTube",
     subtitle: "Define the channel, collect ideas, write scripts and track production.",
     tag: "Test with sample content",
-    notice: "Just to try the flow: everything is saved in this browser, nothing connects to YouTube or social networks and nothing is published. Do not enter real customer data.",
+    notice:
+      "Just to try the flow: everything is saved in this browser, nothing connects to YouTube or social networks and nothing is published. Do not enter real customer data.",
     guidedLink: "Try the guided channel plan (demo)",
     loadSample: "Load sample content",
     reset: "Reset",
@@ -491,7 +557,13 @@ export const en: Messages = {
       ],
       tableTitle: "Campaigns",
       columns: ["Campaign", "Channel", "Leads", "Status"],
-      rows: ["Seasonal offer", "Pro launch", "Monthly webinar", "Remarketing", "October newsletter"],
+      rows: [
+        "Seasonal offer",
+        "Pro launch",
+        "Monthly webinar",
+        "Remarketing",
+        "October newsletter",
+      ],
       actions: ["New campaign", "Create audience", "Export"],
     },
     clients: {
@@ -511,7 +583,12 @@ export const en: Messages = {
     properties: {
       title: "Properties",
       subtitle: "Your real estate portfolio connected to your sales process.",
-      kpis: ["Properties listed", "Portfolio value", "Viewings this month", "Average days to close"],
+      kpis: [
+        "Properties listed",
+        "Portfolio value",
+        "Viewings this month",
+        "Average days to close",
+      ],
       cards: [
         { title: "No activity", body: "3 properties have had no viewings for over 30 days." },
         { title: "High demand", body: "2-bedroom apartments receive twice as many inquiries." },
@@ -519,7 +596,13 @@ export const en: Messages = {
       ],
       tableTitle: "Portfolio",
       columns: ["Property", "Agent", "Price", "Status"],
-      rows: ["Torre Escazú 12B", "Casa Santa Ana", "Loft Barrio Escalante", "Villa Guanacaste", "Oficina Sabana"],
+      rows: [
+        "Torre Escazú 12B",
+        "Casa Santa Ana",
+        "Loft Barrio Escalante",
+        "Villa Guanacaste",
+        "Oficina Sabana",
+      ],
       actions: ["New property", "Schedule viewing", "Export"],
     },
     automation: {
@@ -528,12 +611,21 @@ export const en: Messages = {
       kpis: ["Active workflows", "Runs this month", "Success rate", "Hours saved"],
       cards: [
         { title: "Most used", body: "The new-lead welcome ran 412 times this month." },
-        { title: "Needs attention", body: "A workflow failed 3 times because of a disconnected integration." },
+        {
+          title: "Needs attention",
+          body: "A workflow failed 3 times because of a disconnected integration.",
+        },
         { title: "NEX suggestion", body: "Automating payment reminders would save 6 h per month." },
       ],
       tableTitle: "Workflows",
       columns: ["Workflow", "Owner", "Runs", "Status"],
-      rows: ["New-lead welcome", "Payment reminder", "Lead assignment", "Satisfaction survey", "Weekly report"],
+      rows: [
+        "New-lead welcome",
+        "Payment reminder",
+        "Lead assignment",
+        "Satisfaction survey",
+        "Weekly report",
+      ],
       actions: ["New workflow", "Browse templates", "Export"],
     },
     finance: {
@@ -541,7 +633,10 @@ export const en: Messages = {
       subtitle: "Control of revenue, expenses and cash, with a forecast of what's ahead.",
       kpis: ["Revenue this month", "Expenses this month", "Margin", "Outstanding receivables"],
       cards: [
-        { title: "Cash forecast", body: "Projected balance of USD 18,400 at the end of next month." },
+        {
+          title: "Cash forecast",
+          body: "Projected balance of USD 18,400 at the end of next month.",
+        },
         { title: "Collections", body: "2 overdue invoices total USD 3,250." },
         { title: "Top expense", body: "Advertising accounts for 31% of expenses." },
       ],
@@ -557,11 +652,20 @@ export const en: Messages = {
       cards: [
         { title: "Trend", body: "Visits grew 14% for three months in a row." },
         { title: "Anomaly", body: "Mobile conversion dropped 6% last week." },
-        { title: "Suggested report", body: "NEX recommends a monthly profitability-by-channel report." },
+        {
+          title: "Suggested report",
+          body: "NEX recommends a monthly profitability-by-channel report.",
+        },
       ],
       tableTitle: "Reports",
       columns: ["Report", "Owner", "Views", "Status"],
-      rows: ["Executive summary", "Sales funnel", "Profitability by channel", "Client cohorts", "Quarterly forecast"],
+      rows: [
+        "Executive summary",
+        "Sales funnel",
+        "Profitability by channel",
+        "Client cohorts",
+        "Quarterly forecast",
+      ],
       actions: ["New report", "Schedule delivery", "Export"],
     },
     settings: {
@@ -583,68 +687,142 @@ export const en: Messages = {
     docs: {
       title: "Guides to put NEX to work",
       eyebrow: "KYNOVA Help Center",
-      subtitle: "Start with the essentials: set up your company, organize clients and talk with NEX using your business context.",
+      subtitle:
+        "Start with the essentials: set up your company, organize clients and talk with NEX using your business context.",
       sectionTitle: "A clear path to get started",
       demoLabel: "Getting started",
       cards: [
-        { title: "1. Set up your company", body: "Set your company name, industry, currency, language, goals and working hours so NEX understands your business." },
-        { title: "2. Organize clients and team", body: "Register clients, assign owners and keep relationship context in one place." },
-        { title: "3. Ask NEX for help", body: "Ask about priorities, sales or tasks. Review each recommendation and confirm actions before they run." },
-        { title: "4. Connect tools", body: "Review available integrations and configure each connection when your company is ready." },
-        { title: "5. Review your plan", body: "Compare capabilities and limits before enabling features for your operation." },
-        { title: "Privacy and control", body: "Each company's data must remain isolated. Sensitive actions require review and authorization." },
+        {
+          title: "1. Set up your company",
+          body: "Set your company name, industry, currency, language, goals and working hours so NEX understands your business.",
+        },
+        {
+          title: "2. Organize clients and team",
+          body: "Register clients, assign owners and keep relationship context in one place.",
+        },
+        {
+          title: "3. Ask NEX for help",
+          body: "Ask about priorities, sales or tasks. Review each recommendation and confirm actions before they run.",
+        },
+        {
+          title: "4. Connect tools",
+          body: "Review available integrations and configure each connection when your company is ready.",
+        },
+        {
+          title: "5. Review your plan",
+          body: "Compare capabilities and limits before enabling features for your operation.",
+        },
+        {
+          title: "Privacy and control",
+          body: "Each company's data must remain isolated. Sensitive actions require review and authorization.",
+        },
       ],
       noteTitle: "Need help for your use case?",
-      noteBody: "Write to us and tell us what you want to set up. Our team can help you choose the next step.",
+      noteBody:
+        "Write to us and tell us what you want to set up. Our team can help you choose the next step.",
     },
     academy: {
       title: "Learn to run your business with NEX",
       eyebrow: "KYNOVA Academy",
-      subtitle: "Practical learning paths to configure KYNOVA, organize operations and get more from an AI agent available 24/7.",
+      subtitle:
+        "Practical learning paths to configure KYNOVA, organize operations and get more from an AI agent available 24/7.",
       sectionTitle: "Learning paths",
       demoLabel: "Sample content",
       cards: [
-        { title: "Getting started with KYNOVA", body: "Set up your company, define goals and explore NEX's workspace." },
-        { title: "Clients and follow-up", body: "Organize prospects, record conversations and identify pending follow-ups." },
-        { title: "Marketing with direction", body: "Prepare contextual campaigns, review proposals and connect activity to your goals." },
-        { title: "Finance for decisions", body: "Learn to read revenue, expenses and operating metrics on your company dashboard." },
-        { title: "Responsible automation", body: "Design workflows with clear rules, records and controls for important actions." },
-        { title: "NEX as your copilot", body: "Ask questions, review analysis and decide which recommendations to apply." },
+        {
+          title: "Getting started with KYNOVA",
+          body: "Set up your company, define goals and explore NEX's workspace.",
+        },
+        {
+          title: "Clients and follow-up",
+          body: "Organize prospects, record conversations and identify pending follow-ups.",
+        },
+        {
+          title: "Marketing with direction",
+          body: "Prepare contextual campaigns, review proposals and connect activity to your goals.",
+        },
+        {
+          title: "Finance for decisions",
+          body: "Learn to read revenue, expenses and operating metrics on your company dashboard.",
+        },
+        {
+          title: "Responsible automation",
+          body: "Design workflows with clear rules, records and controls for important actions.",
+        },
+        {
+          title: "NEX as your copilot",
+          body: "Ask questions, review analysis and decide which recommendations to apply.",
+        },
       ],
       noteTitle: "How this preview works",
-      noteBody: "These paths preview the Academy experience. Interactive lessons, assessments and certificates are not enabled on this public preview yet.",
+      noteBody:
+        "These paths preview the Academy experience. Interactive lessons, assessments and certificates are not enabled on this public preview yet.",
     },
     marketplace: {
       title: "Extend KYNOVA with tools for your business",
       eyebrow: "KYNOVA Marketplace",
-      subtitle: "Explore example templates and connections that help NEX coordinate each company's operations.",
+      subtitle:
+        "Explore example templates and connections that help NEX coordinate each company's operations.",
       sectionTitle: "Sample catalog",
       demoLabel: "Illustrative integrations",
       cards: [
-        { title: "Sales follow-up template", body: "A structure for tracking prospects, next action, owner and follow-up date." },
-        { title: "Welcome automation", body: "An example workflow to welcome new contacts and assign a task to the right teammate." },
-        { title: "Performance dashboard", body: "Activity, conversion and results indicators to review with NEX." },
-        { title: "Payment connection", body: "Prepare a payment provider configuration and check its status before activation." },
-        { title: "Content assistant", body: "Organize ideas, drafts and approvals for marketing campaigns." },
-        { title: "Messaging integration", body: "Centralize compatible conversations and define response permissions and controls." },
+        {
+          title: "Sales follow-up template",
+          body: "A structure for tracking prospects, next action, owner and follow-up date.",
+        },
+        {
+          title: "Welcome automation",
+          body: "An example workflow to welcome new contacts and assign a task to the right teammate.",
+        },
+        {
+          title: "Performance dashboard",
+          body: "Activity, conversion and results indicators to review with NEX.",
+        },
+        {
+          title: "Payment connection",
+          body: "Prepare a payment provider configuration and check its status before activation.",
+        },
+        {
+          title: "Content assistant",
+          body: "Organize ideas, drafts and approvals for marketing campaigns.",
+        },
+        {
+          title: "Messaging integration",
+          body: "Centralize compatible conversations and define response permissions and controls.",
+        },
       ],
       noteTitle: "Catalog transparency",
-      noteBody: "This page shows examples for the demo. It does not install apps or activate live integrations; provider availability, permissions and costs are confirmed before connecting.",
+      noteBody:
+        "This page shows examples for the demo. It does not install apps or activate live integrations; provider availability, permissions and costs are confirmed before connecting.",
     },
     contact: {
       title: "Let's talk about what your company needs",
       eyebrow: "Contact KYNOVA",
-      subtitle: "Tell us what you want to improve. We can guide you on setup, plans and the next step to try KYNOVA.",
+      subtitle:
+        "Tell us what you want to improve. We can guide you on setup, plans and the next step to try KYNOVA.",
       sectionTitle: "How can we guide you?",
       demoLabel: "Business support",
       cards: [
-        { title: "Explore KYNOVA", body: "Request a guided walkthrough of NEX and the areas you care about most." },
-        { title: "Choose a plan", body: "We can review your team size, goals and the capabilities that fit." },
-        { title: "Prepare an integration", body: "Tell us which tools your business uses so we can review options and requirements." },
+        {
+          title: "Explore KYNOVA",
+          body: "Request a guided walkthrough of NEX and the areas you care about most.",
+        },
+        {
+          title: "Choose a plan",
+          body: "We can review your team size, goals and the capabilities that fit.",
+        },
+        {
+          title: "Prepare an integration",
+          body: "Tell us which tools your business uses so we can review options and requirements.",
+        },
       ],
       noteTitle: "Write to us directly",
-      noteBody: "Include your company name, country and what you want to solve so we can guide you better.",
+      noteBody:
+        "Include your company name, country and what you want to solve so we can guide you better.",
     },
   },
-  notFound: { title: "Page not found", body: "The page you're looking for doesn't exist or has moved." },
+  notFound: {
+    title: "Page not found",
+    body: "The page you're looking for doesn't exist or has moved.",
+  },
 };

@@ -1,18 +1,20 @@
 # ADR-0032: Autonomous Runtime Orchestration, la cola de ejecución sin ejecutar nada
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-13 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | nex · runtime · orquestación · cola · dag · workers · reintentos · multiempresa · determinismo |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                                                      |
+| **Fecha**          | 2026-11-13                                                                                     |
+| **Decisores**      | Jeffrey Hernandez                                                                              |
+| **Etiquetas**      | nex · runtime · orquestación · cola · dag · workers · reintentos · multiempresa · determinismo |
+| **Sustituye a**    | —                                                                                              |
+| **Sustituido por** | —                                                                                              |
 
 ## Contexto
+
 El Execution Engine (ADR-0031) produce planes de ejecución que una persona aprueba, pero nada los convierte en trabajo ordenable. Para que un runtime futuro pueda actuar sin decidir nada por su cuenta, hace falta una capa que tome un plan **aprobado**, arme la cola de ejecución respetando prioridades, dependencias y autorizaciones, asigne el worker adecuado y deje todo listo. Este sprint construye **una capa nueva**, `lib/nex/runtime-orchestrator/`, sin modificar el Backend Core, KOE, el Copilot, la Memoria, el Knowledge Graph, el RAG, los Connectors, el Integration Hub, Google Workspace ni el AI Gateway. **No ejecuta nada**: no llama a APIs, a un Worker ni a un Conector, y no los modifica.
 
 ## Decisión
+
 1. **Pipeline:** Execution Plan (aprobado) → Runtime Orchestrator → Runtime → Execution Queue → Worker Assignment. La capa solo consume datos planos del plan y los workers de la empresa; produce estructuras y listas, nunca acciones.
 2. **Cola de ejecución:** un elemento por paso del plan (su id es el del paso), con once estados y nada más: Pending, Assigned, WaitingDependencies, WaitingApproval, Ready, Running, Paused, Completed, Failed, Cancelled y Expired, con una tabla cerrada de cambios. El estado de un elemento sale de **hechos** (autorización, dependencias, espera de reintento), no de una corazonada.
 3. **Autorización primero:** un paso solo es autorizable si el plan fue aprobado por una persona cuyo rol alcanza el nivel de la acción (1 miembro, 2 gestor, 3 administrador). Un aprobador con rol desconocido no autoriza nada (falla cerrado). Un paso sin autorización queda en WaitingApproval, **no recibe worker** y no puede iniciarse.
@@ -27,6 +29,7 @@ El Execution Engine (ADR-0031) produce planes de ejecución que una persona apru
 12. **Datos para un dashboard futuro (sin pantallas):** planes activos y completados, workers activos y libres, cola por estado, throughput, utilización, tiempos promedio, reintentos, fallos, cuellos de botella y dependencias, siempre de una sola empresa.
 
 ## Consecuencias
+
 - **Honestidad sobre lo probado:** todo se probó con planes construidos a mano como datos planos y con rosters de ejemplo. Los límites de reintento, los tiempos de backoff, las ventanas de bloqueo y de throughput y el máximo de corridas son **valores de partida míos**.
 - **«Running» y «Completed» son bookkeeping:** hoy nada los produce salvo un llamador con rol de sistema. Conectar un runtime real que reporte resultados es un paso posterior con aprobación propia.
 - **Archivo de un sprint anterior tocado:** únicamente un test: el guard de importadores del Execution Engine ahora permite `lib/nex/runtime-orchestrator` como consumidor; ninguna fuente de esa capa cambió.
@@ -34,4 +37,5 @@ El Execution Engine (ADR-0031) produce planes de ejecución que una persona apru
 - **No hecho a propósito:** ninguna ejecución de acciones, llamada a APIs, Workers o Connectors, base de datos, red, IA, pantalla, migración ni despliegue.
 
 ## Referencias
+
 ADR-0006, ADR-0009, ADR-0030, ADR-0031, `lib/nex/runtime-orchestrator/runtime-orchestrator.test.ts`.

@@ -16,8 +16,12 @@ function lineOf(item: RankedItem, position: number): string {
   }
   return `${position}. [nodo·${item.type}] ${item.referenceId ?? ""}${item.category ? ` · ${item.category}` : ""}${relations}`;
 }
-const sameness = (item: RankedItem): string => (item.kind === "memory" ? `m|${tokenize(item.summary ?? "").join(" ")}` : `n|${item.type}|${item.referenceId ?? ""}`);
-const cut = (text: string, room: number): string => `${text.slice(0, Math.max(0, room - 1)).trimEnd()}…`;
+const sameness = (item: RankedItem): string =>
+  item.kind === "memory"
+    ? `m|${tokenize(item.summary ?? "").join(" ")}`
+    : `n|${item.type}|${item.referenceId ?? ""}`;
+const cut = (text: string, room: number): string =>
+  `${text.slice(0, Math.max(0, room - 1)).trimEnd()}…`;
 
 export type Built = { context: RagContext; included: RankedItem[] };
 
@@ -31,15 +35,28 @@ export function buildContext(ranked: readonly RankedItem[], topK: number, maxCha
   let truncated = false;
   for (const item of ranked) {
     if (included.length >= topK) break;
-    if (seen.has(item.key) || seen.has(sameness(item))) { dropped.duplicate += 1; continue; }
+    if (seen.has(item.key) || seen.has(sameness(item))) {
+      dropped.duplicate += 1;
+      continue;
+    }
     const position = included.length + 1;
     let line = lineOf(item, position);
     // the line, the tags and the reference are all screened: a context line is read by a model
-    if (unsafeForContext([line, item.tags.join(" "), item.referenceId ?? "", item.category ?? ""].join("\n"))) { dropped.sensitive += 1; continue; }
+    if (
+      unsafeForContext(
+        [line, item.tags.join(" "), item.referenceId ?? "", item.category ?? ""].join("\n"),
+      )
+    ) {
+      dropped.sensitive += 1;
+      continue;
+    }
     const room = maxChars - text.length - (text === "" ? 0 : 1);
     if (line.length > room) {
       dropped.budget += 1;
-      if (room < MIN_ROOM) { truncated = true; break; }
+      if (room < MIN_ROOM) {
+        truncated = true;
+        break;
+      }
       line = cut(line, room);
       truncated = true;
     }
@@ -47,7 +64,15 @@ export function buildContext(ranked: readonly RankedItem[], topK: number, maxCha
     seen.add(sameness(item));
     text = text === "" ? line : `${text}\n${line}`;
     included.push(item);
-    entries.push({ position, key: item.key, kind: item.kind, ...(item.memoryId ? { memoryId: item.memoryId } : {}), ...(item.nodeId ? { nodeId: item.nodeId } : {}), score: item.score, line });
+    entries.push({
+      position,
+      key: item.key,
+      kind: item.kind,
+      ...(item.memoryId ? { memoryId: item.memoryId } : {}),
+      ...(item.nodeId ? { nodeId: item.nodeId } : {}),
+      score: item.score,
+      line,
+    });
     if (truncated) break;
   }
   return { context: { text, entries, chars: text.length, truncated, dropped }, included };

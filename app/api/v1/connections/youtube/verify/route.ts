@@ -13,6 +13,9 @@ export const POST = api(async ({ db, request }) => {
   if (!tenantId || !UUID.test(tenantId)) return invalid();
   await db.connectorStatus(tenantId, YOUTUBE_CONNECTOR_ID); // refuses a user who is not owner or administrator
   const result = await verifyYoutubeConnection(await youtubeDepsFromEnv(process.env), { tenantId });
-  const status = parseConnectionStatus(await db.connectorStatus(tenantId, YOUTUBE_CONNECTOR_ID), youtubeSetup(process.env));
+  const status = parseConnectionStatus(
+    await db.connectorStatus(tenantId, YOUTUBE_CONNECTOR_ID),
+    youtubeSetup(process.env),
+  );
   return ok({ status, code: result.ok ? null : result.code });
 });

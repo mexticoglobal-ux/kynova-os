@@ -20,9 +20,30 @@ const session = (role: Role) => ({
 });
 
 const team = [
-  { kind: "member", userId: ME, email: "me@example.test", name: "Yo", role: "owner", since: "2026-11-01T00:00:00Z" },
-  { kind: "member", userId: OTHER, email: "ana@example.test", name: "Ana", role: "member", since: "2026-11-02T00:00:00Z" },
-  { kind: "invitation", invitationId: "00000000-0000-4000-8000-0000000000d1", email: "nuevo@example.test", name: "nuevo@example.test", role: "viewer", since: "2026-11-03T00:00:00Z" },
+  {
+    kind: "member",
+    userId: ME,
+    email: "me@example.test",
+    name: "Yo",
+    role: "owner",
+    since: "2026-11-01T00:00:00Z",
+  },
+  {
+    kind: "member",
+    userId: OTHER,
+    email: "ana@example.test",
+    name: "Ana",
+    role: "member",
+    since: "2026-11-02T00:00:00Z",
+  },
+  {
+    kind: "invitation",
+    invitationId: "00000000-0000-4000-8000-0000000000d1",
+    email: "nuevo@example.test",
+    name: "nuevo@example.test",
+    role: "viewer",
+    since: "2026-11-03T00:00:00Z",
+  },
 ];
 
 const calls: { path: string; method: string; body: unknown }[] = [];
@@ -31,8 +52,30 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string, init?: RequestInit) => {
-      calls.push({ path, method: init?.method ?? (init?.body ? "POST" : "GET"), body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const data = path.startsWith("/api/v1/team?") ? { team } : path.startsWith("/api/v1/activity") ? { activity: [{ id: "a1", at: "2026-11-06T10:00:00Z", kind: "prospect.captured", level: 1, summary: "NEX recibió y preparó a un prospecto", reason: "Conversación guiada completada", actor: "nex", actorName: null, outcome: "ok" }] } : { status: "invited" };
+      calls.push({
+        path,
+        method: init?.method ?? (init?.body ? "POST" : "GET"),
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      const data = path.startsWith("/api/v1/team?")
+        ? { team }
+        : path.startsWith("/api/v1/activity")
+          ? {
+              activity: [
+                {
+                  id: "a1",
+                  at: "2026-11-06T10:00:00Z",
+                  kind: "prospect.captured",
+                  level: 1,
+                  summary: "NEX recibió y preparó a un prospecto",
+                  reason: "Conversación guiada completada",
+                  actor: "nex",
+                  actorName: null,
+                  outcome: "ok",
+                },
+              ],
+            }
+          : { status: "invited" };
       return { ok: true, status: 200, json: async () => data } as Response;
     }),
   );
@@ -56,14 +99,29 @@ describe("company administration", () => {
     expect(await screen.findByText("NEX recibió y preparó a un prospecto")).toBeInTheDocument();
     expect(screen.getByText(/Observar y preparar/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Invitar por correo"), { target: { value: "otra@example.test" } });
+    fireEvent.change(screen.getByLabelText("Invitar por correo"), {
+      target: { value: "otra@example.test" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /^Invitar$/ }));
-    await waitFor(() => expect(calls.some((call) => call.path === "/api/v1/team" && call.method === "POST")).toBe(true));
-    expect(calls.find((call) => call.path === "/api/v1/team" && call.method === "POST")?.body).toEqual({ tenantId: T, email: "otra@example.test", role: "member" });
+    await waitFor(() =>
+      expect(calls.some((call) => call.path === "/api/v1/team" && call.method === "POST")).toBe(
+        true,
+      ),
+    );
+    expect(
+      calls.find((call) => call.path === "/api/v1/team" && call.method === "POST")?.body,
+    ).toEqual({ tenantId: T, email: "otra@example.test", role: "member" });
 
     fireEvent.change(screen.getByLabelText("Rol de Ana"), { target: { value: "viewer" } });
-    await waitFor(() => expect(calls.some((call) => call.path === `/api/v1/team/${OTHER}` && call.method === "PATCH")).toBe(true));
-    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ tenantId: T, role: "viewer" });
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.path === `/api/v1/team/${OTHER}` && call.method === "PATCH"),
+      ).toBe(true),
+    );
+    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      tenantId: T,
+      role: "viewer",
+    });
   });
 
   it("deletes the company only after the name is typed", async () => {
@@ -75,7 +133,9 @@ describe("company administration", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Eliminar esta empresa/ }));
     const confirm = screen.getByRole("button", { name: "Eliminar empresa" });
     expect(confirm).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Confirmar nombre de la empresa"), { target: { value: "Nova" } });
+    fireEvent.change(screen.getByLabelText("Confirmar nombre de la empresa"), {
+      target: { value: "Nova" },
+    });
     expect(confirm).toBeEnabled();
   });
 

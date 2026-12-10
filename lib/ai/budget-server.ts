@@ -15,15 +15,43 @@ import { createAiBudgetStore } from "@/lib/db/ai-budget";
 import { SupabaseClients } from "@/lib/db/core-clients";
 
 /** `clientFor` is for tests: it replaces the way the server client is obtained. */
-export function createAiBudgetServerStore(vars: EnvSource, clientFor?: () => Promise<SupabaseClient>): BudgetStore {
+export function createAiBudgetServerStore(
+  vars: EnvSource,
+  clientFor?: () => Promise<SupabaseClient>,
+): BudgetStore {
   let inner: Promise<BudgetStore> | undefined;
   const store = (): Promise<BudgetStore> => {
-    inner ??= (clientFor ?? (() => new SupabaseClients(loadConfig(vars), new SecretsManager(new EnvSecretsProvider(vars))).serviceClient()))().then(createAiBudgetStore);
+    inner ??= (
+      clientFor ??
+      (() =>
+        new SupabaseClients(
+          loadConfig(vars),
+          new SecretsManager(new EnvSecretsProvider(vars)),
+        ).serviceClient())
+    )().then(createAiBudgetStore);
     return inner;
   };
   return {
-    reserve: async (input) => { try { return await (await store()).reserve(input); } catch { return null; } },
-    settle: async (reservationId, attempts) => { try { return await (await store()).settle(reservationId, attempts); } catch { return null; } },
-    release: async (reservationId) => { try { return await (await store()).release(reservationId); } catch { return false; } },
+    reserve: async (input) => {
+      try {
+        return await (await store()).reserve(input);
+      } catch {
+        return null;
+      }
+    },
+    settle: async (reservationId, attempts) => {
+      try {
+        return await (await store()).settle(reservationId, attempts);
+      } catch {
+        return null;
+      }
+    },
+    release: async (reservationId) => {
+      try {
+        return await (await store()).release(reservationId);
+      } catch {
+        return false;
+      }
+    },
   };
 }

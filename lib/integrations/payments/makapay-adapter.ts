@@ -5,16 +5,27 @@
 import type { VerificationResult, WebhookAdapter } from "@/lib/contracts/membership-payments";
 import type { MakaPayWebhookResult } from "@/lib/integrations/makapay/webhook";
 
-export function makaPayAdapter(verify: (rawBody: string, signature: string | null) => Promise<MakaPayWebhookResult>): WebhookAdapter {
+export function makaPayAdapter(
+  verify: (rawBody: string, signature: string | null) => Promise<MakaPayWebhookResult>,
+): WebhookAdapter {
   return {
     provider: "makapay",
     async verify(rawBody, headers): Promise<VerificationResult> {
       const result = await verify(rawBody, headers.get("x-signature"));
-      if (!result.ok) return { ok: false, error: result.error === "missing_secret" ? "not_configured" : result.error };
+      if (!result.ok)
+        return {
+          ok: false,
+          error: result.error === "missing_secret" ? "not_configured" : result.error,
+        };
       const { event } = result;
-      if (event.event !== "payment.completed") return { ok: true, notice: { type: "ignored", reason: event.event } };
+      if (event.event !== "payment.completed")
+        return { ok: true, notice: { type: "ignored", reason: event.event } };
       // a completed payment without its on-chain transaction cannot be reconciled: left for a person
-      if (!event.transactionHash) return { ok: true, notice: { type: "unsupported", reason: "completed_without_transaction" } };
+      if (!event.transactionHash)
+        return {
+          ok: true,
+          notice: { type: "unsupported", reason: "completed_without_transaction" },
+        };
       return {
         ok: true,
         notice: {
@@ -24,7 +35,12 @@ export function makaPayAdapter(verify: (rawBody: string, signature: string | nul
           orderRef: event.orderId,
           amountMinor: null,
           currency: null,
-          asset: { token: event.token, chainId: event.chainId, merchant: event.merchant, amount: event.amount },
+          asset: {
+            token: event.token,
+            chainId: event.chainId,
+            merchant: event.merchant,
+            amount: event.amount,
+          },
           feeMinor: null,
           confirmedAt: new Date(event.timestamp).toISOString(),
         },

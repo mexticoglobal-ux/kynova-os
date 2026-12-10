@@ -4,7 +4,13 @@ import { join, relative } from "node:path";
 import { coreBoundaryViolations } from "@/lib/backend-importers";
 import { describe, expect, it } from "vitest";
 import { demoAcademyOk } from "@/lib/contracts/platform/academy-demo";
-import { newAgentState, playbookById, reduceAgent, type AgentEvent, type AgentState } from "@/lib/contracts/platform/agent-center";
+import {
+  newAgentState,
+  playbookById,
+  reduceAgent,
+  type AgentEvent,
+  type AgentState,
+} from "@/lib/contracts/platform/agent-center";
 import { demoAutomationsOk } from "@/lib/contracts/platform/automation-demo";
 import { demoBillingOk } from "@/lib/contracts/platform/billing-demo";
 import { demoCommsOk } from "@/lib/contracts/platform/comms-demo";
@@ -25,7 +31,16 @@ import { createBackendCore, koeView } from "../index";
 import { ALLOWED_LABELS } from "../observability";
 import { canAccessPath } from "../storage";
 import {
-  BRIDGES, BRIDGE_IDS, Connector, NOT_CONNECTED, connectPlatform, newStats, outcomeOfAction, validateRow, verifyCoverage, type Bridge,
+  BRIDGES,
+  BRIDGE_IDS,
+  Connector,
+  NOT_CONNECTED,
+  connectPlatform,
+  newStats,
+  outcomeOfAction,
+  validateRow,
+  verifyCoverage,
+  type Bridge,
 } from "./index";
 
 const NOVA = "tenant-nova";
@@ -42,24 +57,48 @@ const at = () => new Date(Date.parse("2026-11-10T12:00:00.000Z") + counter++ * 1
 function setup(extra: Record<string, string> = {}) {
   const key = generateEncryptionKey();
   const core = createBackendCore({
-    vars: { KYNOVA_ENCRYPTION_KEY: key, KYNOVA_HASH_PEPPER: "p".repeat(40), ...extra }, now: tick, clock: () => new Date(tick()).toISOString(),
+    vars: { KYNOVA_ENCRYPTION_KEY: key, KYNOVA_HASH_PEPPER: "p".repeat(40), ...extra },
+    now: tick,
+    clock: () => new Date(tick()).toISOString(),
   });
   return { core, platform: connectPlatform(core), key };
 }
 
 function agentWorld(): AgentState {
   let state = newAgentState(["admin:ana"]);
-  for (const [tenantId, definitionId] of [[NOVA, "sales"], [NOVA, "collections"], [VIDA, "sales"]] as const) {
-    const result = reduceKoe(state.koe, { type: "worker.enable", at: at(), tenantId, actor: ANA, definitionId });
+  for (const [tenantId, definitionId] of [
+    [NOVA, "sales"],
+    [NOVA, "collections"],
+    [VIDA, "sales"],
+  ] as const) {
+    const result = reduceKoe(state.koe, {
+      type: "worker.enable",
+      at: at(),
+      tenantId,
+      actor: ANA,
+      definitionId,
+    });
     expect(result.error, result.error).toBeUndefined();
     state = { ...state, koe: result.state };
   }
   return state;
 }
-const instanceOf = (state: AgentState, tenantId: string, workerId: string) => state.koe.instances.find((item) => item.tenantId === tenantId && item.definitionId === workerId)!.id;
+const instanceOf = (state: AgentState, tenantId: string, workerId: string) =>
+  state.koe.instances.find((item) => item.tenantId === tenantId && item.definitionId === workerId)!
+    .id;
 type StartEvent = Extract<AgentEvent, { type: "session.start" }>;
-const startEvent = (state: AgentState, tenantId = NOVA, playbookId = "sales.qualify"): StartEvent => ({
-  type: "session.start", at: at(), tenantId, actor: ANA, instanceId: instanceOf(state, tenantId, playbookById(playbookId)!.workerId), playbookId, goal: "Preparar el contacto",
+const startEvent = (
+  state: AgentState,
+  tenantId = NOVA,
+  playbookId = "sales.qualify",
+): StartEvent => ({
+  type: "session.start",
+  at: at(),
+  tenantId,
+  actor: ANA,
+  instanceId: instanceOf(state, tenantId, playbookById(playbookId)!.workerId),
+  playbookId,
+  goal: "Preparar el contacto",
   input: { contacto: "Clínica Vida", tema: "propuesta", cliente: "Clínica Vida", monto: "250" },
 });
 
@@ -80,23 +119,35 @@ describe("the bridges", () => {
 
   it("report on the modules of the platform: every module id with a reducer is bridged, and the ones left out are declared", () => {
     const reported = new Set(BRIDGE_IDS.flatMap((id) => BRIDGES[id].modules));
-    for (const moduleId of MODULE_IDS.filter((id) => id !== "users")) expect(reported.has(moduleId), moduleId).toBe(true);
+    for (const moduleId of MODULE_IDS.filter((id) => id !== "users"))
+      expect(reported.has(moduleId), moduleId).toBe(true);
     expect(NOT_CONNECTED).toEqual(["payments", "referrals"]);
     for (const id of BRIDGE_IDS) {
       expect(BRIDGES[id].label.trim(), id).not.toBe("");
-      expect(BRIDGES[id].modules.every((module) => (MODULE_IDS as readonly string[]).includes(module)), id).toBe(true);
+      expect(
+        BRIDGES[id].modules.every((module) => (MODULE_IDS as readonly string[]).includes(module)),
+        id,
+      ).toBe(true);
     }
   });
 
   it("leave no reducer of the platform outside the Event Bus: every center is bridged or declared as not connected", () => {
     const folder = join(process.cwd(), "lib", "contracts", "platform");
-    const bridges = readFileSync(join(process.cwd(), "lib", "backend", "integration", "bridges.ts"), "utf8");
-    const centers = readdirSync(folder).filter((name) => /-(center|engine)\.ts$/.test(name) && !name.endsWith(".test.ts"));
+    const bridges = readFileSync(
+      join(process.cwd(), "lib", "backend", "integration", "bridges.ts"),
+      "utf8",
+    );
+    const centers = readdirSync(folder).filter(
+      (name) => /-(center|engine)\.ts$/.test(name) && !name.endsWith(".test.ts"),
+    );
     expect(centers.length).toBeGreaterThanOrEqual(14);
     const unbridged: string[] = [];
     for (const name of centers) {
-      const reducers = [...readFileSync(join(folder, name), "utf8").matchAll(/export function (reduce\w+)\(/g)].map((match) => match[1]!);
-      for (const reducer of reducers) if (!bridges.includes(`reduce: ${reducer}`)) unbridged.push(`${name}:${reducer}`);
+      const reducers = [
+        ...readFileSync(join(folder, name), "utf8").matchAll(/export function (reduce\w+)\(/g),
+      ].map((match) => match[1]!);
+      for (const reducer of reducers)
+        if (!bridges.includes(`reduce: ${reducer}`)) unbridged.push(`${name}:${reducer}`);
     }
     expect(unbridged.map((item) => item.split(":")[0]).sort()).toEqual(["referral-center.ts"]);
   });
@@ -125,36 +176,45 @@ describe("backfill: the history of every existing module goes through the Event 
     ["studio", () => demoStudioOk()],
   ] as const;
 
-  it.each(sources)("%s: every entry of its trails becomes an event and an audit record of its own company", async (id, make) => {
-    const { core, platform } = setup();
-    const state = make() as never;
-    const entries = BRIDGES[id].streams(state as never).flatMap((item) => item.entries);
-    expect(entries.length, id).toBeGreaterThan(0);
-    const carried = await platform.backfill(id, state);
-    expect(carried).toBe(entries.length);
-    let events = 0;
-    for (const tenantId of new Set(entries.map((item) => item.tenantId!))) {
-      const own = entries.filter((item) => item.tenantId === tenantId);
-      const read = (await core.events()).store.read({ tenantId, after: 0, limit: 100_000 });
-      expect(read.length, `${id}/${tenantId}`).toBe(own.length);
-      expect(read.every((item) => item.tenantId === tenantId)).toBe(true);
-      expect((await core.audit()).list(tenantId)).toHaveLength(own.length);
-      expect((await core.audit()).verify(tenantId)).resolves.toMatchObject({ ok: true });
-      events += read.length;
-    }
-    expect(events).toBe(entries.length);
-    expect(platform.stats.violations).toBe(0);
-  });
+  it.each(sources)(
+    "%s: every entry of its trails becomes an event and an audit record of its own company",
+    async (id, make) => {
+      const { core, platform } = setup();
+      const state = make() as never;
+      const entries = BRIDGES[id].streams(state as never).flatMap((item) => item.entries);
+      expect(entries.length, id).toBeGreaterThan(0);
+      const carried = await platform.backfill(id, state);
+      expect(carried).toBe(entries.length);
+      let events = 0;
+      for (const tenantId of new Set(entries.map((item) => item.tenantId!))) {
+        const own = entries.filter((item) => item.tenantId === tenantId);
+        const read = (await core.events()).store.read({ tenantId, after: 0, limit: 100_000 });
+        expect(read.length, `${id}/${tenantId}`).toBe(own.length);
+        expect(read.every((item) => item.tenantId === tenantId)).toBe(true);
+        expect((await core.audit()).list(tenantId)).toHaveLength(own.length);
+        expect((await core.audit()).verify(tenantId)).resolves.toMatchObject({ ok: true });
+        events += read.length;
+      }
+      expect(events).toBe(entries.length);
+      expect(platform.stats.violations).toBe(0);
+    },
+  );
 
   it("is idempotent: carrying the same history again adds nothing", async () => {
     const { core, platform } = setup();
     const state = demoKoeOk();
     const first = await platform.backfill("workers", state);
     const tenant = BRIDGES.workers.streams(state)[0]!.entries[0]!.tenantId!;
-    const events = (await core.events()).store.read({ tenantId: tenant, after: 0, limit: 100_000 }).length;
+    const events = (await core.events()).store.read({
+      tenantId: tenant,
+      after: 0,
+      limit: 100_000,
+    }).length;
     const records = (await core.audit()).list(tenant).length;
     expect(await platform.backfill("workers", state)).toBe(first);
-    expect((await core.events()).store.read({ tenantId: tenant, after: 0, limit: 100_000 })).toHaveLength(events);
+    expect(
+      (await core.events()).store.read({ tenantId: tenant, after: 0, limit: 100_000 }),
+    ).toHaveLength(events);
     expect((await core.audit()).list(tenant)).toHaveLength(records);
   });
 });
@@ -163,7 +223,13 @@ describe("backfill: the history of every existing module goes through the Event 
 describe("a live call: the module runs as before, and the Backend Core hears about it", () => {
   it("gives exactly the result of the module's own reducer", async () => {
     const { platform } = setup();
-    const event = { type: "worker.enable", at: at(), tenantId: NOVA, actor: ANA, definitionId: "sales" } as const;
+    const event = {
+      type: "worker.enable",
+      at: at(),
+      tenantId: NOVA,
+      actor: ANA,
+      definitionId: "sales",
+    } as const;
     const direct = reduceKoe(newKoeState(["admin:ana"]), event);
     const wrapped = await platform.run("workers", newKoeState(["admin:ana"]), event);
     expect(wrapped).toEqual(direct);
@@ -171,29 +237,56 @@ describe("a live call: the module runs as before, and the Backend Core hears abo
 
   it("publishes, audits, counts and traces one call, and ties the four together with one trace id", async () => {
     const { core, platform } = setup();
-    const event = { type: "worker.enable", at: at(), tenantId: NOVA, actor: ANA, definitionId: "sales" } as const;
+    const event = {
+      type: "worker.enable",
+      at: at(),
+      tenantId: NOVA,
+      actor: ANA,
+      definitionId: "sales",
+    } as const;
     await platform.run("workers", newKoeState(["admin:ana"]), event);
     const events = (await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 50 });
     expect(events.map((item) => item.type)).toEqual(["workers.audit.recorded"]);
     const span = core.spans.spans.find((item) => item.name === "reducer.workers")!;
-    expect(span).toMatchObject({ status: "ok", attributes: expect.objectContaining({ module: "workers", tenantId: NOVA, outcome: "ok" }) });
+    expect(span).toMatchObject({
+      status: "ok",
+      attributes: expect.objectContaining({ module: "workers", tenantId: NOVA, outcome: "ok" }),
+    });
     expect(events[0]!.correlationId).toBe(span.traceId);
     const records = (await core.audit()).list(NOVA);
     expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({ module: "workers", outcome: "success", requestId: span.traceId, actorKind: "person" });
+    expect(records[0]).toMatchObject({
+      module: "workers",
+      outcome: "success",
+      requestId: span.traceId,
+      actorKind: "person",
+    });
     const series = (await core.metrics()).snapshot();
-    expect(series.find((item) => item.name === "kynova_reducer_calls_total")).toMatchObject({ labels: { module: "workers", outcome: "ok" }, value: 1 });
+    expect(series.find((item) => item.name === "kynova_reducer_calls_total")).toMatchObject({
+      labels: { module: "workers", outcome: "ok" },
+      value: 1,
+    });
     expect(series.find((item) => item.name === "kynova_reducer_duration_ms")?.count).toBe(1);
     expect(series.find((item) => item.name === "kynova_bus_events_total")?.value).toBe(1);
   });
 
   it("audits a refused attempt too, and publishes nothing for it", async () => {
     const { core, platform } = setup();
-    const refused = await platform.run("workers", newKoeState(["admin:ana"]), { type: "worker.enable", at: at(), tenantId: NOVA, actor: "worker:nex", definitionId: "sales" });
+    const refused = await platform.run("workers", newKoeState(["admin:ana"]), {
+      type: "worker.enable",
+      at: at(),
+      tenantId: NOVA,
+      actor: "worker:nex",
+      definitionId: "sales",
+    });
     expect(refused.error).toBeDefined();
     const records = (await core.audit()).list(NOVA);
     expect(records.some((item) => item.outcome === "refused")).toBe(true);
-    const counted = (await core.metrics()).snapshot().find((item) => item.name === "kynova_reducer_calls_total" && item.labels.outcome === "refused");
+    const counted = (await core.metrics())
+      .snapshot()
+      .find(
+        (item) => item.name === "kynova_reducer_calls_total" && item.labels.outcome === "refused",
+      );
     expect(counted?.value).toBe(1);
     expect(core.spans.spans.find((item) => item.name === "reducer.workers")?.status).toBe("error");
   });
@@ -201,26 +294,52 @@ describe("a live call: the module runs as before, and the Backend Core hears abo
   it("refuses a call without a company before the module is touched", async () => {
     const { core, platform } = setup();
     const state = newKoeState(["admin:ana"]);
-    const result = await platform.run("workers", state, { type: "worker.enable", at: at(), tenantId: "", actor: ANA, definitionId: "sales" });
+    const result = await platform.run("workers", state, {
+      type: "worker.enable",
+      at: at(),
+      tenantId: "",
+      actor: ANA,
+      definitionId: "sales",
+    });
     expect(result.errorCode).toBe("tenantRequired");
     expect(result.state).toBe(state);
     expect(platform.stats.violations).toBe(1);
-    expect((await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 10 })).toHaveLength(0);
-    expect((await platform.health()).checks.find((item) => item.name === "tenancy")?.status).toBe("down");
+    expect((await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 10 })).toHaveLength(
+      0,
+    );
+    expect((await platform.health()).checks.find((item) => item.name === "tenancy")?.status).toBe(
+      "down",
+    );
   });
 
   it("never publishes an entry of another company that shows up inside a call", async () => {
     const { core } = setup();
     const stats = newStats();
-    const leaky: Bridge<{ rows: { tenantId: string; at: string; actor: string; action: string }[] }, { type: string; tenantId: string; actor: string }> = {
-      id: "leaky", label: "prueba", modules: ["crm"], tenantOf: (event) => event.tenantId, actorOf: (event) => event.actor, typeOf: (event) => event.type,
-      reduce: (state) => ({ state: { rows: [...state.rows, { tenantId: VIDA, at: at(), actor: ANA, action: "lead.created" }] } }),
+    const leaky: Bridge<
+      { rows: { tenantId: string; at: string; actor: string; action: string }[] },
+      { type: string; tenantId: string; actor: string }
+    > = {
+      id: "leaky",
+      label: "prueba",
+      modules: ["crm"],
+      tenantOf: (event) => event.tenantId,
+      actorOf: (event) => event.actor,
+      typeOf: (event) => event.type,
+      reduce: (state) => ({
+        state: {
+          rows: [...state.rows, { tenantId: VIDA, at: at(), actor: ANA, action: "lead.created" }],
+        },
+      }),
       streams: (state) => [{ name: "audit", module: "crm", entries: state.rows }],
     };
     const connector = new Connector(core, leaky, stats);
     await connector.reduce({ rows: [] }, { type: "x", tenantId: NOVA, actor: ANA });
-    expect((await core.events()).store.read({ tenantId: VIDA, after: 0, limit: 10 })).toHaveLength(0);
-    expect((await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 10 })).toHaveLength(0);
+    expect((await core.events()).store.read({ tenantId: VIDA, after: 0, limit: 10 })).toHaveLength(
+      0,
+    );
+    expect((await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 10 })).toHaveLength(
+      0,
+    );
     expect(stats.violations).toBe(1);
   });
 });
@@ -232,7 +351,13 @@ describe("the agent runtime, KOE's AI request and the AI Gateway on the Event Bu
     let state = agentWorld();
     const started = await platform.run("agents", state, startEvent(state));
     state = started.state;
-    const done = await platform.run("agents", state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: started.session!.id });
+    const done = await platform.run("agents", state, {
+      type: "session.run",
+      at: at(),
+      tenantId: NOVA,
+      actor: SYSTEM,
+      sessionId: started.session!.id,
+    });
     return { core, platform, state: done.state, result: done };
   }
 
@@ -241,20 +366,45 @@ describe("the agent runtime, KOE's AI request and the AI Gateway on the Event Bu
     expect(result.session?.status).toBe("completed");
     const events = (await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 1_000 });
     const types = new Set(events.map((item) => item.type));
-    expect(types).toEqual(new Set(["workers.audit.recorded", "koe.audit.recorded", "koe.ai.call.recorded", "workers.session.changed"]));
+    expect(types).toEqual(
+      new Set([
+        "workers.audit.recorded",
+        "koe.audit.recorded",
+        "koe.ai.call.recorded",
+        "workers.session.changed",
+      ]),
+    );
     const modules = new Set((await core.audit()).list(NOVA).map((item) => item.module));
     expect(modules).toEqual(new Set(["workers", "koe"]));
     expect(events.filter((item) => item.type === "koe.ai.call.recorded")).toHaveLength(1);
-    expect(events.find((item) => item.type === "workers.session.changed" && item.payload["status"] === "completed")).toBeDefined();
+    expect(
+      events.find(
+        (item) => item.type === "workers.session.changed" && item.payload["status"] === "completed",
+      ),
+    ).toBeDefined();
   });
 
   it("does not put the prompt, a credential or a person's data on the bus or in the audit", async () => {
     const { core, platform } = setup();
     let state = agentWorld();
-    const started = await platform.run("agents", state, { ...startEvent(state), goal: "Calificar a ana.privada@clinica.com con la frase ZETA-QUASAR-77" });
+    const started = await platform.run("agents", state, {
+      ...startEvent(state),
+      goal: "Calificar a ana.privada@clinica.com con la frase ZETA-QUASAR-77",
+    });
     state = started.state;
-    await platform.run("agents", state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: started.session!.id });
-    const dump = JSON.stringify([(await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 1_000 }), (await core.audit()).list(NOVA), core.logs.entries, core.spans.spans]);
+    await platform.run("agents", state, {
+      type: "session.run",
+      at: at(),
+      tenantId: NOVA,
+      actor: SYSTEM,
+      sessionId: started.session!.id,
+    });
+    const dump = JSON.stringify([
+      (await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 1_000 }),
+      (await core.audit()).list(NOVA),
+      core.logs.entries,
+      core.spans.spans,
+    ]);
     expect(dump).not.toMatch(/ZETA-QUASAR/);
     expect(dump).not.toMatch(/ana\.privada/);
   });
@@ -263,20 +413,48 @@ describe("the agent runtime, KOE's AI request and the AI Gateway on the Event Bu
     const { core, platform } = setup();
     let state = agentWorld();
     const first = await platform.run("agents", state, startEvent(state));
-    const done = await platform.run("agents", first.state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: first.session!.id });
+    const done = await platform.run("agents", first.state, {
+      type: "session.run",
+      at: at(),
+      tenantId: NOVA,
+      actor: SYSTEM,
+      sessionId: first.session!.id,
+    });
     const provider = done.state.ai.gateway.calls[0]!.providerId!;
-    const down = await platform.run("gateway", done.state.ai.gateway, { type: "provider.incident", at: at(), tenantId: "platform", actor: SYSTEM, providerId: provider, mode: "down" });
+    const down = await platform.run("gateway", done.state.ai.gateway, {
+      type: "provider.incident",
+      at: at(),
+      tenantId: "platform",
+      actor: SYSTEM,
+      providerId: provider,
+      mode: "down",
+    });
     state = { ...done.state, ai: { ...done.state.ai, gateway: down.state } };
     const second = await platform.run("agents", state, startEvent(state));
-    await platform.run("agents", second.state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: second.session!.id });
+    await platform.run("agents", second.state, {
+      type: "session.run",
+      at: at(),
+      tenantId: NOVA,
+      actor: SYSTEM,
+      sessionId: second.session!.id,
+    });
     const series = (await core.metrics()).snapshot();
     const calls = series.filter((item) => item.name === "kynova_ai_gateway_calls_total");
     expect(calls.find((item) => item.labels.outcome === "ok")?.value).toBe(2);
     expect(series.find((item) => item.name === "kynova_ai_gateway_fallbacks_total")?.value).toBe(1);
     expect(series.find((item) => item.name === "kynova_ai_gateway_latency_ms")?.count).toBe(2);
-    expect(series.find((item) => item.name === "kynova_agent_sessions_total" && item.labels.status === "completed")?.value).toBe(2);
+    expect(
+      series.find(
+        (item) => item.name === "kynova_agent_sessions_total" && item.labels.status === "completed",
+      )?.value,
+    ).toBe(2);
     for (const item of series) {
-      expect(Object.keys(item.labels).every((key) => (ALLOWED_LABELS as readonly string[]).includes(key)), item.name).toBe(true);
+      expect(
+        Object.keys(item.labels).every((key) =>
+          (ALLOWED_LABELS as readonly string[]).includes(key),
+        ),
+        item.name,
+      ).toBe(true);
       expect(JSON.stringify(item.labels)).not.toMatch(/tenant|gw-|nova|vida/);
     }
   });
@@ -290,29 +468,59 @@ describe("the agent runtime, KOE's AI request and the AI Gateway on the Event Bu
     const call = result.state.ai.gateway.calls[0]!;
     expect(gateway.durationMs).toBe(call.latencyMs);
     expect(gateway.attributes).toMatchObject({ tenantId: NOVA, callId: call.id, fallback: false });
-    expect(new Date(gateway.endedAt).getTime() - new Date(gateway.startedAt).getTime()).toBe(call.latencyMs);
+    expect(new Date(gateway.endedAt).getTime() - new Date(gateway.startedAt).getTime()).toBe(
+      call.latencyMs,
+    );
   });
 
   it("puts the same trace id on the events and the audit records of a call", async () => {
     const { core } = await completedSession();
     const run = core.spans.spans.filter((item) => item.name === "reducer.agents").at(-1)!;
-    const events = (await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 1_000 }).filter((item) => item.correlationId === run.traceId);
-    const records = (await core.audit()).list(NOVA).filter((item) => item.requestId === run.traceId);
+    const events = (await core.events()).store
+      .read({ tenantId: NOVA, after: 0, limit: 1_000 })
+      .filter((item) => item.correlationId === run.traceId);
+    const records = (await core.audit())
+      .list(NOVA)
+      .filter((item) => item.requestId === run.traceId);
     expect(events.length).toBeGreaterThan(3);
     expect(records.length).toBeGreaterThan(3);
   });
 
   it("connects the AI request and the Gateway on their own too, with the incident under the platform and the call under its company", async () => {
     const { core, platform } = setup();
-    const incident = await platform.run("gateway", newGatewayState(), { type: "provider.incident", at: at(), tenantId: "platform", actor: SYSTEM, providerId: GATEWAY_PROVIDERS[0]!.id, mode: "down" });
+    const incident = await platform.run("gateway", newGatewayState(), {
+      type: "provider.incident",
+      at: at(),
+      tenantId: "platform",
+      actor: SYSTEM,
+      providerId: GATEWAY_PROVIDERS[0]!.id,
+      mode: "down",
+    });
     expect(incident.error).toBeUndefined();
-    expect((await core.events()).store.read({ tenantId: "platform", after: 0, limit: 10 }).map((item) => item.type)).toEqual(["koe.audit.recorded"]);
-    const asked = await platform.run("ai", newAiState(), { type: "ai.request", at: at(), tenantId: NOVA, actor: "worker:nex", caller: "nex", purposeId: "faq.answer", input: { user: "¿Horario?" } });
+    expect(
+      (await core.events()).store
+        .read({ tenantId: "platform", after: 0, limit: 10 })
+        .map((item) => item.type),
+    ).toEqual(["koe.audit.recorded"]);
+    const asked = await platform.run("ai", newAiState(), {
+      type: "ai.request",
+      at: at(),
+      tenantId: NOVA,
+      actor: "worker:nex",
+      caller: "nex",
+      purposeId: "faq.answer",
+      input: { user: "¿Horario?" },
+    });
     expect(asked.record?.status).toBe("ok");
-    const types = (await core.events()).store.read({ tenantId: NOVA, after: 0, limit: 50 }).map((item) => item.type);
+    const types = (await core.events()).store
+      .read({ tenantId: NOVA, after: 0, limit: 50 })
+      .map((item) => item.type);
     expect(types).toContain("koe.ai.call.recorded");
     expect(types).toContain("koe.audit.recorded");
-    expect((await core.metrics()).snapshot().find((item) => item.name === "kynova_ai_requests_total")?.labels.outcome).toBe("ok");
+    expect(
+      (await core.metrics()).snapshot().find((item) => item.name === "kynova_ai_requests_total")
+        ?.labels.outcome,
+    ).toBe("ok");
   });
 
   it("keeps the module's own results untouched: the same session through the connector and without it gives the same state", async () => {
@@ -335,8 +543,24 @@ describe("total isolation between companies", () => {
     state = nova.state;
     const vida = await made.platform.run("agents", state, startEvent(state, VIDA));
     state = vida.state;
-    state = (await made.platform.run("agents", state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: nova.session!.id })).state;
-    state = (await made.platform.run("agents", state, { type: "session.run", at: at(), tenantId: VIDA, actor: SYSTEM, sessionId: vida.session!.id })).state;
+    state = (
+      await made.platform.run("agents", state, {
+        type: "session.run",
+        at: at(),
+        tenantId: NOVA,
+        actor: SYSTEM,
+        sessionId: nova.session!.id,
+      })
+    ).state;
+    state = (
+      await made.platform.run("agents", state, {
+        type: "session.run",
+        at: at(),
+        tenantId: VIDA,
+        actor: SYSTEM,
+        sessionId: vida.session!.id,
+      })
+    ).state;
     return { ...made, state };
   }
 
@@ -349,7 +573,10 @@ describe("total isolation between companies", () => {
       expect(events.length).toBeGreaterThan(0);
       expect(events.every((item) => item.tenantId === tenantId)).toBe(true);
       expect(records.every((item) => item.tenantId === tenantId)).toBe(true);
-      expect(await (await core.audit()).verify(tenantId)).toMatchObject({ ok: true, records: records.length });
+      expect(await (await core.audit()).verify(tenantId)).toMatchObject({
+        ok: true,
+        records: records.length,
+      });
       expect(await platform.coverage(tenantId)).toMatchObject({ ok: true });
     }
     const viewed = await koeView(core).readEvents(NOVA);
@@ -367,7 +594,8 @@ describe("total isolation between companies", () => {
         const rows = await platform.database.select(table, tenantId);
         expect(rows.length, `${table}/${tenantId}`).toBeGreaterThan(0);
         expect(rows.every((row) => row["tenant_id"] === tenantId)).toBe(true);
-        for (const row of rows.slice(0, 20)) expect(validateRow(table, row), `${table}`).toEqual([]);
+        for (const row of rows.slice(0, 20))
+          expect(validateRow(table, row), `${table}`).toEqual([]);
       }
     }
     const again = await platform.persist(NOVA);
@@ -396,7 +624,11 @@ describe("total isolation between companies", () => {
     expect(await platform.database.select("storage_objects", VIDA)).toHaveLength(0);
     const log = core.secrets.accessLog();
     expect(log.length).toBeGreaterThan(0);
-    expect(log.every((item) => item.name === "KYNOVA_ENCRYPTION_KEY" && item.purpose === "audit-archive")).toBe(true);
+    expect(
+      log.every(
+        (item) => item.name === "KYNOVA_ENCRYPTION_KEY" && item.purpose === "audit-archive",
+      ),
+    ).toBe(true);
     expect(JSON.stringify([log, core.logs.entries])).not.toContain(key);
   });
 
@@ -404,18 +636,38 @@ describe("total isolation between companies", () => {
     const bare = connectPlatform(createBackendCore({ vars: {}, now: tick }));
     expect((await bare.archive(NOVA)).ok).toBe(false);
     const { core, platform } = setup();
-    await platform.run("workers", newKoeState(["admin:ana"]), { type: "worker.enable", at: at(), tenantId: NOVA, actor: ANA, definitionId: "sales" });
-    const none = connectPlatform(createBackendCore({ vars: { KYNOVA_ENCRYPTION_KEY: generateEncryptionKey() }, now: tick }));
-    await none.run("workers", newKoeState(["admin:ana"]), { type: "worker.enable", at: at(), tenantId: NOVA, actor: ANA, definitionId: "sales" });
+    await platform.run("workers", newKoeState(["admin:ana"]), {
+      type: "worker.enable",
+      at: at(),
+      tenantId: NOVA,
+      actor: ANA,
+      definitionId: "sales",
+    });
+    const none = connectPlatform(
+      createBackendCore({ vars: { KYNOVA_ENCRYPTION_KEY: generateEncryptionKey() }, now: tick }),
+    );
+    await none.run("workers", newKoeState(["admin:ana"]), {
+      type: "worker.enable",
+      at: at(),
+      tenantId: NOVA,
+      actor: ANA,
+      definitionId: "sales",
+    });
     const noKey = connectPlatform(core);
     expect((await noKey.archive(VIDA)).ok).toBe(false);
     const withoutSecret = createBackendCore({ vars: {}, now: tick });
     const platformWithoutSecret = connectPlatform(withoutSecret);
-    await platformWithoutSecret.run("workers", newKoeState(["admin:ana"]), { type: "worker.enable", at: at(), tenantId: NOVA, actor: ANA, definitionId: "sales" });
+    await platformWithoutSecret.run("workers", newKoeState(["admin:ana"]), {
+      type: "worker.enable",
+      at: at(),
+      tenantId: NOVA,
+      actor: ANA,
+      definitionId: "sales",
+    });
     const result = await platformWithoutSecret.archive(NOVA);
     expect(result).toMatchObject({ ok: false });
     expect(platformWithoutSecret.storage.constructor.name).toBe("MemoryStorage");
-    expect((await platformWithoutSecret.database.select("storage_objects", NOVA))).toHaveLength(0);
+    expect(await platformWithoutSecret.database.select("storage_objects", NOVA)).toHaveLength(0);
   });
 });
 
@@ -425,28 +677,84 @@ describe("coverage and health", () => {
     const { core, platform } = setup();
     let state = agentWorld();
     const started = await platform.run("agents", state, startEvent(state));
-    state = (await platform.run("agents", started.state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: started.session!.id })).state;
+    state = (
+      await platform.run("agents", started.state, {
+        type: "session.run",
+        at: at(),
+        tenantId: NOVA,
+        actor: SYSTEM,
+        sessionId: started.session!.id,
+      })
+    ).state;
     expect(await verifyCoverage(core, NOVA)).toMatchObject({ ok: true, missing: [] });
-    await (await core.audit()).record({ tenantId: NOVA, actorId: ANA, actorKind: "person", module: "crm", action: "lead.created", category: "other", outcome: "success", at: at() });
+    await (
+      await core.audit()
+    ).record({
+      tenantId: NOVA,
+      actorId: ANA,
+      actorKind: "person",
+      module: "crm",
+      action: "lead.created",
+      category: "other",
+      outcome: "success",
+      at: at(),
+    });
     const covered = await verifyCoverage(core, NOVA);
     expect(covered.ok).toBe(false);
     expect(covered.missing).toHaveLength(1);
-    expect((await platform.health()).checks.find((item) => item.name === "bus_coverage")?.status).toBe("down");
+    expect(
+      (await platform.health()).checks.find((item) => item.name === "bus_coverage")?.status,
+    ).toBe("down");
   });
 
   it("reports the health of the join: the core's checks and the integration's, as one report and as gauges", async () => {
     const { core, platform } = setup();
     let state = agentWorld();
     const started = await platform.run("agents", state, startEvent(state));
-    state = (await platform.run("agents", started.state, { type: "session.run", at: at(), tenantId: NOVA, actor: SYSTEM, sessionId: started.session!.id })).state;
+    state = (
+      await platform.run("agents", started.state, {
+        type: "session.run",
+        at: at(),
+        tenantId: NOVA,
+        actor: SYSTEM,
+        sessionId: started.session!.id,
+      })
+    ).state;
     await platform.persist(NOVA);
     await platform.archive(NOVA);
     const report = await platform.health();
     const names = report.checks.map((item) => item.name);
-    for (const name of ["environment", "secrets", "supabase", "rls", "storage", "event_bus", "audit_chain", "bus_coverage", "tenancy", "bridges", "persistence", "file_storage", "secrets_access"]) expect(names, name).toContain(name);
-    for (const name of ["event_bus", "audit_chain", "bus_coverage", "tenancy", "bridges", "persistence", "file_storage", "secrets_access"]) expect(report.checks.find((item) => item.name === name)?.status, name).toBe("ok");
+    for (const name of [
+      "environment",
+      "secrets",
+      "supabase",
+      "rls",
+      "storage",
+      "event_bus",
+      "audit_chain",
+      "bus_coverage",
+      "tenancy",
+      "bridges",
+      "persistence",
+      "file_storage",
+      "secrets_access",
+    ])
+      expect(names, name).toContain(name);
+    for (const name of [
+      "event_bus",
+      "audit_chain",
+      "bus_coverage",
+      "tenancy",
+      "bridges",
+      "persistence",
+      "file_storage",
+      "secrets_access",
+    ])
+      expect(report.checks.find((item) => item.name === name)?.status, name).toBe("ok");
     expect(report.status).not.toBe("down");
-    const gauges = (await core.metrics()).snapshot().filter((item) => item.name === "kynova_health_ok");
+    const gauges = (await core.metrics())
+      .snapshot()
+      .filter((item) => item.name === "kynova_health_ok");
     expect(gauges.length).toBe(names.length);
     expect(report.checks.find((item) => item.name === "persistence")?.detail).toMatch(/RLS/);
   });
@@ -457,33 +765,54 @@ describe("the rules of the integration in the code", () => {
   const ROOT = process.cwd();
   const walk = (dir: string, out: string[] = []): string[] => {
     for (const name of readdirSync(dir)) {
-      if (name === "node_modules" || name === ".next" || name === ".git" || name === ".open-next") continue;
+      if (name === "node_modules" || name === ".next" || name === ".git" || name === ".open-next")
+        continue;
       const full = join(dir, name);
-      if (statSync(full).isDirectory()) walk(full, out); else out.push(full);
+      if (statSync(full).isDirectory()) walk(full, out);
+      else out.push(full);
     }
     return out;
   };
-  const files = walk(join(ROOT, "lib", "backend", "integration")).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
-  const strip = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const files = walk(join(ROOT, "lib", "backend", "integration")).filter(
+    (file) => file.endsWith(".ts") && !file.endsWith(".test.ts"),
+  );
+  const strip = (code: string) =>
+    code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
   it("only reads the modules: it imports their reducers and types, and no module imports the Backend Core", () => {
     expect(files.length).toBeGreaterThanOrEqual(7);
     // whatever the integration takes from outside the core is a module's contract: never its screens, its data access or its internals
-    for (const file of files) for (const [, target] of strip(readFileSync(file, "utf8")).matchAll(/from "(@\/[^"]+)"/g)) expect(target, file).toMatch(/^@\/lib\/(contracts|backend)\//);
-    const sources = ["app", "components", "lib", "config"].flatMap((dir) => walk(join(ROOT, dir))).filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file));
+    for (const file of files)
+      for (const [, target] of strip(readFileSync(file, "utf8")).matchAll(/from "(@\/[^"]+)"/g))
+        expect(target, file).toMatch(/^@\/lib\/(contracts|backend)\//);
+    const sources = ["app", "components", "lib", "config"]
+      .flatMap((dir) => walk(join(ROOT, dir)))
+      .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file));
     // the one list of server wiring allowed to import the core (lib/backend-importers.ts); every other module stays out of it
-    expect(coreBoundaryViolations(sources.map((file) => ({ path: relative(ROOT, file).split("\\").join("/"), code: readFileSync(file, "utf8") })))).toEqual([]);
+    expect(
+      coreBoundaryViolations(
+        sources.map((file) => ({
+          path: relative(ROOT, file).split("\\").join("/"),
+          code: readFileSync(file, "utf8"),
+        })),
+      ),
+    ).toEqual([]);
   });
 
   it("makes no network call, reads no environment, holds no key and calls no provider", () => {
     for (const file of files) {
       const code = strip(readFileSync(file, "utf8"));
-      expect(code, file).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|process\.env|node:https?|node:net/);
-      expect(code, file).not.toMatch(/\b(openai|anthropic|claude|gemini|stripe|twilio|whatsapp|gmail|outlook|googleapis|sendgrid|paypal)\b/i);
+      expect(code, file).not.toMatch(
+        /\bfetch\(|XMLHttpRequest|WebSocket|process\.env|node:https?|node:net/,
+      );
+      expect(code, file).not.toMatch(
+        /\b(openai|anthropic|claude|gemini|stripe|twilio|whatsapp|gmail|outlook|googleapis|sendgrid|paypal)\b/i,
+      );
     }
   });
 
   it("never subscribes to the bus: it only publishes", () => {
-    for (const file of files) expect(strip(readFileSync(file, "utf8")), file).not.toMatch(/\.subscribe\(/);
+    for (const file of files)
+      expect(strip(readFileSync(file, "utf8")), file).not.toMatch(/\.subscribe\(/);
   });
 });

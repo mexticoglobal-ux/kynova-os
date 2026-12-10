@@ -4,16 +4,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ config: vi.fn(), getUser: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/db/supabase-spike", () => ({
   getSupabaseSpikeConfig: mocks.config,
-  createSupabaseSpikeServerClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }),
+  createSupabaseSpikeServerClient: async () => ({
+    auth: { getUser: mocks.getUser },
+    rpc: mocks.rpc,
+  }),
 }));
 
 import { POST } from "./route";
 
 const ORIGIN = "https://kynova.test";
 const APPROVAL = "00000000-0000-4000-8000-0000000000c2";
-const call = (body: unknown) => POST(new NextRequest(`${ORIGIN}/api/v1/approvals/${APPROVAL}/customer-reply`, {
-  method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(body),
-}), { params: Promise.resolve({ id: APPROVAL }) });
+const call = (body: unknown) =>
+  POST(
+    new NextRequest(`${ORIGIN}/api/v1/approvals/${APPROVAL}/customer-reply`, {
+      method: "POST",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id: APPROVAL }) },
+  );
 
 beforeEach(() => {
   mocks.config.mockReset().mockReturnValue({ url: "https://x.supabase.co", publishableKey: "k" });

@@ -10,7 +10,18 @@ describe("safeNext", () => {
   });
 
   it("never redirects off-site or to the onboarding loop", () => {
-    for (const value of [null, undefined, "", "https://evil.test", "//evil.test", "/\\evil", "javascript:alert(1)", "/onboarding", "/login", "/api/v1/me"]) {
+    for (const value of [
+      null,
+      undefined,
+      "",
+      "https://evil.test",
+      "//evil.test",
+      "/\\evil",
+      "javascript:alert(1)",
+      "/onboarding",
+      "/login",
+      "/api/v1/me",
+    ]) {
       expect(safeNext(value as string | null | undefined)).toBe("/dashboard");
     }
   });

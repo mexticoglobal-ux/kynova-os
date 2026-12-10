@@ -35,11 +35,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const entries = useMemo<SearchEntry[]>(
     () => [
       ...appNav.map(({ key, href }) => ({ href, label: m.nav[key], group: t.navigation })),
-      ...PLATFORM_SECTIONS.map((item) => ({ href: item.href, label: item.title, hint: item.summary, group: t.platform })),
+      ...PLATFORM_SECTIONS.map((item) => ({
+        href: item.href,
+        label: item.title,
+        hint: item.summary,
+        group: t.platform,
+      })),
     ],
     [m, t.navigation, t.platform],
   );
-  const labelOf = useCallback((href: string) => entries.find((entry) => entry.href === href)?.label, [entries]);
+  const labelOf = useCallback(
+    (href: string) => entries.find((entry) => entry.href === href)?.label,
+    [entries],
+  );
 
   useEffect(() => {
     if (entries.some((entry) => entry.href === pathname)) visit(pathname);
@@ -71,23 +79,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside
         className={`card sticky top-4 m-4 hidden h-[calc(100vh-2rem)] shrink-0 flex-col p-4 transition-[width] duration-200 lg:flex ${collapsed ? "w-[4.75rem]" : "w-64"}`}
       >
-        <div className={`mb-6 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}>
+        <div
+          className={`mb-6 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}
+        >
           <Link href="/" aria-label={site.product} className="min-w-0">
-            {collapsed ? <span aria-hidden className="block h-3 w-3 rotate-45 rounded-[4px] bg-gradient-to-br from-primary to-accent" /> : <Brand name={site.product} />}
+            {collapsed ? (
+              <span
+                aria-hidden
+                className="block h-3 w-3 rotate-45 rounded-[4px] bg-gradient-to-br from-primary to-accent"
+              />
+            ) : (
+              <Brand name={site.product} />
+            )}
           </Link>
           {!collapsed && (
-            <button type="button" onClick={() => collapse(true)} aria-label={t.collapse} className="rounded-lg p-1.5 text-ink-muted transition hover:bg-raised hover:text-ink">
+            <button
+              type="button"
+              onClick={() => collapse(true)}
+              aria-label={t.collapse}
+              className="rounded-lg p-1.5 text-ink-muted transition hover:bg-raised hover:text-ink"
+            >
               <ChevronsLeft aria-hidden className="h-4 w-4" />
             </button>
           )}
         </div>
         {collapsed && (
-          <button type="button" onClick={() => collapse(false)} aria-label={t.expand} className="mb-4 flex justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-raised hover:text-ink">
+          <button
+            type="button"
+            onClick={() => collapse(false)}
+            aria-label={t.expand}
+            className="mb-4 flex justify-center rounded-lg p-1.5 text-ink-muted transition hover:bg-raised hover:text-ink"
+          >
             <ChevronsRight aria-hidden className="h-4 w-4" />
           </button>
         )}
         <nav aria-label={site.product} className="flex-1 overflow-y-auto">
-          <AppNavLinks collapsed={collapsed} memory={memory} onToggleFavorite={toggle} labelOf={labelOf} />
+          <AppNavLinks
+            collapsed={collapsed}
+            memory={memory}
+            onToggleFavorite={toggle}
+            labelOf={labelOf}
+          />
         </nav>
       </aside>
 
@@ -115,7 +147,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Search aria-hidden className="h-4 w-4" />
               <span className="hidden sm:inline">{t.search}</span>
-              <kbd className="hidden rounded-md border border-line px-1.5 text-[0.6875rem] sm:inline">Ctrl K</kbd>
+              <kbd className="hidden rounded-md border border-line px-1.5 text-[0.6875rem] sm:inline">
+                Ctrl K
+              </kbd>
             </button>
             <InstallButton />
             <ThemeSwitcher />
@@ -123,19 +157,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <LanguageSwitcher />
           </div>
         </header>
-        <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-10 pt-4 outline-none sm:px-6 lg:px-10">
+        <main
+          id="contenido"
+          tabIndex={-1}
+          className="min-w-0 flex-1 px-4 pb-10 pt-4 outline-none sm:px-6 lg:px-10"
+        >
           <div key={pathname} className="animate-page-in">
             {children}
           </div>
         </main>
       </div>
 
-      {searched && <QuickSearch open={searching} onClose={() => setSearching(false)} entries={entries} />}
+      {searched && (
+        <QuickSearch open={searching} onClose={() => setSearching(false)} entries={entries} />
+      )}
 
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button type="button" aria-label={m.common.closeMenu} onClick={() => setOpen(false)} className="dialog-scrim absolute inset-0" />
+          <motion.div
+            className="fixed inset-0 z-50 lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <button
+              type="button"
+              aria-label={m.common.closeMenu}
+              onClick={() => setOpen(false)}
+              className="dialog-scrim absolute inset-0"
+            />
             <motion.nav
               aria-label={site.product}
               initial={{ x: -280 }}
@@ -146,11 +196,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <div className="mb-8 flex items-center justify-between">
                 <Brand name={site.product} />
-                <button type="button" onClick={() => setOpen(false)} aria-label={m.common.closeMenu} className="rounded-xl p-2 text-ink-soft hover:bg-raised">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label={m.common.closeMenu}
+                  className="rounded-xl p-2 text-ink-soft hover:bg-raised"
+                >
                   <X aria-hidden className="h-5 w-5" />
                 </button>
               </div>
-              <AppNavLinks memory={memory} onToggleFavorite={toggle} labelOf={labelOf} onNavigate={() => setOpen(false)} />
+              <AppNavLinks
+                memory={memory}
+                onToggleFavorite={toggle}
+                labelOf={labelOf}
+                onNavigate={() => setOpen(false)}
+              />
             </motion.nav>
           </motion.div>
         )}

@@ -6,21 +6,41 @@ import { DevCenter } from "./DevCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const actAs = (id: string) => fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: id } });
+const actAs = (id: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+    target: { value: id },
+  });
 const alertText = () => screen.getByRole("alert").textContent ?? "";
 const kpi = (name: string) => within(screen.getByLabelText(name, { selector: "div" }));
-const press = (scope: ReturnType<typeof within> | typeof screen, name: string | RegExp) => fireEvent.click(scope.getByRole("button", { name }));
-const optionValue = (select: HTMLElement, text: string) => Array.from((select as unknown as HTMLSelectElement).options).find((item) => item.textContent?.startsWith(text))?.value ?? "";
+const press = (scope: ReturnType<typeof within> | typeof screen, name: string | RegExp) =>
+  fireEvent.click(scope.getByRole("button", { name }));
+const optionValue = (select: HTMLElement, text: string) =>
+  Array.from((select as unknown as HTMLSelectElement).options).find((item) =>
+    item.textContent?.startsWith(text),
+  )?.value ?? "";
 const PROVIDERS = /\b(openai|anthropic|llama|gemini|mistral)\b|workers ai/i;
 const FULL_SECRET = /kyn_sim_[a-z0-9]{21}/;
-const proposal = (text: RegExp) => screen.getAllByLabelText(/^Propuesta /).find((item) => text.test(item.textContent ?? ""))!;
+const proposal = (text: RegExp) =>
+  screen.getAllByLabelText(/^Propuesta /).find((item) => text.test(item.textContent ?? ""))!;
 const card = (name: string) => within(screen.getByLabelText(name));
 
 describe("DevCenter", () => {
   it("opens on the dashboard with keys, apps, webhooks, events, SDK, sandbox, versions, consumption, rate limits and logs", () => {
     render(<DevCenter />);
     expect(screen.getByText(/no hay API, OAuth, webhooks ni SDK reales/)).toBeTruthy();
-    for (const name of ["API Keys", "Aplicaciones", "Webhooks", "Eventos", "SDK", "Sandbox", "Versiones", "Consumo", "Rate Limits", "Logs"]) expect(screen.getByLabelText(name, { selector: "div" }), name).toBeTruthy();
+    for (const name of [
+      "API Keys",
+      "Aplicaciones",
+      "Webhooks",
+      "Eventos",
+      "SDK",
+      "Sandbox",
+      "Versiones",
+      "Consumo",
+      "Rate Limits",
+      "Logs",
+    ])
+      expect(screen.getByLabelText(name, { selector: "div" }), name).toBeTruthy();
     expect(kpi("API Keys").getByText("3")).toBeTruthy();
     expect(kpi("API Keys").getByText(/activas de 4 · 1 revocadas · 0 expiradas/)).toBeTruthy();
     expect(kpi("Aplicaciones").getByText(/2 activas · 1 borradores · 0 pausadas/)).toBeTruthy();
@@ -40,7 +60,9 @@ describe("DevCenter", () => {
     const list = within(screen.getByRole("list", { name: "Recomendaciones de KOE" }));
     expect(list.getByText(/«Reportes» expira en 10 días/)).toBeTruthy();
     expect(list.getByText(/«Prueba antigua» lleva 60 días sin usarse/)).toBeTruthy();
-    expect(list.getByText(/webhook https:\/\/fail\.nova\.example\/hook falló 3 veces/)).toBeTruthy();
+    expect(
+      list.getByText(/webhook https:\/\/fail\.nova\.example\/hook falló 3 veces/),
+    ).toBeTruthy();
     expect(list.getByText(/«Reportes Nova» usa la versión v0, que se retirará/)).toBeTruthy();
     expect(list.getByText(/API Key «Sync CRM»: 85 de 100 peticiones por minuto/)).toBeTruthy();
     const table = within(screen.getByRole("table", { name: "Rate limits" }));
@@ -53,9 +75,13 @@ describe("DevCenter", () => {
 
   it("asks KOE for an analysis, recording the Worker and model, and keeps the history", () => {
     render(<DevCenter />);
-    const before = within(screen.getByRole("list", { name: "Historial de análisis de KOE" })).getAllByRole("listitem").length;
+    const before = within(
+      screen.getByRole("list", { name: "Historial de análisis de KOE" }),
+    ).getAllByRole("listitem").length;
     press(screen, "Pedir un análisis a KOE");
-    const history = within(screen.getByRole("list", { name: "Historial de análisis de KOE" })).getAllByRole("listitem");
+    const history = within(
+      screen.getByRole("list", { name: "Historial de análisis de KOE" }),
+    ).getAllByRole("listitem");
     expect(history.length).toBe(before + 1);
     expect(history[0]?.textContent).toMatch(/modelo .+[ ·]+[0-9]+ recomendaciones/);
   });
@@ -89,16 +115,24 @@ describe("DevCenter", () => {
     expect(sync.getByText(/100 peticiones por minuto/)).toBeTruthy();
     expect(document.body.textContent ?? "").not.toMatch(FULL_SECRET);
     // create
-    fireEvent.change(screen.getByLabelText("Nombre de la llave"), { target: { value: "Mi llave" } });
-    fireEvent.click(within(screen.getByLabelText("Permisos de la llave")).getByLabelText("CRM · leer"));
+    fireEvent.change(screen.getByLabelText("Nombre de la llave"), {
+      target: { value: "Mi llave" },
+    });
+    fireEvent.click(
+      within(screen.getByLabelText("Permisos de la llave")).getByLabelText("CRM · leer"),
+    );
     press(screen, "Crear API Key");
     expect(screen.queryByRole("alert")).toBeNull();
-    const created = screen.getByRole("status", { name: "Secreto creado" }).textContent?.match(FULL_SECRET)?.[0] ?? "";
+    const created =
+      screen.getByRole("status", { name: "Secreto creado" }).textContent?.match(FULL_SECRET)?.[0] ??
+      "";
     expect(created).toMatch(/^kyn_sim_/);
     expect(card("API Key Mi llave").getByText("Activa")).toBeTruthy();
     // regenerate: the old one is revoked and the new secret is different, shown once
     press(card("API Key Mi llave"), "Regenerar");
-    const regenerated = screen.getByRole("status", { name: "Secreto creado" }).textContent?.match(FULL_SECRET)?.[0] ?? "";
+    const regenerated =
+      screen.getByRole("status", { name: "Secreto creado" }).textContent?.match(FULL_SECRET)?.[0] ??
+      "";
     expect(regenerated).not.toBe(created);
     const both = screen.getAllByLabelText("API Key Mi llave");
     expect(both.length).toBe(2);
@@ -117,8 +151,12 @@ describe("DevCenter", () => {
     render(<DevCenter />);
     actAs("nex");
     tab("API Keys");
-    fireEvent.change(screen.getByLabelText("Nombre de la llave"), { target: { value: "Llave de NEX" } });
-    fireEvent.click(within(screen.getByLabelText("Permisos de la llave")).getByLabelText("CRM · leer"));
+    fireEvent.change(screen.getByLabelText("Nombre de la llave"), {
+      target: { value: "Llave de NEX" },
+    });
+    fireEvent.click(
+      within(screen.getByLabelText("Permisos de la llave")).getByLabelText("CRM · leer"),
+    );
     press(screen, "Preparar propuesta");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status", { name: "Secreto creado" })).toBeNull();
@@ -132,10 +170,16 @@ describe("DevCenter", () => {
     tab("Webhooks");
     expect(screen.getByLabelText("Webhook https://hooks.nova.example/kynova")).toBeTruthy();
     const failing = card("Webhook https://fail.nova.example/hook");
-    const deliveries = () => within(screen.getByRole("list", { name: "Entregas" })).getAllByRole("listitem");
+    const deliveries = () =>
+      within(screen.getByRole("list", { name: "Entregas" })).getAllByRole("listitem");
     const total = deliveries().length;
     expect(total).toBe(7);
-    const failed = deliveries().find((item) => /Fallido/.test(item.textContent ?? "") && /intento 1: 500/.test(item.textContent ?? "") && !/intento 2/.test(item.textContent ?? ""))!;
+    const failed = deliveries().find(
+      (item) =>
+        /Fallido/.test(item.textContent ?? "") &&
+        /intento 1: 500/.test(item.textContent ?? "") &&
+        !/intento 2/.test(item.textContent ?? ""),
+    )!;
     expect(failed.textContent).toMatch(/Firma v1=[0-9a-f]{16}/);
     press(within(failed), "Reintentar");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -148,14 +192,22 @@ describe("DevCenter", () => {
     expect(failing.queryByRole("button", { name: "Pausar" })).toBeNull();
     expect(deliveries().length).toBe(total); // deleting a webhook keeps its history
     // create
-    fireEvent.change(screen.getByLabelText("Dirección del webhook"), { target: { value: "http://inseguro.example" } });
-    fireEvent.click(within(screen.getByLabelText("Eventos del webhook")).getByLabelText("Mensaje recibido"));
+    fireEvent.change(screen.getByLabelText("Dirección del webhook"), {
+      target: { value: "http://inseguro.example" },
+    });
+    fireEvent.click(
+      within(screen.getByLabelText("Eventos del webhook")).getByLabelText("Mensaje recibido"),
+    );
     press(screen, "Crear webhook");
     expect(alertText()).toMatch(/No es válido/);
-    fireEvent.change(screen.getByLabelText("Dirección del webhook"), { target: { value: "https://hooks.nova.example/nuevo" } });
+    fireEvent.change(screen.getByLabelText("Dirección del webhook"), {
+      target: { value: "https://hooks.nova.example/nuevo" },
+    });
     press(screen, "Crear webhook");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("status", { name: "Secreto creado" }).textContent).toMatch(/whsec_sim_/);
+    expect(screen.getByRole("status", { name: "Secreto creado" }).textContent).toMatch(
+      /whsec_sim_/,
+    );
     expect(screen.getByLabelText("Webhook https://hooks.nova.example/nuevo")).toBeTruthy();
   });
 
@@ -164,19 +216,28 @@ describe("DevCenter", () => {
     tab("Webhooks");
     const good = card("Webhook https://hooks.nova.example/kynova");
     press(good, "Rotar el secreto");
-    expect(screen.getByRole("status", { name: "Secreto creado" }).textContent).toMatch(/whsec_sim_/);
-    fireEvent.change(screen.getByLabelText("Evento a simular"), { target: { value: "crm.lead.created" } });
+    expect(screen.getByRole("status", { name: "Secreto creado" }).textContent).toMatch(
+      /whsec_sim_/,
+    );
+    fireEvent.change(screen.getByLabelText("Evento a simular"), {
+      target: { value: "crm.lead.created" },
+    });
     press(good, "Simular un evento");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(within(screen.getByRole("list", { name: "Entregas" })).getAllByRole("listitem").length).toBe(8);
+    expect(
+      within(screen.getByRole("list", { name: "Entregas" })).getAllByRole("listitem").length,
+    ).toBe(8);
   });
 
   it("shows the sandbox with its simulated data, emits events and creates one for a company that has none", () => {
     render(<DevCenter />);
     tab("Sandbox");
     expect(screen.getByLabelText("Configuración del sandbox")).toBeTruthy();
-    expect(within(screen.getByRole("table", { name: "Datos del sandbox" })).getAllByRole("row").length).toBe(6);
-    const events = () => within(screen.getByRole("list", { name: "Eventos del sandbox" })).getAllByRole("listitem");
+    expect(
+      within(screen.getByRole("table", { name: "Datos del sandbox" })).getAllByRole("row").length,
+    ).toBe(6);
+    const events = () =>
+      within(screen.getByRole("list", { name: "Eventos del sandbox" })).getAllByRole("listitem");
     const before = events().length;
     press(screen, "Emitir evento simulado");
     expect(events().length).toBe(before + 1);
@@ -204,9 +265,20 @@ describe("DevCenter", () => {
   it("models the marketplace apps, activates them as a person and only records a publication request", () => {
     render(<DevCenter />);
     tab("Marketplace Apps");
-    for (const name of ["Nova CRM Sync", "Reportes Nova", "Prompt Pack Ventas"]) expect(screen.getByLabelText(`Aplicación ${name}`), name).toBeTruthy();
-    const kinds = Array.from((screen.getByLabelText("Tipo de aplicación") as unknown as HTMLSelectElement).options).map((item) => item.textContent);
-    expect(kinds).toEqual(["App", "Plugin", "Worker", "Prompt", "Template", "Automatización", "Conector"]);
+    for (const name of ["Nova CRM Sync", "Reportes Nova", "Prompt Pack Ventas"])
+      expect(screen.getByLabelText(`Aplicación ${name}`), name).toBeTruthy();
+    const kinds = Array.from(
+      (screen.getByLabelText("Tipo de aplicación") as unknown as HTMLSelectElement).options,
+    ).map((item) => item.textContent);
+    expect(kinds).toEqual([
+      "App",
+      "Plugin",
+      "Worker",
+      "Prompt",
+      "Template",
+      "Automatización",
+      "Conector",
+    ]);
     expect(screen.getByText(/no se publica nada/)).toBeTruthy();
     const prompt = card("Aplicación Prompt Pack Ventas");
     press(prompt, "Activar");
@@ -214,13 +286,21 @@ describe("DevCenter", () => {
     press(prompt, "Solicitar publicación");
     expect(screen.queryByRole("alert")).toBeNull();
     const requests = within(screen.getByRole("list", { name: "Solicitudes de publicación" }));
-    const mine = requests.getAllByRole("listitem").find((item) => /Prompt Pack Ventas/.test(item.textContent ?? ""))!;
+    const mine = requests
+      .getAllByRole("listitem")
+      .find((item) => /Prompt Pack Ventas/.test(item.textContent ?? ""))!;
     press(within(mine), "Aprobar");
     expect(within(mine).getByText("Aprobada (nada se publica hoy)")).toBeTruthy();
     // create an app
-    fireEvent.change(screen.getByLabelText("Nombre de la aplicación"), { target: { value: "Plantilla nueva" } });
-    fireEvent.change(screen.getByLabelText("Tipo de aplicación"), { target: { value: "template" } });
-    fireEvent.click(within(screen.getByLabelText("Permisos de la aplicación")).getByLabelText("CRM · leer"));
+    fireEvent.change(screen.getByLabelText("Nombre de la aplicación"), {
+      target: { value: "Plantilla nueva" },
+    });
+    fireEvent.change(screen.getByLabelText("Tipo de aplicación"), {
+      target: { value: "template" },
+    });
+    fireEvent.click(
+      within(screen.getByLabelText("Permisos de la aplicación")).getByLabelText("CRM · leer"),
+    );
     press(screen, "Crear aplicación");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(card("Aplicación Plantilla nueva").getByText("Borrador")).toBeTruthy();
@@ -235,8 +315,12 @@ describe("DevCenter", () => {
     expect(alertText()).toMatch(/autorización vigente/); // the daily request is already used
     press(card("Aplicación Prompt Pack Ventas"), "Activar");
     expect(alertText()).toMatch(/NEX solo puede preparar propuestas/);
-    fireEvent.change(screen.getByLabelText("Nombre de la aplicación"), { target: { value: "Idea de NEX" } });
-    fireEvent.click(within(screen.getByLabelText("Permisos de la aplicación")).getByLabelText("CRM · leer"));
+    fireEvent.change(screen.getByLabelText("Nombre de la aplicación"), {
+      target: { value: "Idea de NEX" },
+    });
+    fireEvent.click(
+      within(screen.getByLabelText("Permisos de la aplicación")).getByLabelText("CRM · leer"),
+    );
     press(screen, "Preparar propuesta");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByLabelText("Aplicación Idea de NEX")).toBeNull();
@@ -252,34 +336,62 @@ describe("DevCenter", () => {
     expect(screen.getByText("Todavía no hay respuestas.")).toBeTruthy();
     const keySelect = screen.getByLabelText("API Key de la petición");
     fireEvent.change(keySelect, { target: { value: optionValue(keySelect, "Sync CRM") } });
-    expect(within(screen.getByRole("list", { name: "Headers" })).getByText(/Authorization: Bearer kyn_sim_[a-z0-9]{4}…[a-z0-9]{4}/)).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "Headers" })).getByText(/KYNOVA-Version: v1/)).toBeTruthy();
+    expect(
+      within(screen.getByRole("list", { name: "Headers" })).getByText(
+        /Authorization: Bearer kyn_sim_[a-z0-9]{4}…[a-z0-9]{4}/,
+      ),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("list", { name: "Headers" })).getByText(/KYNOVA-Version: v1/),
+    ).toBeTruthy();
     press(screen, "Enviar petición simulada");
     const response = within(screen.getByLabelText("Respuesta simulada"));
     expect(response.getByText("200")).toBeTruthy();
     expect(response.getByText(/GET \/v1\/leads · \d+ ms · versión v1/)).toBeTruthy();
     expect(screen.getByText(/Prospecto de ejemplo/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Endpoint"), { target: { value: "leads.create" } });
-    expect((screen.getByLabelText("Body") as HTMLTextAreaElement).value).toContain("Prospecto nuevo");
+    expect((screen.getByLabelText("Body") as HTMLTextAreaElement).value).toContain(
+      "Prospecto nuevo",
+    );
     fireEvent.change(screen.getByLabelText("Endpoint"), { target: { value: "insights.summary" } });
     press(screen, "Enviar petición simulada");
     expect(within(screen.getByLabelText("Respuesta simulada")).getByText("403")).toBeTruthy();
     expect(screen.getByText(/insufficient_scope/)).toBeTruthy();
     tab("Logs");
-    expect(within(screen.getByRole("list", { name: "Logs" })).getAllByRole("listitem")[0]?.textContent).toMatch(/api\.request · GET \/v1\/insights\/summary → 403/);
+    expect(
+      within(screen.getByRole("list", { name: "Logs" })).getAllByRole("listitem")[0]?.textContent,
+    ).toMatch(/api\.request · GET \/v1\/insights\/summary → 403/);
   });
 
   it("declares the SDKs, OAuth and the future surfaces without building any", () => {
     render(<DevCenter />);
     tab("SDK Center");
     const sdks = within(screen.getByRole("list", { name: "SDK" }));
-    for (const name of ["JavaScript", "TypeScript", "Python", "PHP", "C#", "Java", "Go"]) expect(sdks.getByText(name), name).toBeTruthy();
+    for (const name of ["JavaScript", "TypeScript", "Python", "PHP", "C#", "Java", "Go"])
+      expect(sdks.getByText(name), name).toBeTruthy();
     expect(sdks.getAllByText("Declarado · no implementado").length).toBe(7);
     const oauth = within(screen.getByRole("list", { name: "Flujos de OAuth" }));
-    for (const name of ["Authorization Code", "PKCE", "Client Credentials", "Refresh Tokens", "Scopes"]) expect(oauth.getByText(name), name).toBeTruthy();
+    for (const name of [
+      "Authorization Code",
+      "PKCE",
+      "Client Credentials",
+      "Refresh Tokens",
+      "Scopes",
+    ])
+      expect(oauth.getByText(name), name).toBeTruthy();
     expect(oauth.getAllByText("Sin implementar").length).toBe(5);
     const future = within(screen.getByRole("list", { name: "Superficies futuras" }));
-    for (const name of ["GraphQL", "gRPC", "OpenAPI", "AsyncAPI", "CLI", "Terraform", "GitHub Apps", "Extensión de VS Code"]) expect(future.getByText(`${name} · no construido`), name).toBeTruthy();
+    for (const name of [
+      "GraphQL",
+      "gRPC",
+      "OpenAPI",
+      "AsyncAPI",
+      "CLI",
+      "Terraform",
+      "GitHub Apps",
+      "Extensión de VS Code",
+    ])
+      expect(future.getByText(`${name} · no construido`), name).toBeTruthy();
   });
 
   it("keeps each company apart: Clínica Vida sees only its own", () => {
@@ -299,7 +411,16 @@ describe("DevCenter", () => {
 
   it("never shows a provider anywhere in the module", () => {
     render(<DevCenter />);
-    for (const name of ["Panel", "API Keys", "Webhooks", "Sandbox", "Logs", "Marketplace Apps", "API Explorer", "SDK Center"]) {
+    for (const name of [
+      "Panel",
+      "API Keys",
+      "Webhooks",
+      "Sandbox",
+      "Logs",
+      "Marketplace Apps",
+      "API Explorer",
+      "SDK Center",
+    ]) {
       tab(name);
       expect(document.body.textContent ?? "", name).not.toMatch(PROVIDERS);
     }

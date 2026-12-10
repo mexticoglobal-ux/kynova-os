@@ -15,7 +15,11 @@ export default {
         scrim: token("scrim"),
         line: { DEFAULT: token("line"), soft: token("line-soft"), strong: token("line-strong") },
         ink: { DEFAULT: token("ink"), soft: token("ink-soft"), muted: token("ink-muted") },
-        primary: { DEFAULT: token("primary"), deep: token("primary-deep"), soft: token("primary-soft") },
+        primary: {
+          DEFAULT: token("primary"),
+          deep: token("primary-deep"),
+          soft: token("primary-soft"),
+        },
         "on-primary": token("on-primary"),
         accent: { DEFAULT: token("accent"), soft: token("accent-soft") },
         "on-accent": token("on-accent"),
@@ -25,7 +29,11 @@ export default {
         danger: { DEFAULT: token("danger"), soft: token("danger-soft") },
       },
       borderRadius: { card: "22px" },
-      boxShadow: { card: "var(--shadow-card)", raised: "var(--shadow-raised)", glow: "var(--shadow-glow)" },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        raised: "var(--shadow-raised)",
+        glow: "var(--shadow-glow)",
+      },
       fontFamily: {
         sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "var(--font-inter)", "Inter", "system-ui", "sans-serif"],

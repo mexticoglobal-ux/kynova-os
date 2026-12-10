@@ -5,11 +5,17 @@ import { StudioCenter } from "./StudioCenter";
 afterEach(cleanup);
 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
-const loadSample = () => fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
-const actAs = (id: string) => fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), { target: { value: id } });
-const fill = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const loadSample = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Cargar datos de ejemplo" }));
+const actAs = (id: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Actuar como" }), {
+    target: { value: id },
+  });
+const fill = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
 const card = (kind: string, name: string) => screen.getAllByLabelText(`${kind} ${name}`)[0];
-const press = (scope: ReturnType<typeof within>, name: string | RegExp) => fireEvent.click(scope.getByRole("button", { name }));
+const press = (scope: ReturnType<typeof within>, name: string | RegExp) =>
+  fireEvent.click(scope.getByRole("button", { name }));
 const alertText = () => screen.getByRole("alert").textContent ?? "";
 
 describe("StudioCenter", () => {
@@ -17,8 +23,13 @@ describe("StudioCenter", () => {
     render(<StudioCenter />);
     expect(screen.getByText(/ningún modelo ni proveedor/)).toBeTruthy();
     loadSample();
-    expect(screen.getByText("Pendientes de aprobación (Nivel 3 · aprobación de una persona)")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Cargar datos de ejemplo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      screen.getByText("Pendientes de aprobación (Nivel 3 · aprobación de una persona)"),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Cargar datos de ejemplo" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 
   it("shows the dashboard: counts, versions that are never overwritten, the estimated cost and the Constitution levels", () => {
@@ -28,18 +39,28 @@ describe("StudioCenter", () => {
     expect(screen.getByText(/estimación, no factura/)).toBeTruthy();
     expect(screen.getByText("Nivel 1 · prepara")).toBeTruthy();
     expect(screen.getByText("Nivel 2 · con autorización")).toBeTruthy();
-    expect(within(screen.getByLabelText("Autorización de asignaciones")).getByText("Vigente")).toBeTruthy();
-    expect(screen.getByLabelText("Pendiente Respuesta a prospecto v2").textContent).toContain("enviada por NEX (IA)");
+    expect(
+      within(screen.getByLabelText("Autorización de asignaciones")).getByText("Vigente"),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Pendiente Respuesta a prospecto v2").textContent).toContain(
+      "enviada por NEX (IA)",
+    );
   });
 
   it("lets a person approve what NEX sent, and a person only: NEX gets a clear refusal", () => {
     render(<StudioCenter />);
     loadSample();
     actAs("nex");
-    press(within(screen.getByLabelText("Pendiente Respuesta a prospecto v2")), "Aprobar y publicar");
+    press(
+      within(screen.getByLabelText("Pendiente Respuesta a prospecto v2")),
+      "Aprobar y publicar",
+    );
     expect(alertText()).toContain("NEX solo puede dejar borradores");
     actAs("nova-pablo");
-    press(within(screen.getByLabelText("Pendiente Respuesta a prospecto v2")), "Aprobar y publicar");
+    press(
+      within(screen.getByLabelText("Pendiente Respuesta a prospecto v2")),
+      "Aprobar y publicar",
+    );
     expect(screen.queryByLabelText("Pendiente Respuesta a prospecto v2")).toBeNull();
     tab("Prompts");
     const versions = within(screen.getAllByLabelText("Versiones de Respuesta a prospecto")[0]);
@@ -53,7 +74,9 @@ describe("StudioCenter", () => {
     const pending = within(screen.getByLabelText("Pendiente Respuesta a prospecto v2"));
     press(pending, "Rechazar");
     expect(alertText()).toContain("el motivo del rechazo");
-    fireEvent.change(screen.getByLabelText("Motivo del rechazo de Respuesta a prospecto v2"), { target: { value: "Falta el tono" } });
+    fireEvent.change(screen.getByLabelText("Motivo del rechazo de Respuesta a prospecto v2"), {
+      target: { value: "Falta el tono" },
+    });
     press(within(screen.getByLabelText("Pendiente Respuesta a prospecto v2")), "Rechazar");
     tab("Prompts");
     const versions = within(screen.getAllByLabelText("Versiones de Respuesta a prospecto")[0]);
@@ -69,10 +92,16 @@ describe("StudioCenter", () => {
     expect(prospect.getByText("Análisis")).toBeTruthy();
     expect(prospect.getByText("#reportes")).toBeTruthy();
     expect(prospect.getAllByText("Borrador").length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByLabelText("Buscar en Biblioteca de Prompts"), { target: { value: "reportes" } });
+    fireEvent.change(screen.getByLabelText("Buscar en Biblioteca de Prompts"), {
+      target: { value: "reportes" },
+    });
     expect(screen.queryByLabelText("Prompt Respuesta a prospecto")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Buscar en Biblioteca de Prompts"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Filtrar por categoría"), { target: { value: "analysis" } });
+    fireEvent.change(screen.getByLabelText("Buscar en Biblioteca de Prompts"), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByLabelText("Filtrar por categoría"), {
+      target: { value: "analysis" },
+    });
     expect(screen.queryByLabelText("Prompt Respuesta a prospecto")).toBeNull();
     tab("Agentes IA");
     const agent = within(card("Agente IA", "Asistente comercial"));
@@ -100,7 +129,9 @@ describe("StudioCenter", () => {
     expect(made.getAllByText("Borrador").length).toBeGreaterThan(0);
     expect(made.getByText("#hola")).toBeTruthy();
     press(made, "Editar (nueva versión)");
-    expect(screen.getByText(/Las versiones nunca se sobrescriben: guardar crea la versión 2/)).toBeTruthy();
+    expect(
+      screen.getByText(/Las versiones nunca se sobrescriben: guardar crea la versión 2/),
+    ).toBeTruthy();
     fill("Texto del prompt", "Saluda a {{nombre}} con calidez.");
     fireEvent.click(screen.getByRole("button", { name: "Guardar nueva versión" }));
     tab("Prompts");
@@ -116,7 +147,11 @@ describe("StudioCenter", () => {
     tab("Agentes IA");
     fireEvent.click(screen.getByRole("button", { name: "Nuevo agente" }));
     fill("Nombre", "Agente de soporte");
-    fill("Prompt principal", screen.getAllByRole("option", { name: "Respuesta a prospecto" })[0].getAttribute("value") ?? "");
+    fill(
+      "Prompt principal",
+      screen.getAllByRole("option", { name: "Respuesta a prospecto" })[0].getAttribute("value") ??
+        "",
+    );
     fireEvent.click(screen.getByLabelText("Worker Asistente comercial"));
     expect(screen.getByText(/necesita una autorización vigente/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Tono"), { target: { value: "formal" } });
@@ -124,11 +159,17 @@ describe("StudioCenter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Crear agente" }));
     expect(alertText()).toContain("necesita una autorización vigente");
     tab("Panel");
-    fireEvent.click(screen.getByRole("button", { name: "Conceder autorización (10 usos por día)" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Conceder autorización (10 usos por día)" }),
+    );
     tab("Agentes IA");
     fireEvent.click(screen.getByRole("button", { name: "Nuevo agente" }));
     fill("Nombre", "Agente de soporte");
-    fill("Prompt principal", screen.getAllByRole("option", { name: "Respuesta a prospecto" })[0].getAttribute("value") ?? "");
+    fill(
+      "Prompt principal",
+      screen.getAllByRole("option", { name: "Respuesta a prospecto" })[0].getAttribute("value") ??
+        "",
+    );
     fireEvent.click(screen.getByLabelText("Worker Asistente comercial"));
     fireEvent.click(screen.getByRole("button", { name: "Crear agente" }));
     expect(screen.getByRole("status").textContent).toContain("Se creó «Agente de soporte»");
@@ -168,7 +209,9 @@ describe("StudioCenter", () => {
     expect(screen.getByLabelText("Resultado v1")).toBeTruthy();
     expect(screen.getByLabelText("Resultado v2")).toBeTruthy();
     expect(screen.getByText(/Ambas pasaron por el mismo Worker/)).toBeTruthy();
-    expect(screen.getByLabelText("Diferencias del texto").textContent).toContain("Pregunta por el presupuesto disponible.");
+    expect(screen.getByLabelText("Diferencias del texto").textContent).toContain(
+      "Pregunta por el presupuesto disponible.",
+    );
   });
 
   it("keeps the history of tests and of everything that happened", () => {
@@ -187,13 +230,21 @@ describe("StudioCenter", () => {
     tab("Plantillas y compartir");
     const template = within(screen.getByLabelText("Plantilla Respuesta a prospecto"));
     expect(template.getByText("PromptTemplate")).toBeTruthy();
-    expect(template.getByText(/Versión 1 · autor ana · empresa Nova Marketing Studio · origen own/)).toBeTruthy();
+    expect(
+      template.getByText(/Versión 1 · autor ana · empresa Nova Marketing Studio · origen own/),
+    ).toBeTruthy();
     expect(template.getByText(/todavía no se publica nada/)).toBeTruthy();
     expect(screen.getByText(/Todavía no hay Marketplace de prompts/)).toBeTruthy();
-    expect(within(screen.getByLabelText(/^Acuerdo /)).getByText("Aprobado (sin efecto todavía)")).toBeTruthy();
+    expect(
+      within(screen.getByLabelText(/^Acuerdo /)).getByText("Aprobado (sin efecto todavía)"),
+    ).toBeTruthy();
     press(template, "Crear borrador desde la plantilla");
     tab("Prompts");
-    expect(screen.getAllByLabelText("Prompt Respuesta a prospecto").some((item) => item.textContent?.includes("origen: plantilla"))).toBe(true);
+    expect(
+      screen
+        .getAllByLabelText("Prompt Respuesta a prospecto")
+        .some((item) => item.textContent?.includes("origen: plantilla")),
+    ).toBe(true);
   });
 
   it("keeps each company's work apart, and never names a provider", () => {
@@ -207,6 +258,8 @@ describe("StudioCenter", () => {
     expect(screen.getByText("No hay acuerdos de compartir.")).toBeTruthy();
     actAs("nova-ana");
     tab("Historial");
-    expect(document.body.textContent ?? "").not.toMatch(/proveedor-|openai|anthropic|gemini|mistral/i);
+    expect(document.body.textContent ?? "").not.toMatch(
+      /proveedor-|openai|anthropic|gemini|mistral/i,
+    );
   });
 });

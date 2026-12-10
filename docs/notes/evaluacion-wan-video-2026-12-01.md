@@ -13,15 +13,15 @@ La ejecución propia de los pesos se conserva como alternativa para evaluar desp
 
 ## Comparación
 
-| Criterio | API administrada (Alibaba Model Studio) | Pesos abiertos alojados por KYNOVA |
-|---|---|---|
-| Primera prueba | Más rápida: endpoint asíncrono, API key y almacenamiento de resultado | Más lenta: desplegar GPU, pesos, runtime, cola, almacenamiento y monitoreo |
-| Costo | Pago por segundos de video generado; fácil de estimar por tarea | Sin tarifa del modelo, pero se paga GPU/servidor, incluso durante capacidad ociosa según modalidad |
-| Escala | Sin operar GPU; límites/cuotas del proveedor | Control de concurrencia y disponibilidad a cargo de KYNOVA |
-| Privacidad | Los medios se envían a Alibaba; requiere aviso y revisar retención/región | Mayor control de infraestructura, pero KYNOVA asume seguridad, acceso y borrado |
-| Integración con NEX | API asíncrona: iniciar, guardar ID, consultar resultado, recuperar MP4 | Servicio interno de inferencia; misma cola NEX, diferente adaptador de ejecución |
-| Riesgo principal | Gasto por reintentos y envío de contenido de clientes al proveedor | Costo fijo/operativo, esperas y complejidad GPU |
-| Recomendación | **Piloto inicial con gasto acotado** | Medir cuando haya volumen real y comparar costo total por clip exitoso |
+| Criterio            | API administrada (Alibaba Model Studio)                                   | Pesos abiertos alojados por KYNOVA                                                                 |
+| ------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Primera prueba      | Más rápida: endpoint asíncrono, API key y almacenamiento de resultado     | Más lenta: desplegar GPU, pesos, runtime, cola, almacenamiento y monitoreo                         |
+| Costo               | Pago por segundos de video generado; fácil de estimar por tarea           | Sin tarifa del modelo, pero se paga GPU/servidor, incluso durante capacidad ociosa según modalidad |
+| Escala              | Sin operar GPU; límites/cuotas del proveedor                              | Control de concurrencia y disponibilidad a cargo de KYNOVA                                         |
+| Privacidad          | Los medios se envían a Alibaba; requiere aviso y revisar retención/región | Mayor control de infraestructura, pero KYNOVA asume seguridad, acceso y borrado                    |
+| Integración con NEX | API asíncrona: iniciar, guardar ID, consultar resultado, recuperar MP4    | Servicio interno de inferencia; misma cola NEX, diferente adaptador de ejecución                   |
+| Riesgo principal    | Gasto por reintentos y envío de contenido de clientes al proveedor        | Costo fijo/operativo, esperas y complejidad GPU                                                    |
+| Recomendación       | **Piloto inicial con gasto acotado**                                      | Medir cuando haya volumen real y comparar costo total por clip exitoso                             |
 
 ## Precio de referencia consultado
 

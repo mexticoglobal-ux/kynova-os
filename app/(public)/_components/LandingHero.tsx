@@ -25,13 +25,27 @@ function ProductMockup() {
         <span className="h-2.5 w-2.5 rounded-full bg-danger/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-warning/70" />
         <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
-        <span className="ml-3 text-xs text-ink-muted">{site.product} · {m.landing.mockup.title}</span>
+        <span className="ml-3 text-xs text-ink-muted">
+          {site.product} · {m.landing.mockup.title}
+        </span>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {[
-          { label: m.landing.mockup.revenue, value: formatValue(128900, "currency", tag), delta: formatDelta(8.2, tag) },
-          { label: m.landing.mockup.leads, value: formatValue(318, "number", tag), delta: formatDelta(14, tag) },
-          { label: m.landing.mockup.health, value: formatValue(73, "number", tag), delta: formatDelta(5, tag) },
+          {
+            label: m.landing.mockup.revenue,
+            value: formatValue(128900, "currency", tag),
+            delta: formatDelta(8.2, tag),
+          },
+          {
+            label: m.landing.mockup.leads,
+            value: formatValue(318, "number", tag),
+            delta: formatDelta(14, tag),
+          },
+          {
+            label: m.landing.mockup.health,
+            value: formatValue(73, "number", tag),
+            delta: formatDelta(5, tag),
+          },
         ].map((tile) => (
           <div key={tile.label} className="rounded-xl border border-line-soft bg-surface p-3">
             <p className="text-xs text-ink-muted">{tile.label}</p>
@@ -98,13 +112,15 @@ export function LandingHero() {
             {m.landing.badge}
           </span>
           {/* LCP element: rendered visible on first paint, no entrance animation. */}
-          <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight sm:text-6xl md:text-7xl">{m.landing.title}</h1>
+          <h1 className="mt-6 text-balance text-4xl font-semibold tracking-tight sm:text-6xl md:text-7xl">
+            {m.landing.title}
+          </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-ink-muted">{m.landing.subtitle}</p>
-          <div className="mt-10 flex animate-fade-up flex-col justify-center gap-3 sm:flex-row" style={{ animationDelay: "100ms" }}>
-            <Link
-              href="/dashboard"
-              className={buttonClass("primary", "lg")}
-            >
+          <div
+            className="mt-10 flex animate-fade-up flex-col justify-center gap-3 sm:flex-row"
+            style={{ animationDelay: "100ms" }}
+          >
+            <Link href="/dashboard" className={buttonClass("primary", "lg")}>
               {m.common.startFree}
               <ArrowRight aria-hidden className="h-4 w-4" />
             </Link>

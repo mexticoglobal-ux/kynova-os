@@ -28,7 +28,9 @@ export const NICHES: readonly Niche[] = [
     sensitive: false,
     pillars: ["Atender clientes", "Organizar el trabajo", "Ahorrar tiempo en la oficina"],
     paths: ["affiliates", "sponsorships", "ads", "referrals"],
-    cautions: ["Las herramientas cambian rápido: cada guion necesita una verificación factual reciente."],
+    cautions: [
+      "Las herramientas cambian rápido: cada guion necesita una verificación factual reciente.",
+    ],
   },
   {
     id: "history-maps",
@@ -83,6 +85,8 @@ export const NICHES: readonly Niche[] = [
     sensitive: false,
     pillars: ["El cuerpo humano", "El espacio", "Tecnología cotidiana"],
     paths: ["ads", "sponsorships"],
-    cautions: ["Riesgo de parecer contenido en serie: necesita investigación y guiones originales."],
+    cautions: [
+      "Riesgo de parecer contenido en serie: necesita investigación y guiones originales.",
+    ],
   },
 ];

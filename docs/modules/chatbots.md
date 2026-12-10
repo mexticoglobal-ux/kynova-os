@@ -1,7 +1,7 @@
 # Chatbots y asistentes para clientes
 
-| Estado | Área |
-|--------|------|
+| Estado              | Área                             |
+| ------------------- | -------------------------------- |
 | Propuesto; ADR-0042 | NEX · AI Studio · Communications |
 
 ## Objetivo

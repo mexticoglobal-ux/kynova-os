@@ -39,9 +39,29 @@ const es = {
     paymentRefRequired: "Indique la referencia del pago hecho fuera de la plataforma.",
     currencyInvalid: "Moneda no válida para comisiones.",
   },
-  referralStatus: { clicked: "Hizo clic", signedUp: "Registrado", qualified: "Calificado", converted: "Convertido", rejected: "Rechazado", expired: "Vencido" },
-  commissionStatus: { pending: "Pendiente", held: "Retenida", approved: "Aprobada", inPayout: "En pago", paid: "Pagada", rejected: "Rechazada", reversed: "Revertida" },
-  payoutStatus: { requested: "Solicitado", approved: "Aprobado", paid: "Pagado", rejected: "Rechazado" },
+  referralStatus: {
+    clicked: "Hizo clic",
+    signedUp: "Registrado",
+    qualified: "Calificado",
+    converted: "Convertido",
+    rejected: "Rechazado",
+    expired: "Vencido",
+  },
+  commissionStatus: {
+    pending: "Pendiente",
+    held: "Retenida",
+    approved: "Aprobada",
+    inPayout: "En pago",
+    paid: "Pagada",
+    rejected: "Rechazada",
+    reversed: "Revertida",
+  },
+  payoutStatus: {
+    requested: "Solicitado",
+    approved: "Aprobado",
+    paid: "Pagado",
+    rejected: "Rechazado",
+  },
   affiliateStatus: { active: "Activo", suspended: "Suspendido" },
   programStatus: { draft: "Borrador", active: "Activo", paused: "En pausa", ended: "Terminado" },
   fraudSignal: {
@@ -52,7 +72,11 @@ const es = {
     burst: "Ráfaga de referidos en una hora",
     suspendedAffiliate: "Afiliado suspendido",
   },
-  rejectReason: { lostAttribution: "Otro afiliado tuvo el último contacto", expired: "Venció la ventana de atribución", manual: "Rechazado manualmente" },
+  rejectReason: {
+    lostAttribution: "Otro afiliado tuvo el último contacto",
+    expired: "Venció la ventana de atribución",
+    manual: "Rechazado manualmente",
+  },
   tabs: {
     overview: "Resumen",
     program: "Programa",
@@ -70,12 +94,20 @@ const DICTIONARIES: Record<Locale, typeof es> = { es };
 export type ErrorCode = keyof typeof es.errors;
 export type LabelGroup = Exclude<keyof typeof es, "errors">;
 
-export function message(code: ErrorCode, params: Record<string, string | number> = {}, locale: Locale = DEFAULT_LOCALE): string {
+export function message(
+  code: ErrorCode,
+  params: Record<string, string | number> = {},
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const template: string = (DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE]).errors[code];
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? `{${key}}`));
 }
 
-export function label<G extends LabelGroup>(group: G, key: keyof (typeof es)[G] & string, locale: Locale = DEFAULT_LOCALE): string {
+export function label<G extends LabelGroup>(
+  group: G,
+  key: keyof (typeof es)[G] & string,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   return String((DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE])[group][key]);
 }
 

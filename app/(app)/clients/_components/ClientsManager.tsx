@@ -48,8 +48,23 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
     setSaving(true);
     const { id, form } = editing;
     const result = id
-      ? await apiFetch(`/api/v1/clients/${id}`, { method: "PATCH", body: { tenantId, name: form.name, email: form.email, phone: form.phone, organization: form.company, notes: form.notes } })
-      : await apiFetch("/api/v1/clients", { body: { tenantId, ...Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim() !== "")) } });
+      ? await apiFetch(`/api/v1/clients/${id}`, {
+          method: "PATCH",
+          body: {
+            tenantId,
+            name: form.name,
+            email: form.email,
+            phone: form.phone,
+            organization: form.company,
+            notes: form.notes,
+          },
+        })
+      : await apiFetch("/api/v1/clients", {
+          body: {
+            tenantId,
+            ...Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim() !== "")),
+          },
+        });
     setSaving(false);
     if (!result.ok) return setError(errorMessage(result.error));
     setEditing(null);
@@ -57,12 +72,19 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
   }
 
   async function setClientStatus(client: ClientDto, next: "active" | "inactive") {
-    const result = await apiFetch(`/api/v1/clients/${client.id}`, { method: "PATCH", body: { tenantId, status: next } });
+    const result = await apiFetch(`/api/v1/clients/${client.id}`, {
+      method: "PATCH",
+      body: { tenantId, status: next },
+    });
     if (!result.ok) return setError(errorMessage(result.error));
     await load();
   }
 
-  const field = (key: keyof Form, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const field = (
+    key: keyof Form,
+    label: string,
+    props: React.InputHTMLAttributes<HTMLInputElement> = {},
+  ) => (
     <div>
       <label htmlFor={`client-${key}`} className={LABEL}>
         {label}
@@ -70,7 +92,13 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
       <input
         id={`client-${key}`}
         value={editing?.form[key] ?? ""}
-        onChange={(event) => setEditing((current) => (current ? { ...current, form: { ...current.form, [key]: event.target.value } } : current))}
+        onChange={(event) =>
+          setEditing((current) =>
+            current
+              ? { ...current, form: { ...current.form, [key]: event.target.value } }
+              : current,
+          )
+        }
         className="field min-h-11 text-base"
         {...props}
       />
@@ -95,7 +123,11 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
       />
 
       {editing && (
-        <Card as="section" className="p-5 sm:p-6" aria-label={editing.id ? "Editar cliente" : "Nuevo cliente"}>
+        <Card
+          as="section"
+          className="p-5 sm:p-6"
+          aria-label={editing.id ? "Editar cliente" : "Nuevo cliente"}
+        >
           <h2 className="font-medium">{editing.id ? "Editar cliente" : "Nuevo cliente"}</h2>
           <form onSubmit={save} className="mt-4 grid gap-4 sm:grid-cols-2">
             {field("name", "Nombre", { required: true, maxLength: 120, autoFocus: true })}
@@ -111,12 +143,22 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
                 rows={3}
                 maxLength={2000}
                 value={editing.form.notes}
-                onChange={(event) => setEditing((current) => (current ? { ...current, form: { ...current.form, notes: event.target.value } } : current))}
+                onChange={(event) =>
+                  setEditing((current) =>
+                    current
+                      ? { ...current, form: { ...current.form, notes: event.target.value } }
+                      : current,
+                  )
+                }
                 className="field text-base"
               />
             </div>
             <div className="flex gap-2 sm:col-span-2">
-              <Button type="submit" variant="primary" disabled={saving || editing.form.name.trim() === ""}>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={saving || editing.form.name.trim() === ""}
+              >
                 {saving ? "Guardando…" : "Guardar"}
               </Button>
               <Button variant="secondary" onClick={() => setEditing(null)}>
@@ -130,10 +172,23 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
       <Card as="section" className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-0 flex-1">
-            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-            <input aria-label="Buscar clientes" placeholder="Buscar por nombre o empresa" value={search} onChange={(event) => setSearch(event.target.value)} className="field min-h-11 pl-9 text-base" />
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            />
+            <input
+              aria-label="Buscar clientes"
+              placeholder="Buscar por nombre o empresa"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="field min-h-11 pl-9 text-base"
+            />
           </div>
-          <div role="group" aria-label="Estado" className="inline-flex rounded-full border border-line bg-raised p-1 text-sm">
+          <div
+            role="group"
+            aria-label="Estado"
+            className="inline-flex rounded-full border border-line bg-raised p-1 text-sm"
+          >
             {(["active", "inactive", "all"] as const).map((option) => (
               <button
                 key={option}
@@ -149,7 +204,10 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
+          >
             {error}
           </p>
         )}
@@ -162,19 +220,36 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
               ))}
             </div>
           ) : clients.length === 0 ? (
-            <EmptyState icon={UserPlus} title={search || status !== "active" ? "No hay clientes con ese filtro" : "Todavía no tienes clientes"}>
-              {search || status !== "active" ? "Prueba con otra búsqueda." : "Registra uno nuevo o convierte un prospecto desde el Pipeline: aparecerá aquí."}
+            <EmptyState
+              icon={UserPlus}
+              title={
+                search || status !== "active"
+                  ? "No hay clientes con ese filtro"
+                  : "Todavía no tienes clientes"
+              }
+            >
+              {search || status !== "active"
+                ? "Prueba con otra búsqueda."
+                : "Registra uno nuevo o convierte un prospecto desde el Pipeline: aparecerá aquí."}
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line-soft">
               {clients.map((client) => (
-                <li key={client.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <li
+                  key={client.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {client.name ?? "Sin nombre"}
-                      <Badge tone={client.status === "active" ? "success" : "neutral"}>{client.status === "active" ? "Activo" : "Archivado"}</Badge>
+                      <Badge tone={client.status === "active" ? "success" : "neutral"}>
+                        {client.status === "active" ? "Activo" : "Archivado"}
+                      </Badge>
                     </p>
-                    <p className="truncate text-sm text-ink-muted">{[client.company, client.email, client.phone].filter(Boolean).join(" · ") || "Sin datos de contacto"}</p>
+                    <p className="truncate text-sm text-ink-muted">
+                      {[client.company, client.email, client.phone].filter(Boolean).join(" · ") ||
+                        "Sin datos de contacto"}
+                    </p>
                     <p className="text-xs text-ink-muted">{`Cliente desde ${formatDate(client.since)}${client.wonAmountMinor > 0 ? ` · Ventas ganadas: ${formatMoney(client.wonAmountMinor)}` : ""}`}</p>
                   </div>
                   {canWrite && (
@@ -182,18 +257,39 @@ export function ClientsManager({ tenantId, canWrite }: { tenantId: string; canWr
                       <Button
                         size="sm"
                         aria-label={`Editar ${client.name ?? "cliente"}`}
-                        onClick={() => setEditing({ id: client.id, form: { name: client.name ?? "", email: client.email ?? "", phone: client.phone ?? "", company: client.company ?? "", notes: client.notes ?? "" } })}
+                        onClick={() =>
+                          setEditing({
+                            id: client.id,
+                            form: {
+                              name: client.name ?? "",
+                              email: client.email ?? "",
+                              phone: client.phone ?? "",
+                              company: client.company ?? "",
+                              notes: client.notes ?? "",
+                            },
+                          })
+                        }
                       >
                         <Pencil aria-hidden className="h-4 w-4" />
                         Editar
                       </Button>
                       {client.status === "active" ? (
-                        <Button size="sm" variant="ghost" aria-label={`Archivar ${client.name ?? "cliente"}`} onClick={() => void setClientStatus(client, "inactive")}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Archivar ${client.name ?? "cliente"}`}
+                          onClick={() => void setClientStatus(client, "inactive")}
+                        >
                           <Archive aria-hidden className="h-4 w-4" />
                           Archivar
                         </Button>
                       ) : (
-                        <Button size="sm" variant="ghost" aria-label={`Reactivar ${client.name ?? "cliente"}`} onClick={() => void setClientStatus(client, "active")}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Reactivar ${client.name ?? "cliente"}`}
+                          onClick={() => void setClientStatus(client, "active")}
+                        >
                           <RotateCcw aria-hidden className="h-4 w-4" />
                           Reactivar
                         </Button>

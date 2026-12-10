@@ -4,17 +4,58 @@ import { forTenant } from "./memory-store";
 import type { MemoryLogEvent, MemoryEventLog } from "./memory-events";
 import type { MemoryState } from "./memory-types";
 
-type Counters = { created: number; merged: number; updated: number; used: number; searches: number; hits: number; misses: number; refused: number; feedback: number; learned: number; archived: number; expired: number; deleted: number; compressed: number; restored: number };
-const zero = (): Counters => ({ created: 0, merged: 0, updated: 0, used: 0, searches: 0, hits: 0, misses: 0, refused: 0, feedback: 0, learned: 0, archived: 0, expired: 0, deleted: 0, compressed: 0, restored: 0 });
+type Counters = {
+  created: number;
+  merged: number;
+  updated: number;
+  used: number;
+  searches: number;
+  hits: number;
+  misses: number;
+  refused: number;
+  feedback: number;
+  learned: number;
+  archived: number;
+  expired: number;
+  deleted: number;
+  compressed: number;
+  restored: number;
+};
+const zero = (): Counters => ({
+  created: 0,
+  merged: 0,
+  updated: 0,
+  used: 0,
+  searches: 0,
+  hits: 0,
+  misses: 0,
+  refused: 0,
+  feedback: 0,
+  learned: 0,
+  archived: 0,
+  expired: 0,
+  deleted: 0,
+  compressed: 0,
+  restored: 0,
+});
 const num = (value: unknown): number => (typeof value === "number" ? value : 0);
 
-type Tenant = { counters: Counters; latency: number[]; topScores: number[]; refusals: Record<string, number> };
+type Tenant = {
+  counters: Counters;
+  latency: number[];
+  topScores: number[];
+  refusals: Record<string, number>;
+};
 
 export class MemoryObservability {
   private readonly tenants = new Map<string, Tenant>();
   private detach: (() => void) | undefined;
-  constructor(log?: MemoryEventLog) { if (log) this.detach = log.listen((event) => this.count(event)); }
-  stop(): void { this.detach?.(); }
+  constructor(log?: MemoryEventLog) {
+    if (log) this.detach = log.listen((event) => this.count(event));
+  }
+  stop(): void {
+    this.detach?.();
+  }
 
   private row(tenantId: string): Tenant {
     const found = this.tenants.get(tenantId);
@@ -28,26 +69,55 @@ export class MemoryObservability {
     const c = row.counters;
     const detail = event.detail ?? {};
     switch (event.type) {
-      case "memory.created": c.created += 1; break;
-      case "memory.merged": c.merged += 1; break;
-      case "memory.updated": c.updated += 1; break;
-      case "memory.used": c.used += Math.max(1, num(detail["count"])); break;
+      case "memory.created":
+        c.created += 1;
+        break;
+      case "memory.merged":
+        c.merged += 1;
+        break;
+      case "memory.updated":
+        c.updated += 1;
+        break;
+      case "memory.used":
+        c.used += Math.max(1, num(detail["count"]));
+        break;
       case "memory.searched": {
         c.searches += 1;
-        if (num(detail["hits"]) > 0) c.hits += 1; else c.misses += 1;
+        if (num(detail["hits"]) > 0) c.hits += 1;
+        else c.misses += 1;
         if (typeof detail["latencyMs"] === "number") row.latency.push(detail["latencyMs"]);
         if (typeof detail["topScore"] === "number") row.topScores.push(detail["topScore"]);
         break;
       }
-      case "memory.refused": { c.refused += 1; const reason = typeof detail["reason"] === "string" ? detail["reason"] : "unknown"; row.refusals[reason] = (row.refusals[reason] ?? 0) + 1; break; }
-      case "memory.feedback": c.feedback += 1; break;
-      case "memory.learned": c.learned += 1; break;
-      case "memory.archived": c.archived += 1; break;
-      case "memory.expired": c.expired += 1; break;
-      case "memory.deleted": c.deleted += 1; break;
-      case "memory.compressed": c.compressed += 1; break;
-      case "memory.restored": c.restored += 1; break;
-      default: break;
+      case "memory.refused": {
+        c.refused += 1;
+        const reason = typeof detail["reason"] === "string" ? detail["reason"] : "unknown";
+        row.refusals[reason] = (row.refusals[reason] ?? 0) + 1;
+        break;
+      }
+      case "memory.feedback":
+        c.feedback += 1;
+        break;
+      case "memory.learned":
+        c.learned += 1;
+        break;
+      case "memory.archived":
+        c.archived += 1;
+        break;
+      case "memory.expired":
+        c.expired += 1;
+        break;
+      case "memory.deleted":
+        c.deleted += 1;
+        break;
+      case "memory.compressed":
+        c.compressed += 1;
+        break;
+      case "memory.restored":
+        c.restored += 1;
+        break;
+      default:
+        break;
     }
   }
 
@@ -60,8 +130,27 @@ export class MemoryObservability {
     return {
       counters: { ...row.counters },
       hitRatePercent: total === 0 ? 0 : Math.round((row.counters.hits / total) * 100),
-      latency: { count: sorted.length, avgMs: sorted.length === 0 ? 0 : Math.round((sorted.reduce((a, b) => a + b, 0) / sorted.length) * 10) / 10, maxMs: sorted.at(-1) ?? 0, p95Ms: sorted.length === 0 ? 0 : (sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] as number) },
-      ranking: { searchesRanked: row.topScores.length, avgTopScore: row.topScores.length === 0 ? 0 : Math.round((row.topScores.reduce((a, b) => a + b, 0) / row.topScores.length) * 10) / 10, maxTopScore: Math.max(0, ...row.topScores) },
+      latency: {
+        count: sorted.length,
+        avgMs:
+          sorted.length === 0
+            ? 0
+            : Math.round((sorted.reduce((a, b) => a + b, 0) / sorted.length) * 10) / 10,
+        maxMs: sorted.at(-1) ?? 0,
+        p95Ms:
+          sorted.length === 0
+            ? 0
+            : (sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] as number),
+      },
+      ranking: {
+        searchesRanked: row.topScores.length,
+        avgTopScore:
+          row.topScores.length === 0
+            ? 0
+            : Math.round((row.topScores.reduce((a, b) => a + b, 0) / row.topScores.length) * 10) /
+              10,
+        maxTopScore: Math.max(0, ...row.topScores),
+      },
       refusals: { ...row.refusals },
       ...(ttl ? { ttl } : {}),
     };
@@ -73,8 +162,14 @@ export class MemoryObservability {
       active: mine.filter((memory) => memory.status === "active").length,
       archived: mine.filter((memory) => memory.status === "archived").length,
       expired: mine.filter((memory) => memory.status === "expired").length,
-      neverExpire: mine.filter((memory) => memory.status === "active" && memory.expiresAt === null).length,
-      expiringIn7Days: mine.filter((memory) => memory.status === "active" && memory.expiresAt !== null && Date.parse(memory.expiresAt) <= soon).length,
+      neverExpire: mine.filter((memory) => memory.status === "active" && memory.expiresAt === null)
+        .length,
+      expiringIn7Days: mine.filter(
+        (memory) =>
+          memory.status === "active" &&
+          memory.expiresAt !== null &&
+          Date.parse(memory.expiresAt) <= soon,
+      ).length,
     };
   }
 }

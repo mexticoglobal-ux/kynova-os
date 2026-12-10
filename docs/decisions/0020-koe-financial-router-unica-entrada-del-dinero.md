@@ -1,18 +1,20 @@
 # ADR-0020: KOE Financial Router, la única entrada de todo movimiento de dinero
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-11 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | pagos · router · proveedores · idempotencia · multiempresa · auditoría |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                                  |
+| ------------------ | ---------------------------------------------------------------------- |
+| **Estado**         | Propuesto                                                              |
+| **Fecha**          | 2026-11-11                                                             |
+| **Decisores**      | Jeffrey Hernandez                                                      |
+| **Etiquetas**      | pagos · router · proveedores · idempotencia · multiempresa · auditoría |
+| **Sustituye a**    | —                                                                      |
+| **Sustituido por** | —                                                                      |
 
 ## Contexto
+
 Billing, Marketplace y Partners necesitan mover dinero (cobros, reembolsos, pagos, créditos). Hoy cada uno decide por su cuenta o solo simula. Igual que el AI Gateway es el único punto hacia los modelos (ADR-0012), hace falta **un único punto hacia los proveedores de pago**: Billing → KOE Financial Router → Proveedor de Pago. Es arquitectura: ningún proveedor se conecta todavía, y KOE, NEX, AI Gateway, Runtime y Backend Core no cambian.
 
 ## Decisión
+
 1. **`lib/contracts/platform/financial-router.ts`** (`reduceRouter`): reductor puro, determinista y multiempresa. Solo depende de contratos de la plataforma (`Money`, estados de pago y tasas de `payments.ts`/`currency.ts`); no importa nada de IA.
 2. **Diez operaciones:** cobro de membresía, cobro de Marketplace, renovación, suscripción, cambio de plan, pago a partner, reembolso, crédito, comisión y factura. Las tres últimas más el crédito se asientan en el libro sin proveedor.
 3. **Siete adaptadores con una sola interfaz** (`PaymentAdapter`): MakaPay, PayPal, Payoneer, Stripe, Apple Pay, Google Pay y Osmo. Todos `connected: false`; `execute` responde `notConnected`. Cada uno declara operaciones, monedas, métodos, precio y perfil. **Los precios y perfiles son valores de referencia a verificar**: ningún contrato real los respalda aún.
@@ -28,8 +30,10 @@ Billing, Marketplace y Partners necesitan mover dinero (cobros, reembolsos, pago
 13. **Entradas de los módulos:** `chargeFromInvoice` (Billing), `chargeFromPurchase` (Marketplace) y `payoutFromPartner` (Partners) construyen la petición; `billingPaymentFromOperation` devuelve a Billing el `payment.record` de un cobro terminado. Billing sigue siendo quien lo registra, con su propia regla.
 
 ## Consecuencias
+
 - **Pendiente con aprobación propia:** (a) registrar el puente en `lib/backend/integration/bridges.ts` (Backend Core) para que el Router corra por el Event Bus en producción; (b) la migración con RLS; (c) conectar cada proveedor, uno por decisión, con su contrato y claves por Wrangler; (d) que Billing y Partners invoquen el Router en lugar de registrar a mano; (e) cifras reales de comisiones.
 - **Límites:** simulado de punta a punta; las tasas de cambio las aporta la empresa; no hay conciliación con extractos reales ni 3-D Secure/PCI (los datos de tarjeta nunca pasan por la plataforma).
 
 ## Referencias
+
 ADR-0009, ADR-0012, ADR-0014, ADR-0019, `lib/contracts/platform/financial-router.test.ts`.

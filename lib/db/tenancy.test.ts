@@ -44,7 +44,8 @@ function fakeClient(results: Result[]) {
     from(table: string) {
       const call: Call = { table, ops: [] };
       calls.push(call);
-      const next = () => Promise.resolve(results.shift() ?? { data: null, error: { code: "XX000" } });
+      const next = () =>
+        Promise.resolve(results.shift() ?? { data: null, error: { code: "XX000" } });
       const builder: Record<string, unknown> = {};
       for (const op of ["select", "insert", "update", "eq", "order", "limit"]) {
         builder[op] = (...args: unknown[]) => {
@@ -54,14 +55,16 @@ function fakeClient(results: Result[]) {
       }
       builder.maybeSingle = () => next();
       builder.single = () => next();
-      builder.then = (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) => next().then(resolve, reject);
+      builder.then = (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) =>
+        next().then(resolve, reject);
       return builder;
     },
   };
   return { client: client as unknown as SupabaseClient, calls };
 }
 
-const opsNamed = (call: Call | undefined, name: string) => call?.ops.filter(([op]) => op === name) ?? [];
+const opsNamed = (call: Call | undefined, name: string) =>
+  call?.ops.filter(([op]) => op === name) ?? [];
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -69,8 +72,16 @@ beforeEach(() => {
 
 describe("getMyTenant", () => {
   it("returns the oldest membership with the tenant name", async () => {
-    const { client, calls } = fakeClient([{ data: [{ tenant_id: TENANT_ID, role: "owner", tenants: { name: "Empresa A" } }], error: null }]);
-    expect(await getMyTenant(client)).toEqual({ ok: true, data: { tenantId: TENANT_ID, name: "Empresa A", role: "owner" } });
+    const { client, calls } = fakeClient([
+      {
+        data: [{ tenant_id: TENANT_ID, role: "owner", tenants: { name: "Empresa A" } }],
+        error: null,
+      },
+    ]);
+    expect(await getMyTenant(client)).toEqual({
+      ok: true,
+      data: { tenantId: TENANT_ID, name: "Empresa A", role: "owner" },
+    });
     expect(calls[0]?.table).toBe("memberships");
     // Deterministic even when memberships share created_at: tenant_id is the tiebreak.
     expect(opsNamed(calls[0], "order").map(([, args]) => args)).toEqual([
@@ -80,16 +91,25 @@ describe("getMyTenant", () => {
   });
 
   it("returns null when the user has no membership", async () => {
-    expect(await getMyTenant(fakeClient([{ data: [], error: null }]).client)).toEqual({ ok: true, data: null });
+    expect(await getMyTenant(fakeClient([{ data: [], error: null }]).client)).toEqual({
+      ok: true,
+      data: null,
+    });
   });
 
   it("does not trust a malformed row", async () => {
-    const { client } = fakeClient([{ data: [{ tenant_id: "x", role: "owner", tenants: { name: "A" } }], error: null }]);
+    const { client } = fakeClient([
+      { data: [{ tenant_id: "x", role: "owner", tenants: { name: "A" } }], error: null },
+    ]);
     expect(await getMyTenant(client)).toEqual({ ok: false, reason: "unavailable" });
   });
 
   it("maps database errors without leaking them, logging only the error code", async () => {
-    expect(await getMyTenant(fakeClient([{ data: null, error: { code: "XX000", message: "secret detail" } }]).client)).toEqual({
+    expect(
+      await getMyTenant(
+        fakeClient([{ data: null, error: { code: "XX000", message: "secret detail" } }]).client,
+      ),
+    ).toEqual({
       ok: false,
       reason: "unavailable",
     });
@@ -99,7 +119,10 @@ describe("getMyTenant", () => {
 
   it("maps an expired or invalid JWT to unauthorized so the client can sign in again", async () => {
     for (const code of ["PGRST301", "PGRST303"]) {
-      expect(await getMyTenant(fakeClient([{ data: null, error: { code } }]).client)).toEqual({ ok: false, reason: "unauthorized" });
+      expect(await getMyTenant(fakeClient([{ data: null, error: { code } }]).client)).toEqual({
+        ok: false,
+        reason: "unauthorized",
+      });
     }
   });
 });
@@ -113,11 +136,18 @@ describe("getBusinessProfile", () => {
   });
 
   it("returns null when the tenant has no profile yet", async () => {
-    expect(await getBusinessProfile(fakeClient([{ data: null, error: null }]).client, TENANT_ID)).toEqual({ ok: true, data: null });
+    expect(
+      await getBusinessProfile(fakeClient([{ data: null, error: null }]).client, TENANT_ID),
+    ).toEqual({ ok: true, data: null });
   });
 
   it("reports forbidden for a permission error", async () => {
-    expect(await getBusinessProfile(fakeClient([{ data: null, error: { code: "42501" } }]).client, TENANT_ID)).toEqual({
+    expect(
+      await getBusinessProfile(
+        fakeClient([{ data: null, error: { code: "42501" } }]).client,
+        TENANT_ID,
+      ),
+    ).toEqual({
       ok: false,
       reason: "forbidden",
     });
@@ -134,7 +164,13 @@ describe("saveBusinessProfile", () => {
     expect(result.ok).toBe(true);
 
     const payload = opsNamed(calls[1], "insert")[0]?.[1][0] as Record<string, unknown>;
-    expect(payload).toMatchObject({ tenant_id: TENANT_ID, created_by: USER_ID, updated_by: USER_ID, sector: "software", team_size: "small" });
+    expect(payload).toMatchObject({
+      tenant_id: TENANT_ID,
+      created_by: USER_ID,
+      updated_by: USER_ID,
+      sector: "software",
+      team_size: "small",
+    });
     expect(payload).not.toHaveProperty("id");
   });
 
@@ -143,7 +179,10 @@ describe("saveBusinessProfile", () => {
       { data: { tenant_id: TENANT_ID }, error: null },
       { data: { ...row, trade_name: "Renombrada" }, error: null },
     ]);
-    const result = await saveBusinessProfile(client, USER_ID, TENANT_ID, { ...input, tradeName: "Renombrada" });
+    const result = await saveBusinessProfile(client, USER_ID, TENANT_ID, {
+      ...input,
+      tradeName: "Renombrada",
+    });
     expect(result.ok && result.data.tradeName).toBe("Renombrada");
 
     const payload = opsNamed(calls[1], "update")[0]?.[1][0] as Record<string, unknown>;
@@ -158,7 +197,10 @@ describe("saveBusinessProfile", () => {
       { data: { tenant_id: TENANT_ID }, error: null },
       { data: null, error: null },
     ]);
-    expect(await saveBusinessProfile(client, USER_ID, TENANT_ID, input)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await saveBusinessProfile(client, USER_ID, TENANT_ID, input)).toEqual({
+      ok: false,
+      reason: "forbidden",
+    });
   });
 
   it("maps a rejected insert to forbidden", async () => {
@@ -166,7 +208,10 @@ describe("saveBusinessProfile", () => {
       { data: null, error: null },
       { data: null, error: { code: "42501" } },
     ]);
-    expect(await saveBusinessProfile(denied.client, USER_ID, TENANT_ID, input)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await saveBusinessProfile(denied.client, USER_ID, TENANT_ID, input)).toEqual({
+      ok: false,
+      reason: "forbidden",
+    });
   });
 
   it("is idempotent when a concurrent first save wins the race: the duplicate insert becomes an update", async () => {
@@ -187,7 +232,10 @@ describe("saveBusinessProfile", () => {
       { data: null, error: { code: "23505" } },
       { data: null, error: null }, // RLS hides the row from this caller
     ]);
-    expect(await saveBusinessProfile(client, USER_ID, TENANT_ID, input)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await saveBusinessProfile(client, USER_ID, TENANT_ID, input)).toEqual({
+      ok: false,
+      reason: "forbidden",
+    });
   });
 
   it("does not trust the row the database returns", async () => {
@@ -195,6 +243,9 @@ describe("saveBusinessProfile", () => {
       { data: null, error: null },
       { data: { ...row, sector: "other-sector" }, error: null },
     ]);
-    expect(await saveBusinessProfile(client, USER_ID, TENANT_ID, input)).toEqual({ ok: false, reason: "unavailable" });
+    expect(await saveBusinessProfile(client, USER_ID, TENANT_ID, input)).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
   });
 });

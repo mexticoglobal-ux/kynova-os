@@ -9,7 +9,10 @@ export type Usage = { inputTokens: number; outputTokens: number };
 export type Completion = { text: string; usage: Usage | null; finishReason: string | null };
 
 /** A stream is deltas of text, the usage when the provider reports it, and a final marker. */
-export type StreamEvent = { type: "delta"; text: string } | { type: "usage"; inputTokens?: number; outputTokens?: number } | { type: "done" };
+export type StreamEvent =
+  | { type: "delta"; text: string }
+  | { type: "usage"; inputTokens?: number; outputTokens?: number }
+  | { type: "done" };
 
 export type AdapterCall = {
   /** The provider key for THIS call only. */
@@ -29,9 +32,13 @@ export type AdapterCall = {
 };
 
 export type WorkersAiBinding = {
-  run(model: string, inputs: Record<string, unknown>, options?: {
-    gateway?: { id: string; skipCache?: boolean; collectLog?: boolean };
-  }): Promise<unknown>;
+  run(
+    model: string,
+    inputs: Record<string, unknown>,
+    options?: {
+      gateway?: { id: string; skipCache?: boolean; collectLog?: boolean };
+    },
+  ): Promise<unknown>;
 };
 
 export interface ProviderAdapter {
@@ -42,12 +49,25 @@ export interface ProviderAdapter {
 }
 
 /** What went wrong, reduced to what the Gateway needs to decide: retry, fall back, or stop. */
-export const PROVIDER_ERROR_KINDS = ["notConfigured", "auth", "rateLimited", "timeout", "server", "network", "badRequest", "content", "parse"] as const;
+export const PROVIDER_ERROR_KINDS = [
+  "notConfigured",
+  "auth",
+  "rateLimited",
+  "timeout",
+  "server",
+  "network",
+  "badRequest",
+  "content",
+  "parse",
+] as const;
 export type ProviderErrorKind = (typeof PROVIDER_ERROR_KINDS)[number];
 
 /** The message never carries what the provider answered or what was asked: only the kind and the HTTP status. */
 export class ProviderError extends Error {
-  constructor(readonly kind: ProviderErrorKind, readonly status?: number) {
+  constructor(
+    readonly kind: ProviderErrorKind,
+    readonly status?: number,
+  ) {
     super(status ? `${kind} (${status})` : kind);
     this.name = "ProviderError";
   }

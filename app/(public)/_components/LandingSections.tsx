@@ -2,7 +2,20 @@
 
 import Link from "next/link";
 import { m as motion } from "framer-motion";
-import { ArrowRight, Briefcase, Building2, Check, LineChart, Megaphone, Minus, Plug, Quote, ShieldCheck, Sparkles, Layers } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Check,
+  LineChart,
+  Megaphone,
+  Minus,
+  Plug,
+  Quote,
+  ShieldCheck,
+  Sparkles,
+  Layers,
+} from "lucide-react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import type { Messages } from "@/lib/i18n/messages";
 import { buttonClass } from "@/components/ui/Button";
@@ -16,7 +29,9 @@ const USE_CASE_ICONS = [Building2, Megaphone, Briefcase];
 const COMPETITORS = ["HubSpot", "Salesforce", "Zoho", "Monday"] as const;
 
 // Rows follow `landing.comparison.rows`. Columns: KYNOVA, then COMPETITORS. Indicative only (see disclaimer).
-const COMPARISON: ReadonlyArray<readonly [ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue]> = [
+const COMPARISON: ReadonlyArray<
+  readonly [ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue]
+> = [
   ["included", "plan", "plan", "plan", "plan"],
   ["included", "integrations", "integrations", "plan", "integrations"],
   ["included", "integrations", "integrations", "integrations", "integrations"],
@@ -71,7 +86,12 @@ export function LandingSections() {
           {benefits.items.map((item, index) => {
             const Icon = BENEFIT_ICONS[index] ?? Sparkles;
             return (
-              <motion.article key={item.title} {...reveal} transition={{ duration: 0.45, delay: index * 0.06 }} className="card p-6">
+              <motion.article
+                key={item.title}
+                {...reveal}
+                transition={{ duration: 0.45, delay: index * 0.06 }}
+                className="card p-6"
+              >
                 <IconBadge icon={Icon} />
                 <h3 className="mt-5 font-semibold">{item.title}</h3>
                 <p className="mt-2 text-sm text-ink-muted">{item.body}</p>
@@ -90,8 +110,16 @@ export function LandingSections() {
           {useCases.items.map((item, index) => {
             const Icon = USE_CASE_ICONS[index] ?? Building2;
             return (
-              <motion.article key={item.title} {...reveal} transition={{ duration: 0.45, delay: index * 0.06 }} className="card relative overflow-hidden p-6">
-                <div aria-hidden className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-accent/20 blur-2xl" />
+              <motion.article
+                key={item.title}
+                {...reveal}
+                transition={{ duration: 0.45, delay: index * 0.06 }}
+                className="card relative overflow-hidden p-6"
+              >
+                <div
+                  aria-hidden
+                  className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-accent/20 blur-2xl"
+                />
                 <Icon aria-hidden className="relative h-6 w-6 text-accent" />
                 <h3 className="relative mt-5 text-lg font-semibold">{item.title}</h3>
                 <p className="relative mt-2 text-sm text-ink-muted">{item.body}</p>
@@ -103,17 +131,26 @@ export function LandingSections() {
 
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <motion.header {...reveal} className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">{testimonials.title}</h2>
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            {testimonials.title}
+          </h2>
           <p className="mt-4 text-sm text-ink-muted">{testimonials.note}</p>
         </motion.header>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {testimonials.items.map((item, index) => (
-            <motion.figure key={item.role} {...reveal} transition={{ duration: 0.45, delay: index * 0.06 }} className="card flex flex-col p-6">
+            <motion.figure
+              key={item.role}
+              {...reveal}
+              transition={{ duration: 0.45, delay: index * 0.06 }}
+              className="card flex flex-col p-6"
+            >
               <Quote aria-hidden className="h-6 w-6 text-primary" />
               <blockquote className="mt-4 flex-1 text-ink-soft">{item.quote}</blockquote>
               <figcaption className="mt-6 flex items-center justify-between gap-3 text-sm">
                 <span className="text-ink-muted">{item.role}</span>
-                <span className="shrink-0 rounded-full bg-raised px-2.5 py-1 text-xs text-ink-soft">{m.common.illustrative}</span>
+                <span className="shrink-0 rounded-full bg-raised px-2.5 py-1 text-xs text-ink-soft">
+                  {m.common.illustrative}
+                </span>
               </figcaption>
             </motion.figure>
           ))}
@@ -150,7 +187,10 @@ export function LandingSections() {
                     {row}
                   </th>
                   {(COMPARISON[rowIndex] ?? []).map((value, columnIndex) => (
-                    <td key={columnIndex} className={columnIndex === 0 ? "bg-primary/[0.06] px-4 py-3" : "px-4 py-3"}>
+                    <td
+                      key={columnIndex}
+                      className={columnIndex === 0 ? "bg-primary/[0.06] px-4 py-3" : "px-4 py-3"}
+                    >
                       <ComparisonMark value={value} label={comparison.values[value]} />
                     </td>
                   ))}
@@ -180,14 +220,21 @@ export function LandingSections() {
             </div>
           ))}
         </div>
-        <p className="mx-auto mt-6 max-w-3xl text-center text-xs text-ink-muted">{comparison.disclaimer}</p>
+        <p className="mx-auto mt-6 max-w-3xl text-center text-xs text-ink-muted">
+          {comparison.disclaimer}
+        </p>
       </section>
 
       <section className="px-4 pb-24 pt-10 sm:px-6">
-        <motion.div {...reveal} className="card relative mx-auto max-w-4xl overflow-hidden p-8 text-center sm:p-14">
+        <motion.div
+          {...reveal}
+          className="card relative mx-auto max-w-4xl overflow-hidden p-8 text-center sm:p-14"
+        >
           <div aria-hidden className="glow absolute inset-0" />
           <div className="relative">
-            <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">{finalCta.title}</h2>
+            <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+              {finalCta.title}
+            </h2>
             <p className="mx-auto mt-4 max-w-xl text-ink-soft">{finalCta.subtitle}</p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/dashboard" className={buttonClass("primary", "lg")}>

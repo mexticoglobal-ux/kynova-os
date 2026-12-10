@@ -18,11 +18,11 @@
 
 El valor se almacena en microdólares (1 USD = 1.000.000 microdólares) y es un máximo de costo de IA para KYNOVA, no el precio de membresía ni un cobro al cliente:
 
-| Plan | Tope interno de IA | Tareas NEX por periodo pagado |
-|---|---:|---:|
-| Starter | 3,684,000 microdólares = **US$3.68** | 300 |
-| Professional | 9,284,000 microdólares = **US$9.28** | 3,000 |
-| Business | 23,700,000 microdólares = **US$23.70** | 15,000 |
+| Plan         |                     Tope interno de IA | Tareas NEX por periodo pagado |
+| ------------ | -------------------------------------: | ----------------------------: |
+| Starter      |   3,684,000 microdólares = **US$3.68** |                           300 |
+| Professional |   9,284,000 microdólares = **US$9.28** |                         3,000 |
+| Business     | 23,700,000 microdólares = **US$23.70** |                        15,000 |
 
 El cálculo comercial actual reserva 80% de la cuota como margen objetivo, hasta 10% para comisión partner, 5.4% + US$0.30 como supuesto de costo PayPal Costa Rica y 3% de operaciones. MakaPay puede tener una tarifa distinta; antes de activarlo hay que recalcular el tope según su tarifa escrita. Estos valores son guardas presupuestarias, no una predicción de gasto.
 

@@ -18,7 +18,11 @@
 
 import { addInterval } from "@/lib/contracts/platform/billing";
 
-export type CommercialPeriod = { index: number; /** ISO instant, inclusive */ startsAt: string; /** ISO instant, exclusive: the start of the next period */ endsAt: string };
+export type CommercialPeriod = {
+  index: number;
+  /** ISO instant, inclusive */ startsAt: string;
+  /** ISO instant, exclusive: the start of the next period */ endsAt: string;
+};
 
 /** The immutable pair that defines every period of a subscription. */
 export type SubscriptionClock = Readonly<{ anchorDate: string; timeZone: string }>;
@@ -36,7 +40,12 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
   if (cached) return cached;
   let created: Intl.DateTimeFormat;
   try {
-    created = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    created = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
   } catch {
     throw new Error(`invalid time zone: ${timeZone}`);
   }
@@ -62,7 +71,13 @@ export function isCalendarDate(value: unknown): value is string {
   if (!match) return false;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(Date.UTC(year, month - 1, day));
-  return year >= 1900 && year <= 2200 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return (
+    year >= 1900 &&
+    year <= 2200 &&
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
 }
 
 /** The clock of a subscription. The anchor date is the LOCAL calendar date (in `timeZone`) on which it began. */
@@ -73,7 +88,8 @@ export function subscriptionClock(anchorDate: string, timeZone: string): Subscri
 }
 
 /** The local calendar date (YYYY-MM-DD) of an instant in a time zone. */
-const localDateOf = (ms: number, timeZone: string): string => formatterFor(timeZone).format(new Date(ms));
+const localDateOf = (ms: number, timeZone: string): string =>
+  formatterFor(timeZone).format(new Date(ms));
 
 /** The calendar date on which period `index` starts: the ANCHOR plus `index` months, clamped to the last day of a short month. Always computed from the anchor, never from a previous boundary. */
 function boundaryDate(anchorDate: string, index: number): string {
@@ -95,7 +111,11 @@ function startOfLocalDay(date: string, timeZone: string): number {
 }
 
 function searchStartOfLocalDay(date: string, timeZone: string): number {
-  const [year, month, day] = [Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10))];
+  const [year, month, day] = [
+    Number(date.slice(0, 4)),
+    Number(date.slice(5, 7)),
+    Number(date.slice(8, 10)),
+  ];
   // 15 hours before UTC midnight of that date every zone (UTC-12 to UTC+14) still reads the previous day
   const low = Date.UTC(year, month - 1, day) - 15 * 60 * MINUTE;
   let at = low;
@@ -104,12 +124,14 @@ function searchStartOfLocalDay(date: string, timeZone: string): number {
     if (at > low + 48 * 60 * MINUTE) throw new Error(`no instant found for ${date} in ${timeZone}`);
   }
   // `at` is the first coarse step that reads the day (or a later one if the day does not exist): the real first instant is within the previous step
-  for (let minute = at - SEARCH_STEP + MINUTE; minute < at; minute += MINUTE) if (localDateOf(minute, timeZone) >= date) return minute;
+  for (let minute = at - SEARCH_STEP + MINUTE; minute < at; minute += MINUTE)
+    if (localDateOf(minute, timeZone) >= date) return minute;
   return at;
 }
 
 function assertIndex(index: number): void {
-  if (!Number.isInteger(index) || index < 0 || index > MAX_PERIOD_INDEX) throw new Error(`invalid period index: ${String(index)}`);
+  if (!Number.isInteger(index) || index < 0 || index > MAX_PERIOD_INDEX)
+    throw new Error(`invalid period index: ${String(index)}`);
 }
 
 /** Period number `index` (0 is the first) of a subscription. */
@@ -124,13 +146,23 @@ export function periodBounds(clock: SubscriptionClock, index: number): Commercia
 }
 
 /** The period an instant belongs to, or null when it is before the subscription began. An instant exactly at a renewal belongs to the new period. */
-export function periodAt(clock: SubscriptionClock, instant: Date | string | number): CommercialPeriod | null {
-  const ms = instant instanceof Date ? instant.getTime() : typeof instant === "number" ? instant : Date.parse(instant);
+export function periodAt(
+  clock: SubscriptionClock,
+  instant: Date | string | number,
+): CommercialPeriod | null {
+  const ms =
+    instant instanceof Date
+      ? instant.getTime()
+      : typeof instant === "number"
+        ? instant
+        : Date.parse(instant);
   if (!Number.isFinite(ms)) throw new Error(`invalid instant: ${String(instant)}`);
   const { anchorDate, timeZone } = subscriptionClock(clock.anchorDate, clock.timeZone);
   if (ms < Date.parse(periodBounds({ anchorDate, timeZone }, 0).startsAt)) return null;
   const local = localDateOf(ms, timeZone);
-  const estimate = (Number(local.slice(0, 4)) - Number(anchorDate.slice(0, 4))) * 12 + (Number(local.slice(5, 7)) - Number(anchorDate.slice(5, 7)));
+  const estimate =
+    (Number(local.slice(0, 4)) - Number(anchorDate.slice(0, 4))) * 12 +
+    (Number(local.slice(5, 7)) - Number(anchorDate.slice(5, 7)));
   for (const index of [estimate - 1, estimate, estimate + 1]) {
     if (index < 0 || index > MAX_PERIOD_INDEX) continue;
     const period = periodBounds({ anchorDate, timeZone }, index);

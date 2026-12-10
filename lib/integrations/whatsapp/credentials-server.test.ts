@@ -96,7 +96,9 @@ describe("per-company WhatsApp credential storage", () => {
     );
     expect(invalidToken.ok).toBe(false);
     expect(invalidPhone.ok).toBe(false);
-    expect(rpc.mock.calls.filter(([name]) => name === "save_whatsapp_sender_credential")).toHaveLength(0);
+    expect(
+      rpc.mock.calls.filter(([name]) => name === "save_whatsapp_sender_credential"),
+    ).toHaveLength(0);
   });
 
   it("returns null for malformed database credentials and supports server-side revocation", async () => {

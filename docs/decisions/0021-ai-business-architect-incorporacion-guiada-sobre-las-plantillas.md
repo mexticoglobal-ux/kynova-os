@@ -1,18 +1,20 @@
 # ADR-0021: AI Business Architect, la incorporación guiada que instala una plantilla a la medida
 
-| Campo | Valor |
-|-------|-------|
-| **Estado** | Propuesto |
-| **Fecha** | 2026-11-11 |
-| **Decisores** | Jeffrey Hernandez |
-| **Etiquetas** | onboarding · plantillas · recomendación · multiempresa |
-| **Sustituye a** | — |
-| **Sustituido por** | — |
+| Campo              | Valor                                                  |
+| ------------------ | ------------------------------------------------------ |
+| **Estado**         | Propuesto                                              |
+| **Fecha**          | 2026-11-11                                             |
+| **Decisores**      | Jeffrey Hernandez                                      |
+| **Etiquetas**      | onboarding · plantillas · recomendación · multiempresa |
+| **Sustituye a**    | —                                                      |
+| **Sustituido por** | —                                                      |
 
 ## Contexto
+
 Las plantillas de negocio (ADR-0018) configuran una empresa en milisegundos, pero el cliente nuevo todavía tendría que saber cuál elegir, qué plan, cuántos agentes y qué presupuesto. Se busca que responda unas pocas preguntas y tenga KYNOVA configurado en menos de 5 minutos, sin añadir módulos de negocio ni reglas nuevas y sin conectar IA real.
 
 ## Decisión
+
 1. **Una guía, no un módulo de negocio** (`lib/contracts/platform/business-architect.ts`, `reduceArchitect`): solo elige y escala lo que ya existe. No importa nada de IA, de KOE, del Router ni del Backend Core.
 2. **Asistente de bienvenida y cuestionario:** NEX se presenta como IA y hace **siete preguntas cortas** (nombre, descripción, tamaño del equipo, consultas al mes, canales, primer objetivo, cuánto quiere que haga la IA); una octava (el sector) solo si la descripción no dejó claro el negocio. A 30 segundos por pregunta, 4 minutos como máximo.
 3. **Detección determinista:** palabras clave (sin acentos) por plantilla (`SECTOR_SIGNALS`) sobre lo que el cliente escribió; si no es claro, se le pregunta; lo que elige el cliente siempre gana. **No es un modelo de IA**: un modelo podría redactar las preguntas más adelante a través de KOE.
@@ -23,9 +25,11 @@ Las plantillas de negocio (ADR-0018) configuran una empresa en milisegundos, per
 8. **Multiempresa y auditoría:** una sesión por empresa, registros con `tenantId`, trail de auditoría (sin datos personales) compatible con el Event Bus (probado con el `Connector`), 2 tablas futuras con RLS validadas por `auditPolicies`. Sin migración.
 
 ## Consecuencias
+
 - **Cambio acotado en código existente:** `installBusinessTemplate` acepta `overrides` (Sprint 34); no cambia su comportamiento sin ellos.
 - **Pendiente con aprobación propia:** puente en `bridges.ts` (Backend Core), migración, pantalla del asistente, y, si se quiere, que un modelo reconozca el negocio y redacte preguntas (por KOE).
 - **Límites:** la detección es por palabras; las reglas de escalado (equipo → usuarios, consultas → CRM, apetito → presupuesto) son supuestos míos a validar con clientes reales; un solo propietario no puede publicar sus agentes (hace falta una segunda persona).
 
 ## Referencias
+
 ADR-0009, ADR-0018, ADR-0019/0020, `lib/contracts/platform/business-architect.test.ts`.

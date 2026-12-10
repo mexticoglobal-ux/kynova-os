@@ -26,7 +26,11 @@ describe("NEX chat AI pilot", () => {
       env: {},
       executor: { workersAi: { run }, gatewayId: "default" },
     });
-    expect(NEX_CHAT_AI).toMatchObject({ purposeId: "chat.reply", model: "gw-fast-1", outputCap: 700 });
+    expect(NEX_CHAT_AI).toMatchObject({
+      purposeId: "chat.reply",
+      model: "gw-fast-1",
+      outputCap: 700,
+    });
     const prompt = loadPrompt(NEX_CHAT_AI.promptId);
     expect(prompt?.status).toBe("active");
     expect(call?.prompt.system).toBe(prompt?.instructions);

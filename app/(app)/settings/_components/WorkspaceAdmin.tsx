@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Building2, ScrollText, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
-import { ROLES, ROLE_LABEL, type ActivityDto, type Role, type TeamEntry } from "@/lib/contracts/backend";
+import {
+  ROLES,
+  ROLE_LABEL,
+  type ActivityDto,
+  type Role,
+  type TeamEntry,
+} from "@/lib/contracts/backend";
 import { apiFetch, errorMessage } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format-money";
 import { useSession } from "@/components/session/SessionProvider";
@@ -13,7 +19,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { LABEL } from "@/components/ui/form";
 
-const LEVEL_LABEL: Record<number, string> = { 1: "Observar y preparar", 2: "Autorizado", 3: "Con tu confirmación" };
+const LEVEL_LABEL: Record<number, string> = {
+  1: "Observar y preparar",
+  2: "Autorizado",
+  3: "Con tu confirmación",
+};
 
 // Company, team and activity for a signed-in company. Hidden in demonstration mode (there is nothing to manage).
 export function WorkspaceAdmin() {
@@ -41,7 +51,10 @@ function CompanySection() {
 
   async function rename(event: React.FormEvent) {
     event.preventDefault();
-    const result = await apiFetch(`/api/v1/companies/${session.tenantId}`, { method: "PATCH", body: { name } });
+    const result = await apiFetch(`/api/v1/companies/${session.tenantId}`, {
+      method: "PATCH",
+      body: { name },
+    });
     if (session.mode !== "backend") return;
     setMessage(result.ok ? "Nombre actualizado." : errorMessage(result.error));
     if (result.ok) window.location.reload();
@@ -49,15 +62,23 @@ function CompanySection() {
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
-    const result = await apiFetch<{ tenantId: string }>("/api/v1/companies", { body: { name: newName } });
+    const result = await apiFetch<{ tenantId: string }>("/api/v1/companies", {
+      body: { name: newName },
+    });
     if (!result.ok) return setMessage(errorMessage(result.error));
     if (session.mode === "backend") session.selectTenant(result.data.tenantId);
   }
 
   async function remove(event: React.FormEvent) {
     event.preventDefault();
-    const result = await apiFetch(`/api/v1/companies/${session.tenantId}`, { method: "DELETE", body: { confirmName: confirm } });
-    if (!result.ok) return setMessage(result.error === "invalid" ? "El nombre no coincide." : errorMessage(result.error));
+    const result = await apiFetch(`/api/v1/companies/${session.tenantId}`, {
+      method: "DELETE",
+      body: { confirmName: confirm },
+    });
+    if (!result.ok)
+      return setMessage(
+        result.error === "invalid" ? "El nombre no coincide." : errorMessage(result.error),
+      );
     window.location.assign("/dashboard");
   }
 
@@ -79,20 +100,40 @@ function CompanySection() {
             <label htmlFor="company-rename" className={LABEL}>
               Nombre de la empresa
             </label>
-            <input id="company-rename" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required className="field min-h-11 text-base" />
+            <input
+              id="company-rename"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={120}
+              required
+              className="field min-h-11 text-base"
+            />
           </div>
-          <Button type="submit" variant="secondary" disabled={name.trim() === "" || name.trim() === session.tenantName}>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={name.trim() === "" || name.trim() === session.tenantName}
+          >
             Guardar nombre
           </Button>
         </form>
       )}
 
-      <form onSubmit={create} className="flex flex-wrap items-end gap-3 border-t border-line-soft pt-5">
+      <form
+        onSubmit={create}
+        className="flex flex-wrap items-end gap-3 border-t border-line-soft pt-5"
+      >
         <div className="min-w-0 flex-1">
           <label htmlFor="company-new" className={LABEL}>
             Crear otra empresa
           </label>
-          <input id="company-new" value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={120} className="field min-h-11 text-base" />
+          <input
+            id="company-new"
+            value={newName}
+            onChange={(event) => setNewName(event.target.value)}
+            maxLength={120}
+            className="field min-h-11 text-base"
+          />
         </div>
         <Button type="submit" variant="secondary" disabled={newName.trim() === ""}>
           Crear empresa
@@ -104,15 +145,32 @@ function CompanySection() {
           {deleting ? (
             <form onSubmit={remove} className="space-y-3">
               <p className="text-sm text-danger-soft">
-                Esto elimina para siempre la empresa y todo lo que contiene: prospectos, clientes, conversaciones y registros. Escribe <strong>{session.tenantName}</strong> para confirmar.
+                Esto elimina para siempre la empresa y todo lo que contiene: prospectos, clientes,
+                conversaciones y registros. Escribe <strong>{session.tenantName}</strong> para
+                confirmar.
               </p>
-              <input aria-label="Confirmar nombre de la empresa" value={confirm} onChange={(event) => setConfirm(event.target.value)} className="field min-h-11 text-base" />
+              <input
+                aria-label="Confirmar nombre de la empresa"
+                value={confirm}
+                onChange={(event) => setConfirm(event.target.value)}
+                className="field min-h-11 text-base"
+              />
               <div className="flex gap-2">
-                <Button type="submit" variant="accent" disabled={confirm.trim() !== session.tenantName}>
+                <Button
+                  type="submit"
+                  variant="accent"
+                  disabled={confirm.trim() !== session.tenantName}
+                >
                   <Trash2 aria-hidden className="h-4 w-4" />
                   Eliminar empresa
                 </Button>
-                <Button variant="ghost" onClick={() => { setDeleting(false); setConfirm(""); }}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setDeleting(false);
+                    setConfirm("");
+                  }}
+                >
                   Cancelar
                 </Button>
               </div>
@@ -165,11 +223,22 @@ function TeamSection() {
 
   async function invite(event: React.FormEvent) {
     event.preventDefault();
-    const result = await apiFetch<{ status: "added" | "invited" }>("/api/v1/team", { body: { tenantId, email, role } });
+    const result = await apiFetch<{ status: "added" | "invited" }>("/api/v1/team", {
+      body: { tenantId, email, role },
+    });
     if (result.ok) {
       setEmail("");
-      setMessage(result.data.status === "added" ? "Agregamos a la persona al equipo." : "Invitación creada: se aplica cuando inicie sesión con ese correo.");
-    } else setMessage(result.error === "conflict" ? "Esa persona ya está en el equipo." : errorMessage(result.error));
+      setMessage(
+        result.data.status === "added"
+          ? "Agregamos a la persona al equipo."
+          : "Invitación creada: se aplica cuando inicie sesión con ese correo.",
+      );
+    } else
+      setMessage(
+        result.error === "conflict"
+          ? "Esa persona ya está en el equipo."
+          : errorMessage(result.error),
+      );
     await load();
   }
 
@@ -181,7 +250,10 @@ function TeamSection() {
           <h2 id="team-admin" className="font-medium">
             Equipo
           </h2>
-          <p className="text-sm text-ink-muted">Propietario y administradores gestionan personas; los miembros trabajan los datos; “solo lectura” únicamente consulta.</p>
+          <p className="text-sm text-ink-muted">
+            Propietario y administradores gestionan personas; los miembros trabajan los datos; “solo
+            lectura” únicamente consulta.
+          </p>
         </div>
       </div>
 
@@ -191,43 +263,100 @@ function TeamSection() {
         <ul className="divide-y divide-line-soft">
           {team.map((entry) =>
             entry.kind === "member" ? (
-              <li key={entry.userId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li
+                key={entry.userId}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{entry.name}{entry.userId === session.userId && <span className="ml-2 text-xs text-ink-muted">(tú)</span>}</p>
+                  <p className="truncate font-medium">
+                    {entry.name}
+                    {entry.userId === session.userId && (
+                      <span className="ml-2 text-xs text-ink-muted">(tú)</span>
+                    )}
+                  </p>
                   <p className="truncate text-sm text-ink-muted">{entry.email}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {canAdmin && entry.userId !== session.userId && (entry.role !== "owner" || isOwner) ? (
+                  {canAdmin &&
+                  entry.userId !== session.userId &&
+                  (entry.role !== "owner" || isOwner) ? (
                     <select
                       aria-label={`Rol de ${entry.name}`}
                       value={entry.role}
-                      onChange={(event) => void run(apiFetch(`/api/v1/team/${entry.userId}`, { method: "PATCH", body: { tenantId, role: event.target.value } }), "Rol actualizado.")}
+                      onChange={(event) =>
+                        void run(
+                          apiFetch(`/api/v1/team/${entry.userId}`, {
+                            method: "PATCH",
+                            body: { tenantId, role: event.target.value },
+                          }),
+                          "Rol actualizado.",
+                        )
+                      }
                       className="field h-9 w-auto rounded-full py-0 text-sm"
                     >
-                      {ROLES.filter((option) => isOwner || (option !== "owner" && option !== "admin")).map((option) => (
+                      {ROLES.filter(
+                        (option) => isOwner || (option !== "owner" && option !== "admin"),
+                      ).map((option) => (
                         <option key={option} value={option} className="bg-surface text-ink">
                           {ROLE_LABEL[option]}
                         </option>
                       ))}
                     </select>
                   ) : (
-                    <Badge tone={entry.role === "owner" ? "accent" : "neutral"}>{ROLE_LABEL[entry.role]}</Badge>
+                    <Badge tone={entry.role === "owner" ? "accent" : "neutral"}>
+                      {ROLE_LABEL[entry.role]}
+                    </Badge>
                   )}
-                  {(canAdmin && entry.userId !== session.userId && (entry.role !== "owner" || isOwner)) || entry.userId === session.userId ? (
-                    <Button size="sm" variant="ghost" aria-label={entry.userId === session.userId ? "Salir de la empresa" : `Quitar a ${entry.name}`} onClick={() => void run(apiFetch(`/api/v1/team/${entry.userId}?tenantId=${tenantId}`, { method: "DELETE" }), "Persona quitada.").then(() => { if (entry.userId === session.userId) window.location.assign("/dashboard"); })}>
+                  {(canAdmin &&
+                    entry.userId !== session.userId &&
+                    (entry.role !== "owner" || isOwner)) ||
+                  entry.userId === session.userId ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={
+                        entry.userId === session.userId
+                          ? "Salir de la empresa"
+                          : `Quitar a ${entry.name}`
+                      }
+                      onClick={() =>
+                        void run(
+                          apiFetch(`/api/v1/team/${entry.userId}?tenantId=${tenantId}`, {
+                            method: "DELETE",
+                          }),
+                          "Persona quitada.",
+                        ).then(() => {
+                          if (entry.userId === session.userId) window.location.assign("/dashboard");
+                        })
+                      }
+                    >
                       {entry.userId === session.userId ? "Salir" : "Quitar"}
                     </Button>
                   ) : null}
                 </div>
               </li>
             ) : (
-              <li key={entry.invitationId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li
+                key={entry.invitationId}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{entry.email}</p>
-                  <p className="text-sm text-ink-muted">Invitación pendiente · {ROLE_LABEL[entry.role]}</p>
+                  <p className="text-sm text-ink-muted">
+                    Invitación pendiente · {ROLE_LABEL[entry.role]}
+                  </p>
                 </div>
                 {canAdmin && (
-                  <Button size="sm" variant="ghost" onClick={() => void run(apiFetch(`/api/v1/invitations/${entry.invitationId}`, { method: "DELETE" }), "Invitación cancelada.")}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void run(
+                        apiFetch(`/api/v1/invitations/${entry.invitationId}`, { method: "DELETE" }),
+                        "Invitación cancelada.",
+                      )
+                    }
+                  >
                     Cancelar invitación
                   </Button>
                 )}
@@ -238,23 +367,41 @@ function TeamSection() {
       )}
 
       {canAdmin && (
-        <form onSubmit={invite} className="flex flex-wrap items-end gap-3 border-t border-line-soft pt-5">
+        <form
+          onSubmit={invite}
+          className="flex flex-wrap items-end gap-3 border-t border-line-soft pt-5"
+        >
           <div className="min-w-0 flex-1">
             <label htmlFor="invite-email" className={LABEL}>
               Invitar por correo
             </label>
-            <input id="invite-email" type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="field min-h-11 text-base" />
+            <input
+              id="invite-email"
+              type="email"
+              required
+              maxLength={254}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="field min-h-11 text-base"
+            />
           </div>
           <div>
             <label htmlFor="invite-role" className={LABEL}>
               Rol
             </label>
-            <select id="invite-role" value={role} onChange={(event) => setRole(event.target.value as Exclude<Role, "owner">)} className="field min-h-11 text-base">
-              {(["member", "viewer", ...(isOwner ? (["admin"] as const) : [])] as const).map((option) => (
-                <option key={option} value={option} className="bg-surface text-ink">
-                  {ROLE_LABEL[option]}
-                </option>
-              ))}
+            <select
+              id="invite-role"
+              value={role}
+              onChange={(event) => setRole(event.target.value as Exclude<Role, "owner">)}
+              className="field min-h-11 text-base"
+            >
+              {(["member", "viewer", ...(isOwner ? (["admin"] as const) : [])] as const).map(
+                (option) => (
+                  <option key={option} value={option} className="bg-surface text-ink">
+                    {ROLE_LABEL[option]}
+                  </option>
+                ),
+              )}
             </select>
           </div>
           <Button type="submit" variant="primary">
@@ -279,7 +426,9 @@ function ActivitySection() {
 
   useEffect(() => {
     if (!tenantId) return;
-    void apiFetch<{ activity: ActivityDto[] }>(`/api/v1/activity?tenantId=${tenantId}`).then((result) => setItems(result.ok ? result.data.activity : []));
+    void apiFetch<{ activity: ActivityDto[] }>(`/api/v1/activity?tenantId=${tenantId}`).then(
+      (result) => setItems(result.ok ? result.data.activity : []),
+    );
   }, [tenantId]);
 
   return (
@@ -290,7 +439,10 @@ function ActivitySection() {
           <h2 id="activity-log" className="font-medium">
             Registro de actividad
           </h2>
-          <p className="text-sm text-ink-muted">Qué hicieron NEX y las personas, y con qué nivel de autonomía. Solo se agrega; nada se edita ni se borra.</p>
+          <p className="text-sm text-ink-muted">
+            Qué hicieron NEX y las personas, y con qué nivel de autonomía. Solo se agrega; nada se
+            edita ni se borra.
+          </p>
         </div>
       </div>
       {items === null ? (

@@ -3,7 +3,9 @@ import { parseMessageInput, parseTenantId } from "@/lib/contracts/backend";
 
 export const dynamic = "force-dynamic";
 
-export const GET = api<{ id: string }>(async ({ db }, { id }) => (parseTenantId(id) ? ok({ messages: await db.listMessages(id) }) : invalid()));
+export const GET = api<{ id: string }>(async ({ db }, { id }) =>
+  parseTenantId(id) ? ok({ messages: await db.listMessages(id) }) : invalid(),
+);
 
 export const POST = api<{ id: string }>(async ({ db, request }, { id }) => {
   const input = parseMessageInput(await readBody(request));

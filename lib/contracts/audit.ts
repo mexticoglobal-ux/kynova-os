@@ -6,7 +6,16 @@ export const AUDIT_VERSION = 1;
 export const MATURITY_LEVELS = ["none", "adHoc", "defined", "optimized"] as const;
 export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
 
-export const AUDIT_DIMENSIONS = ["web", "social", "capture", "followUp", "automation", "analytics", "advertising", "ai"] as const;
+export const AUDIT_DIMENSIONS = [
+  "web",
+  "social",
+  "capture",
+  "followUp",
+  "automation",
+  "analytics",
+  "advertising",
+  "ai",
+] as const;
 export type AuditDimension = (typeof AUDIT_DIMENSIONS)[number];
 
 // Weights sum to 100, so a business at "optimized" everywhere scores 100.
@@ -22,7 +31,12 @@ export const DIMENSION_WEIGHTS: Record<AuditDimension, number> = {
 };
 
 // The four dimensions that decide whether a business already has a digital infrastructure.
-export const INFRASTRUCTURE_PILLARS = ["web", "capture", "followUp", "analytics"] as const satisfies readonly AuditDimension[];
+export const INFRASTRUCTURE_PILLARS = [
+  "web",
+  "capture",
+  "followUp",
+  "analytics",
+] as const satisfies readonly AuditDimension[];
 
 export type AuditAnswers = Record<AuditDimension, MaturityLevel>;
 

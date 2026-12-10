@@ -10,7 +10,8 @@ import { shellText } from "@/lib/i18n/shell-messages";
 import type { NavMemory } from "@/lib/nav-memory";
 import { NAV_ICONS } from "./nav-icons";
 
-const isActive = (pathname: string, href: string) => pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+const isActive = (pathname: string, href: string) =>
+  pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 
 type Props = {
   onNavigate?: () => void;
@@ -25,7 +26,13 @@ type Props = {
 // The item itself (its hover, its current state and its light bar) is `.nav-item` in app/globals.css.
 const link = "nav-item";
 
-export function AppNavLinks({ onNavigate, collapsed = false, memory, onToggleFavorite, labelOf }: Props) {
+export function AppNavLinks({
+  onNavigate,
+  collapsed = false,
+  memory,
+  onToggleFavorite,
+  labelOf,
+}: Props) {
   const pathname = usePathname();
   const { m, locale } = useI18n();
   const t = shellText(locale);
@@ -36,7 +43,12 @@ export function AppNavLinks({ onNavigate, collapsed = false, memory, onToggleFav
     if (!name) return null;
     return (
       <li key={href}>
-        <Link href={href} onClick={onNavigate} aria-current={isActive(pathname, href) ? "page" : undefined} className={link}>
+        <Link
+          href={href}
+          onClick={onNavigate}
+          aria-current={isActive(pathname, href) ? "page" : undefined}
+          className={link}
+        >
           <span className="truncate">{name}</span>
         </Link>
       </li>
@@ -89,7 +101,10 @@ export function AppNavLinks({ onNavigate, collapsed = false, memory, onToggleFav
                     aria-pressed={pinned}
                     aria-label={pinned ? t.removeFavorite(name) : t.addFavorite(name)}
                     onClick={() => onToggleFavorite(href)}
-                    className={clsx("absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-muted transition hover:text-accent focus-visible:opacity-100", pinned ? "text-accent opacity-100" : "opacity-0 group-hover:opacity-100")}
+                    className={clsx(
+                      "absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-muted transition hover:text-accent focus-visible:opacity-100",
+                      pinned ? "text-accent opacity-100" : "opacity-0 group-hover:opacity-100",
+                    )}
                   >
                     <Star aria-hidden className={clsx("h-3.5 w-3.5", pinned && "fill-current")} />
                   </button>

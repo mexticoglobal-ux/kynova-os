@@ -27,7 +27,11 @@ export const metadata: Metadata = {
     locale: "es_ES",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: `${site.product} — ${es.landing.title}`, description: es.landing.subtitle },
+  twitter: {
+    card: "summary_large_image",
+    title: `${site.product} — ${es.landing.title}`,
+    description: es.landing.subtitle,
+  },
   robots: { index: true, follow: true },
 };
 
@@ -42,7 +46,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The theme chosen on this device is applied before the first paint (see lib/theme.ts), so the attribute can differ from the server's.
-    <html lang="es-ES" data-theme={DEFAULT_THEME} className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
+    <html
+      lang="es-ES"
+      data-theme={DEFAULT_THEME}
+      className={`${inter.variable} ${display.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
