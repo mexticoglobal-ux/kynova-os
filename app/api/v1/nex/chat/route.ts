@@ -45,6 +45,7 @@ export const POST = api(async ({ db, userId, request }) => {
     requestedBy: userId,
     requestId: input.requestId,
     messages: input.messages,
+    locale: input.locale,
     env,
     executor: {
       workersAi: workerEnv.AI as WorkersAiBinding,
@@ -71,5 +72,9 @@ export const POST = api(async ({ db, userId, request }) => {
   }
   const reply = parseNexChatOutput(raw);
   if (!reply) return fail("invalid_ai_response", 502);
-  return ok({ reply: groundNexChatReply(input.messages, reply), source: "workers-ai", model: NEX_CHAT_AI.model });
+  return ok({
+    reply: groundNexChatReply(input.messages, reply, input.locale),
+    source: "workers-ai",
+    model: NEX_CHAT_AI.model,
+  });
 });

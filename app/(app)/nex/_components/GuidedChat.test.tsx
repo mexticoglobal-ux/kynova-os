@@ -35,7 +35,30 @@ describe("Guided chat", () => {
     expect(
       screen.getByRole("button", { name: "Prefiero hablar con una persona" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Asistente automático con respuestas preparadas/)).toBeInTheDocument();
+    expect(screen.getByText(/Demostración guiada/)).toBeInTheDocument();
+  });
+
+  it("answers an open question with NEX and keeps the intake flowing", async () => {
+    const onQuestion = vi
+      .fn()
+      .mockResolvedValue("Empieza respondiendo rápido y registra cada consulta.");
+    render(<GuidedChat pack={NOVA_DRAFT_PACK} paceMs={0} onQuestion={onQuestion} />);
+    await choose("Tengo una pregunta");
+    await type(/Escriba su pregunta/, "¿Qué puedo mejorar primero?");
+    expect(onQuestion).toHaveBeenCalledWith("¿Qué puedo mejorar primero?");
+    expect(
+      await screen.findByText("Empieza respondiendo rápido y registra cada consulta."),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Escriba su nombre/)).toBeInTheDocument();
+  });
+
+  it("leaves an open question for the team when the AI is unavailable", async () => {
+    const onQuestion = vi.fn().mockResolvedValue(null);
+    render(<GuidedChat pack={NOVA_DRAFT_PACK} paceMs={0} onQuestion={onQuestion} />);
+    await choose("Tengo una pregunta");
+    await type(/Escriba su pregunta/, "¿Qué puedo mejorar primero?");
+    expect(await screen.findByText(/No pude preparar una respuesta ahora/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Escriba su nombre/)).toBeInTheDocument();
   });
 
   it("goes from first hello to a prepared handoff in one conversation", async () => {

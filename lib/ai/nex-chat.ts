@@ -1,6 +1,7 @@
 import type { BudgetStore } from "@/lib/contracts/ai-budget";
 import type { EnvSource } from "@/lib/backend/env";
 import type { NexChatTurn } from "@/lib/contracts/nex-chat";
+import { LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { createControlledCall } from "./controlled-call";
 import type { ExecutorDeps } from "./executor";
 import { instructionsOf } from "./prompts";
@@ -30,6 +31,7 @@ export function createNexChatCall(params: {
   requestedBy: string;
   requestId: string;
   messages: readonly NexChatTurn[];
+  locale?: Locale;
   env: EnvSource;
   executor: Partial<
     Pick<
@@ -55,7 +57,11 @@ export function createNexChatCall(params: {
   });
   // Conversation text is explicitly untrusted, serialized as data, never interpolated into system instructions.
   const prompt = {
-    system: instructions,
+    system:
+      instructions +
+      (params.locale
+        ? `\n\nLa interfaz está configurada en ${LOCALE_LABELS[params.locale]}. Escribe todas tus respuestas en ese idioma, aunque el último mensaje esté en otro idioma.`
+        : ""),
     user: JSON.stringify({ conversation: params.messages }),
   };
   return { controlled, prompt };
@@ -66,7 +72,11 @@ export function createNexChatCall(params: {
  * GLM Flash has previously invented Instagram features and video work the person
  * did not ask for. Keep its answer only when it addresses replies and follow-up.
  */
-export function groundNexChatReply(messages: readonly NexChatTurn[], generated: string): string {
+export function groundNexChatReply(
+  messages: readonly NexChatTurn[],
+  generated: string,
+  locale: Locale = "es",
+): string {
   const userText = messages
     .filter((message) => message.role === "user")
     .map((message) => message.text)
@@ -94,5 +104,19 @@ export function groundNexChatReply(messages: readonly NexChatTurn[], generated: 
 
   if (addressesQueries && includesFollowUp && !addsUnrequestedDetail) return generated;
 
+  if (locale === "en")
+    return "Start by handling the inquiries you already receive. Ask each person a brief question to understand what they need, then offer a clear next step. If a conversation is still open, follow up politely and note whether it led to a sale. You could say: “Hi! Thanks for reaching out. What are you looking for? I’m happy to help.”";
+  if (locale === "fr")
+    return "Commencez par mieux traiter les demandes que vous recevez déjà. Posez une courte question pour comprendre le besoin, puis proposez une prochaine étape claire. Si une demande reste en attente, relancez la personne avec courtoisie et notez si elle a abouti à une vente. Vous pouvez commencer ainsi : « Bonjour ! Merci de nous avoir écrit. Que recherchez-vous ? Je serais ravi de vous aider. »";
+  if (locale === "de")
+    return "Beginne damit, die Anfragen zu bearbeiten, die du bereits erhältst. Stelle eine kurze Frage, um den Bedarf zu verstehen, und schlage dann einen klaren nächsten Schritt vor. Wenn eine Anfrage offen bleibt, frage freundlich nach und halte fest, ob daraus ein Verkauf entstand. Ein möglicher Einstieg: „Hallo! Danke für deine Nachricht. Wonach suchst du? Ich helfe dir gern.“";
+  if (locale === "it")
+    return "Inizia a gestire meglio le richieste che ricevi già. Fai una breve domanda per capire di cosa ha bisogno la persona, poi proponi un passo successivo chiaro. Se una richiesta resta in sospeso, ricontatta la persona con gentilezza e annota se ha portato a una vendita. Puoi iniziare così: «Ciao! Grazie per averci scritto. Che cosa stai cercando? Sarò felice di aiutarti.»";
+  if (locale === "pt")
+    return "Comece atendendo melhor às solicitações que você já recebe. Faça uma pergunta breve para entender o que a pessoa precisa e ofereça um próximo passo claro. Se a conversa ficar pendente, retome o contato com gentileza e registre se houve uma venda. Você pode começar assim: “Olá! Obrigado por entrar em contato. O que você está procurando? Será um prazer ajudar.”";
+  if (locale === "ja")
+    return "まず、すでに届いている問い合わせへの対応を見直しましょう。相手の希望を知るために短い質問をし、次に何をすればよいかを明確に伝えます。返事がない場合は丁寧に再連絡し、購入につながったか記録します。たとえば「お問い合わせありがとうございます。何をお探しですか？喜んでお手伝いします。」と伝えられます。";
+  if (locale === "zh")
+    return "先把已经收到的咨询跟进好。用一个简短的问题了解对方的需求，再给出明确的下一步。如果对话还没有结果，可以礼貌地再次联系，并记录是否促成了销售。你可以这样开始：“你好，感谢联系。请问你在找什么？我很乐意帮忙。”";
   return "Esta semana prioriza atender mejor las consultas que ya recibes. Responde cada una con una pregunta breve para entender qué necesita la persona y ofrecerle un siguiente paso claro. Si queda pendiente, retómala después con un mensaje amable y registra si avanzó a compra. Puedes empezar así: «¡Hola! Gracias por escribirnos. ¿Qué estás buscando? Con gusto te ayudo.»";
 }

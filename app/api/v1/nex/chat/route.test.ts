@@ -115,7 +115,11 @@ describe("POST /api/v1/nex/chat", () => {
     );
     expect(mocks.controlled.budget.reserve).toHaveBeenCalledOnce();
     expect(mocks.controlled.ask).toHaveBeenCalledOnce();
-    expect(mocks.groundReply).toHaveBeenCalledWith(payload.messages, "Claro. Empecemos por el objetivo principal de su negocio.");
+    expect(mocks.groundReply).toHaveBeenCalledWith(
+      payload.messages,
+      "Claro. Empecemos por el objetivo principal de su negocio.",
+      undefined,
+    );
   });
 
   it("does not serve the prompt while it is still a draft", async () => {

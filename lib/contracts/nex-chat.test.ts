@@ -19,6 +19,24 @@ describe("NEX chat contract", () => {
       ]),
     ).toMatchObject({ tenantId, requestId });
   });
+  it("accepts a supported interface language and rejects unknown locales", () => {
+    expect(
+      parseNexChatInput({
+        tenantId,
+        requestId,
+        locale: "fr",
+        messages: [{ role: "user", text: "Bonjour" }],
+      }),
+    ).toMatchObject({ locale: "fr" });
+    expect(
+      parseNexChatInput({
+        tenantId,
+        requestId,
+        locale: "xx",
+        messages: [{ role: "user", text: "Hello" }],
+      }),
+    ).toBeNull();
+  });
   it("rejects extra fields, invalid roles, empty messages and history not ending in the user", () => {
     expect(
       parseNexChatInput({

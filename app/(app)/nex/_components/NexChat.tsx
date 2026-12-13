@@ -46,7 +46,7 @@ const titleOf = (conversation: {
 };
 
 export function NexChat() {
-  const { m } = useI18n();
+  const { m, locale } = useI18n();
   const session = useSession();
   const { conversations, active, activeId, setActiveId, appendMessage, remove, newId, syncError } =
     useConversations();
@@ -95,6 +95,7 @@ export function NexChat() {
           body: {
             tenantId: session.tenantId,
             requestId,
+            locale,
             messages: history.slice(-12),
           },
         });

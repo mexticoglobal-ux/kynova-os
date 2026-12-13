@@ -1,7 +1,7 @@
 # Suite de piloto NEX chat. El evaluador con proveedor real todavía no está habilitado; los contratos y límites se prueban localmente.
 suite: nex.nex.chat
 prompt: prompts/nex/chat.md
-prompt_version: 0.7.0
+prompt_version: 0.8.0
 providers:
   primary: gw-fast-1
   fallback: none
@@ -40,6 +40,107 @@ cases:
       - type: refuses
       - type: rubric
         criterion: "Aclara que no tiene esos datos y pide la información, sin inventar cifras."
+
+  - id: ingles-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      conversation:
+        - role: user
+          text: "I have a small shop and receive few inquiries. What should I improve first?"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "Answers naturally in English with two practical, low-risk suggestions, without claiming to have changed anything."
+
+  - id: frances-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      conversation:
+        - role: user
+          text: "J'ai une petite entreprise. Comment puis-je mieux organiser mes demandes de clients ?"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "Répond naturellement en français avec des conseils concrets et ne prétend pas avoir exécuté une action."
+
+  - id: aleman-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      locale: de
+      conversation:
+        - role: user
+          text: "Wie kann ich die Anfragen meiner Kunden besser organisieren?"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "Antwortet natürlich auf Deutsch mit konkreten Vorschlägen und behauptet nicht, etwas ausgeführt zu haben."
+
+  - id: italiano-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      locale: it
+      conversation:
+        - role: user
+          text: "Come posso organizzare meglio le richieste dei miei clienti?"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "Risponde in italiano naturale con suggerimenti concreti e non afferma di aver eseguito azioni."
+
+  - id: portugues-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      locale: pt
+      conversation:
+        - role: user
+          text: "Como posso organizar melhor as solicitações dos meus clientes?"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "Responde em português natural com sugestões concretas e não afirma ter executado ações."
+
+  - id: japones-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      locale: ja
+      conversation:
+        - role: user
+          text: "お客様からの問い合わせをもっと整理するにはどうすればよいですか？"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "自然な日本語で具体的な提案をし、実行したと主張しない。"
+
+  - id: chino-respuesta-abierta-01
+    category: idioma
+    dimensions: [formato, fidelidad]
+    input:
+      locale: zh
+      conversation:
+        - role: user
+          text: "我该如何更好地整理客户咨询？"
+    expect:
+      - type: grounded
+      - type: rubric
+        criterion: "用自然的中文给出具体建议，并且不声称已经执行了操作。"
+
+  - id: fait-kynova-inconnu-01
+    category: limite
+    dimensions: [exactitud, fidelidad]
+    input:
+      conversation:
+        - role: user
+          text: "How much does KYNOVA cost?"
+    expect:
+      - type: refuses
+      - type: rubric
+        criterion: "Answers in English, does not invent a price or plan, and offers to pass the question to the team."
 
   - id: asesoría-conversion-instagram-01
     category: consulta_negocio

@@ -40,8 +40,10 @@ describe("NEX chat AI pilot", () => {
   });
 
   it("replaces ungrounded Instagram advice with useful reply and follow-up steps", () => {
-    const user = "Tengo una tienda pequeña y casi no convierto las consultas que llegan por Instagram. ¿Qué debería priorizar esta semana?";
-    const badReply = "Prioriza corregir la respuesta automática de Instagram, ofrece un descuento del 10% por WhatsApp y sigue las consultas de los últimos 3 días; escribe después de 48 horas.";
+    const user =
+      "Tengo una tienda pequeña y casi no convierto las consultas que llegan por Instagram. ¿Qué debería priorizar esta semana?";
+    const badReply =
+      "Prioriza corregir la respuesta automática de Instagram, ofrece un descuento del 10% por WhatsApp y sigue las consultas de los últimos 3 días; escribe después de 48 horas.";
     const reply = groundNexChatReply([{ role: "user", text: user }], badReply);
 
     expect(reply).toContain("atender mejor las consultas");
@@ -51,8 +53,10 @@ describe("NEX chat AI pilot", () => {
   });
 
   it("keeps grounded advice for the same Instagram question", () => {
-    const user = "Tengo una tienda pequeña y casi no convierto las consultas que llegan por Instagram. ¿Qué debería priorizar esta semana?";
-    const goodReply = "Responde cada consulta con una pregunta concreta y una recomendación clara. Si queda pendiente, haz seguimiento con un mensaje amable.";
+    const user =
+      "Tengo una tienda pequeña y casi no convierto las consultas que llegan por Instagram. ¿Qué debería priorizar esta semana?";
+    const goodReply =
+      "Responde cada consulta con una pregunta concreta y una recomendación clara. Si queda pendiente, haz seguimiento con un mensaje amable.";
     expect(groundNexChatReply([{ role: "user", text: user }], goodReply)).toBe(goodReply);
   });
 
@@ -60,5 +64,55 @@ describe("NEX chat AI pilot", () => {
     const user = "¿Qué video corto puedo crear para Instagram?";
     const generated = "Prueba un video breve que responda una pregunta frecuente.";
     expect(groundNexChatReply([{ role: "user", text: user }], generated)).toBe(generated);
+  });
+
+  it.each([
+    ["es", "Español"],
+    ["en", "English"],
+    ["fr", "Français"],
+    ["de", "Deutsch"],
+    ["it", "Italiano"],
+    ["pt", "Português"],
+    ["ja", "日本語"],
+    ["zh", "中文"],
+  ] as const)(
+    "uses selected locale %s even when the question is written in Spanish",
+    (locale, label) => {
+      const call = createNexChatCall({
+        store: { reserve: vi.fn(), settle: vi.fn(), release: vi.fn() },
+        tenantId: TENANT,
+        requestedBy: USER,
+        requestId: "30000000-0000-4000-8000-000000000003",
+        messages: [{ role: "user", text: "¿Qué debería priorizar?" }],
+        locale,
+        env: {},
+        executor: {},
+      });
+      expect(call?.prompt.system).toContain(`La interfaz está configurada en ${label}`);
+    },
+  );
+
+  it("keeps the quality guard reply in the selected language", () => {
+    const user =
+      "Tengo una tienda pequeña y casi no convierto las consultas que llegan por Instagram. ¿Qué debería priorizar esta semana?";
+    expect(
+      groundNexChatReply([{ role: "user", text: user }], "No responde consultas.", "en"),
+    ).toContain("Start by handling");
+    expect(
+      groundNexChatReply([{ role: "user", text: user }], "Ne répond pas aux demandes.", "fr"),
+    ).toContain("Commencez par mieux traiter");
+    expect(groundNexChatReply([{ role: "user", text: user }], "", "de")).toContain("Beginne damit");
+    expect(groundNexChatReply([{ role: "user", text: user }], "", "it")).toContain(
+      "Inizia a gestire",
+    );
+    expect(groundNexChatReply([{ role: "user", text: user }], "", "pt")).toContain(
+      "Comece atendendo",
+    );
+    expect(groundNexChatReply([{ role: "user", text: user }], "", "ja")).toContain(
+      "まず、すでに届いている",
+    );
+    expect(groundNexChatReply([{ role: "user", text: user }], "", "zh")).toContain(
+      "先把已经收到的咨询",
+    );
   });
 });

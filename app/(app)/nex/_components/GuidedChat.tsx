@@ -6,6 +6,7 @@ import { CheckCircle2, RotateCcw, Send, ShieldCheck, Sparkles } from "lucide-rea
 import { DIMENSION_COPY, pick, type Treatment } from "@/lib/audit-copy";
 import type { ClientPack } from "@/lib/audit-packs/nova-draft";
 import type { TranscriptEntry } from "@/lib/contracts/backend";
+import type { Locale } from "@/lib/i18n/config";
 import { entriesFromSay } from "@/lib/modules/prospects/transcript";
 import {
   advance,
@@ -55,6 +56,8 @@ export function GuidedChat({
   treatment = pack.defaultTreatment,
   paceMs = 1,
   onHandoff,
+  onQuestion,
+  locale = "es",
   endActions,
   persisted = false,
 }: {
@@ -66,6 +69,9 @@ export function GuidedChat({
     handoff: Handoff,
     context: { state: ChatState; transcript: TranscriptEntry[] },
   ) => void;
+  // Optional real NEX response for an open question. Demo mode keeps the prepared handoff copy.
+  onQuestion?: (question: string) => Promise<string | null>;
+  locale?: Locale;
   endActions?: React.ReactNode;
   // Signed-in mode: the conversation is saved in the company, so the chat says so instead of "nothing is saved".
   persisted?: boolean;
@@ -75,6 +81,7 @@ export function GuidedChat({
   const [queue, setQueue] = useState<Say[]>(() => greeting(pack, treatment, persisted));
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [answeringQuestion, setAnsweringQuestion] = useState(false);
   const nextId = useRef(1);
   const transcript = useRef<TranscriptEntry[]>(
     entriesFromSay(greeting(pack, treatment, persisted)),
@@ -96,7 +103,7 @@ export function GuidedChat({
     endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
   }, [items, queue.length]);
 
-  const busy = queue.length > 0;
+  const busy = queue.length > 0 || answeringQuestion;
   const prompt = busy ? null : promptFor(state);
 
   function submit(label: string, value: string) {
@@ -126,10 +133,43 @@ export function GuidedChat({
     event.preventDefault();
     const problem = validate(state, draft);
     if (problem) return setError(problem);
-    submit(
-      draft.trim() || pick(treatment, ["Prefiero omitirlo", "Prefiero omitirlo"]),
-      draft.trim(),
-    );
+    const value = draft.trim();
+    if (state.step !== "question" || !onQuestion || !value) {
+      submit(value || pick(treatment, ["Prefiero omitirlo", "Prefiero omitirlo"]), value);
+      return;
+    }
+
+    const questionPrompt = prompt;
+    setItems((current) => [...current, { id: nextId.current++, from: "user", text: value }]);
+    transcript.current.push({
+      direction: "in",
+      senderKind: "contact",
+      contentType: questionPrompt?.kind === "choice" ? "choice" : "text",
+      body: value,
+    });
+    setDraft("");
+    setError(null);
+    setAnsweringQuestion(true);
+    void (async () => {
+      let answer: string | null = null;
+      try {
+        answer = await onQuestion(value);
+      } catch {
+        // An unavailable model must never block the visitor from leaving a question for the team.
+      }
+      const result = advance(state, value, pack, persisted);
+      const say: Say[] = [
+        {
+          kind: "text",
+          text: answer ?? questionFallback(locale),
+        },
+        ...result.say.slice(1),
+      ];
+      transcript.current.push(...entriesFromSay(say));
+      setState(result.state);
+      setQueue(say);
+      setAnsweringQuestion(false);
+    })();
   }
 
   function restart() {
@@ -148,7 +188,9 @@ export function GuidedChat({
           <NexBadge label={`NEX · ${pack.brand}`} />
           <p className="flex items-start gap-2 text-xs text-ink-muted">
             <ShieldCheck aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Asistente automático con respuestas preparadas: no es una persona.
+            {onQuestion
+              ? "NEX responde con IA. Si no puede hacerlo con seguridad, deriva tu pregunta al equipo."
+              : "Demostración guiada: las preguntas abiertas se preparan para el equipo."}
           </p>
         </header>
 
@@ -328,6 +370,20 @@ function NexMessage({
     case "handoff":
       return <HandoffCard handoff={say.handoff} pack={pack} />;
   }
+}
+
+function questionFallback(locale: Locale): string {
+  const copy: Record<Locale, string> = {
+    es: "No pude preparar una respuesta ahora. Dejo tu pregunta para que el equipo pueda ayudarte.",
+    en: "I couldn't prepare an answer right now. I'll leave your question for the team to help you.",
+    fr: "Je ne peux pas préparer de réponse pour le moment. Je transmets votre question à l’équipe.",
+    de: "Ich kann gerade keine Antwort vorbereiten. Ich leite deine Frage an das Team weiter.",
+    it: "Non riesco a preparare una risposta in questo momento. Lascio la tua domanda al team.",
+    pt: "Não consegui preparar uma resposta agora. Vou deixar sua pergunta para a equipe ajudar.",
+    ja: "ただいま回答を準備できません。チームが対応できるよう、ご質問を引き継ぎます。",
+    zh: "我现在无法准备答复，会把你的问题转给团队跟进。",
+  };
+  return copy[locale];
 }
 
 function HandoffCard({ handoff, pack }: { handoff: Handoff; pack: ClientPack }) {

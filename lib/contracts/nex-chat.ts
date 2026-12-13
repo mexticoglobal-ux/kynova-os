@@ -1,9 +1,15 @@
 import { isUuid } from "@/lib/contracts/tenancy";
+import { isLocale, type Locale } from "@/lib/i18n/config";
 
 export const NEX_CHAT_LIMITS = { messages: 12, messageChars: 2_000, totalChars: 8_000 } as const;
 
 export type NexChatTurn = { role: "user" | "nex"; text: string };
-export type NexChatInput = { tenantId: string; requestId: string; messages: NexChatTurn[] };
+export type NexChatInput = {
+  tenantId: string;
+  requestId: string;
+  messages: NexChatTurn[];
+  locale?: Locale;
+};
 
 /** Stable per-turn idempotency key for retries while the same conversation identity and history are loaded. */
 export async function nexChatRequestId(input: {
@@ -41,8 +47,13 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 export function parseNexChatInput(value: unknown): NexChatInput | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some((key) => !["tenantId", "requestId", "messages"].includes(key)))
+  if (
+    Object.keys(record).some(
+      (key) => !["tenantId", "requestId", "messages", "locale"].includes(key),
+    )
+  )
     return null;
+  if (record.locale !== undefined && !isLocale(record.locale)) return null;
   if (!isUuid(record.tenantId) || !isUuid(record.requestId) || !Array.isArray(record.messages))
     return null;
   if (record.messages.length < 1 || record.messages.length > NEX_CHAT_LIMITS.messages) return null;
@@ -61,7 +72,12 @@ export function parseNexChatInput(value: unknown): NexChatInput | null {
     messages.push({ role: turn.role, text });
   }
   if (messages.at(-1)?.role !== "user") return null;
-  return { tenantId: record.tenantId, requestId: record.requestId, messages };
+  return {
+    tenantId: record.tenantId,
+    requestId: record.requestId,
+    messages,
+    ...(record.locale !== undefined && { locale: record.locale }),
+  };
 }
 
 /** Keep only plain, bounded text from the provider before rendering it. */
