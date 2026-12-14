@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { chatActivatedFor, createNexChatCall, groundNexChatReply, NEX_CHAT_AI } from "./nex-chat";
+import { chatInputTokenBound } from "./input-bound";
 import { loadPrompt } from "./prompts";
 
 const TENANT = "10000000-0000-4000-8000-000000000001";
@@ -38,6 +39,32 @@ describe("NEX chat AI pilot", () => {
     expect(call?.prompt.user).toContain("Mi empresa está empezando");
     expect(run).not.toHaveBeenCalled();
   });
+
+  it.each(["es", "en", "fr", "de", "it", "pt", "ja", "zh"] as const)(
+    "fits a normal first question with locale %s before charging the budget",
+    (locale) => {
+      const call = createNexChatCall({
+        store: { reserve: vi.fn(), settle: vi.fn(), release: vi.fn() },
+        tenantId: TENANT,
+        requestedBy: USER,
+        requestId: "30000000-0000-4000-8000-000000000003",
+        messages: [
+          {
+            role: "user",
+            text: "¿Qué tres acciones concretas recomiendas esta semana para que una pequeña tienda convierta más consultas de Instagram en ventas?",
+          },
+        ],
+        locale,
+        env: {},
+        executor: {},
+      });
+
+      expect(call).not.toBeNull();
+      if (!call) throw new Error("NEX chat prompt is unavailable");
+      expect(chatInputTokenBound(call.prompt)).toBeLessThanOrEqual(NEX_CHAT_AI.inputCap);
+      expect(call.controlled.fits(call.prompt)).toBe(true);
+    },
+  );
 
   it("replaces ungrounded Instagram advice with useful reply and follow-up steps", () => {
     const user =

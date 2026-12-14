@@ -122,6 +122,17 @@ describe("POST /api/v1/nex/chat", () => {
     );
   });
 
+  it("rejects an over-cap prompt before reserving budget or calling the model", async () => {
+    mocks.controlled.fits.mockReturnValueOnce(false);
+
+    const response = await call(payload);
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ error: "input_too_large" });
+    expect(mocks.controlled.budget.reserve).not.toHaveBeenCalled();
+    expect(mocks.controlled.ask).not.toHaveBeenCalled();
+  });
+
   it("does not serve the prompt while it is still a draft", async () => {
     mocks.createCall.mockReturnValueOnce(null);
     expect((await call(payload)).status).toBe(503);

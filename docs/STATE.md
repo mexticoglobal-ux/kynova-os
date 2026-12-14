@@ -262,3 +262,10 @@ Hallazgos aceptados de `/code-review` (`ed96ca0`), no son deuda:
 - **Correcciones NEX:** conservar conversaciones locales creadas mientras carga el historial remoto y explicar al usuario errores conocidos de API sin borrar el mensaje que puede reintentar.
 - **Verificación:** build de OpenNext terminó; `GET /` devolvió 200; `/nex/chat` pasó por la redirección de autenticación (307) y devolvió 200 al seguirla. WhatsApp queda apagado; no se envió ningún mensaje.
 - **Sincronizado con GitHub:** `f22bc6b` en `feat/creator-studio-guided` incluye la bandera apagada de WhatsApp y esta actualización del estado. El recorrido real de chat después de iniciar sesión todavía requiere validación con la cuenta de Jeffrey.
+
+## Actualización 2026-12-14 — límite de entrada del chat de NEX
+
+- **Causa reproducida:** el límite de entrada era 3.000; el prompt activo más una consulta inicial normal pesa 3.607–3.611 bytes estimados según el idioma. `/api/v1/nex/chat` respondía 413 antes de reservar presupuesto y antes de llamar a Workers AI. El intento manual no consumió llamadas ni presupuesto.
+- **Corrección local:** el techo controlado es ahora 16.000, debajo del perfil de contexto interno de 32.000. Se añadieron regresiones para la consulta inicial en los ocho idiomas y para comprobar que un prompt que excede el techo no reserva presupuesto.
+- **Verificado localmente:** 179 suites y 3.130 pruebas pasan; lint, typecheck, `prompts:check` y build de producción pasan. El build requirió apuntar la caché de Wrangler a una carpeta temporal porque la ruta de caché predeterminada está protegida en este entorno.
+- **Siguiente verificación:** publicar este arreglo al Preview y confirmar una respuesta real con una sola llamada controlada. Las pruebas automatizadas no llaman a la IA ni consumen presupuesto.

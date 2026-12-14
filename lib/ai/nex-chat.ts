@@ -17,7 +17,9 @@ export const NEX_CHAT_AI = {
   // GLM-4.7-Flash can exceed the generic 20s gateway timeout on a cold request.
   // Keep the pilot bounded, but give the real model enough time to finish.
   timeoutMs: 60_000,
-  inputCap: 3_000,
+  // The approved system prompt alone is ~3.4k UTF-8 bytes. This leaves room for normal
+  // multi-turn chat while remaining below the registry's 32k context profile.
+  inputCap: 16_000,
   outputCap: 700,
 } as const;
 
