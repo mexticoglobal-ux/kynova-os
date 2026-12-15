@@ -1282,6 +1282,47 @@ export type PartnerDashboard = {
   };
   payouts: readonly Payout[];
 };
+
+/** Data exposed to a signed-in partner. It deliberately omits customer emails, invoice IDs,
+ * partner actor IDs, payout references, and other tenants' data. */
+export type PartnerPortalData = {
+  partner: {
+    name: string;
+    category: PartnerCategory;
+    status: PartnerStatus;
+    tier: TierId;
+    ratePercent: number;
+    code: string;
+    link: string;
+  };
+  metrics: {
+    activePayingClients: number;
+    signups: number;
+    validatingMicros: number;
+    approvedMicros: number;
+    paidMicros: number;
+    availableMicros: number;
+    minimumPayoutMicros: number;
+  };
+  clients: readonly {
+    label: string;
+    status: ClientStatus;
+    planId?: string;
+    since: string;
+  }[];
+  commissions: readonly {
+    periodStart: string;
+    amountMicros: number;
+    status: CommissionStatus;
+    validUntil: string;
+  }[];
+  payouts: readonly {
+    amountMicros: number;
+    status: PayoutStatus;
+    requestedAt: string;
+    paidAt?: string;
+  }[];
+};
 /** The Partner's own dashboard: its state, rate, funnel, customers and their status, commissions, balance and payments. Reads only the records of ONE company and ONE partner. */
 export function partnerDashboard(
   state: PartnerState,

@@ -15,6 +15,8 @@ export function OnboardingForm({ email }: { email: string | null }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [referralWarning, setReferralWarning] = useState<string | null>(null);
+  const [createdTenantId, setCreatedTenantId] = useState<string | null>(null);
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
@@ -28,6 +30,8 @@ export function OnboardingForm({ email }: { email: string | null }) {
       });
       const data = (await response.json().catch(() => ({}))) as {
         tenantId?: string;
+        referralAttempted?: boolean;
+        referralAttributed?: boolean;
         error?: string;
       };
       if (!response.ok || !data.tenantId) {
@@ -39,6 +43,13 @@ export function OnboardingForm({ email }: { email: string | null }) {
         return;
       }
       document.cookie = `${TENANT_COOKIE}=${data.tenantId}; path=/; max-age=31536000; samesite=lax`;
+      if (data.referralAttempted && !data.referralAttributed) {
+        setCreatedTenantId(data.tenantId);
+        setReferralWarning(
+          "Tu empresa ya se creó, pero el enlace de partner no pudo atribuir el registro. Contacta a KYNOVA antes de pagar para revisar la invitación.",
+        );
+        return;
+      }
       router.replace("/dashboard");
       router.refresh();
     } catch {
@@ -77,7 +88,7 @@ export function OnboardingForm({ email }: { email: string | null }) {
           <Button
             type="submit"
             variant="primary"
-            disabled={busy || name.trim() === ""}
+            disabled={busy || name.trim() === "" || createdTenantId !== null}
             className="w-full"
           >
             <Building2 aria-hidden className="h-4 w-4" />
@@ -88,6 +99,25 @@ export function OnboardingForm({ email }: { email: string | null }) {
           <p role="alert" className="text-sm text-warning">
             {error}
           </p>
+        )}
+        {referralWarning && (
+          <div
+            role="alert"
+            className="space-y-3 rounded-xl bg-warning/10 p-4 text-sm text-ink-soft"
+          >
+            <p>{referralWarning}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                if (!createdTenantId) return;
+                router.replace("/dashboard");
+                router.refresh();
+              }}
+            >
+              Continuar a KYNOVA
+            </Button>
+          </div>
         )}
       </Card>
     </main>

@@ -7,6 +7,7 @@ import {
   PARTNER_STATE_TABLE,
   reducePartners,
   type PartnerEvent,
+  type PartnerPortalData,
   type PartnerState,
 } from "@/lib/contracts/platform/partners";
 import { BackendError, errorOf } from "./backend";
@@ -15,6 +16,120 @@ const MISSING_CODES = new Set(["PGRST202", "PGRST205", "42883", "42P01"]);
 export type PartnerStateRead =
   { provisioned: false } | { provisioned: true; state: PartnerState; revision: number };
 export type PartnerCommandResult = PartnerStateRead & { accepted?: boolean; errorCode?: string };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+const isText = (value: unknown): value is string => typeof value === "string";
+
+function parsePartnerPortal(value: unknown): PartnerPortalData | null {
+  if (value === null) return null;
+  if (!isRecord(value) || !isRecord(value.partner) || !isRecord(value.metrics))
+    throw new BackendError("unavailable");
+  const { partner, metrics } = value;
+  if (
+    !isText(partner.name) ||
+    partner.category !== "referral" ||
+    partner.status !== "active" ||
+    !["registered", "silver", "gold", "platinum", "diamond", "strategic"].includes(
+      String(partner.tier),
+    ) ||
+    !isFiniteNumber(partner.ratePercent) ||
+    !isText(partner.code) ||
+    !isText(partner.link)
+  )
+    throw new BackendError("unavailable");
+  const metricKeys = [
+    "activePayingClients",
+    "signups",
+    "validatingMicros",
+    "approvedMicros",
+    "paidMicros",
+    "availableMicros",
+    "minimumPayoutMicros",
+  ] as const;
+  if (metricKeys.some((key) => !isFiniteNumber(metrics[key])))
+    throw new BackendError("unavailable");
+  if (
+    !Array.isArray(value.clients) ||
+    !Array.isArray(value.commissions) ||
+    !Array.isArray(value.payouts)
+  )
+    throw new BackendError("unavailable");
+  const clients = value.clients.map((entry) => {
+    if (
+      !isRecord(entry) ||
+      !isText(entry.label) ||
+      !["signedUp", "active", "paused", "churned", "rejected"].includes(String(entry.status)) ||
+      !isText(entry.since) ||
+      (entry.planId !== undefined && !isText(entry.planId))
+    )
+      throw new BackendError("unavailable");
+    return {
+      label: entry.label,
+      status: entry.status as PartnerPortalData["clients"][number]["status"],
+      ...(isText(entry.planId) ? { planId: entry.planId } : {}),
+      since: entry.since,
+    };
+  });
+  const commissions = value.commissions.map((entry) => {
+    if (
+      !isRecord(entry) ||
+      !isText(entry.periodStart) ||
+      !isFiniteNumber(entry.amountMicros) ||
+      !["validating", "approved", "paid", "voided"].includes(String(entry.status)) ||
+      !isText(entry.validUntil)
+    )
+      throw new BackendError("unavailable");
+    return {
+      periodStart: entry.periodStart,
+      amountMicros: entry.amountMicros,
+      status: entry.status as PartnerPortalData["commissions"][number]["status"],
+      validUntil: entry.validUntil,
+    };
+  });
+  const payouts = value.payouts.map((entry) => {
+    if (
+      !isRecord(entry) ||
+      !isFiniteNumber(entry.amountMicros) ||
+      !["requested", "approved", "paid", "rejected"].includes(String(entry.status)) ||
+      !isText(entry.requestedAt) ||
+      (entry.paidAt !== undefined && entry.paidAt !== null && !isText(entry.paidAt))
+    )
+      throw new BackendError("unavailable");
+    return {
+      amountMicros: entry.amountMicros,
+      status: entry.status as PartnerPortalData["payouts"][number]["status"],
+      requestedAt: entry.requestedAt,
+      ...(isText(entry.paidAt) ? { paidAt: entry.paidAt } : {}),
+    };
+  });
+  return {
+    partner: {
+      name: partner.name,
+      category: "referral",
+      status: "active",
+      tier: partner.tier as PartnerPortalData["partner"]["tier"],
+      ratePercent: partner.ratePercent,
+      code: partner.code,
+      link: partner.link,
+    },
+    metrics: Object.fromEntries(
+      metricKeys.map((key) => [key, metrics[key]]),
+    ) as PartnerPortalData["metrics"],
+    clients,
+    commissions,
+    payouts,
+  };
+}
+
+/** The database function verifies the signed-in user's confirmed email and returns a PII-minimal self view. */
+export async function readPartnerPortal(client: SupabaseClient): Promise<PartnerPortalData | null> {
+  const { data, error } = await client.rpc("partner_portal_snapshot");
+  if (error) throw errorOf(error);
+  return parsePartnerPortal(data);
+}
 
 function parseState(value: unknown, tenantId: string): PartnerState | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;

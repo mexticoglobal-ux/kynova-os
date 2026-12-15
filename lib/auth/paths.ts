@@ -13,6 +13,7 @@ export const APP_PATHS = [
   "settings",
   "platform",
   "onboarding",
+  "partner-portal",
 ];
 
 // A same-site path to return to after signing in. Anything else (other sites, protocol-relative URLs) becomes /dashboard.
@@ -24,3 +25,4 @@ export function safeNext(value: string | null | undefined): string {
 }
 
 export const TENANT_COOKIE = "kynova_tenant";
+export const PARTNER_REFERRAL_COOKIE = "kynova_partner_referral";

@@ -8,7 +8,7 @@ import {
   listCreatorExecutions,
   requestCreatorExecution,
 } from "@/lib/db/creator-executions";
-import { readPartnerState, runPartnerCommand } from "@/lib/db/partners";
+import { readPartnerPortal, readPartnerState, runPartnerCommand } from "@/lib/db/partners";
 import type { PartnerEvent } from "@/lib/contracts/platform/partners";
 import type { ExecutionPayload } from "@/lib/contracts/creator-execution";
 import type {
@@ -23,6 +23,7 @@ import type {
   SessionDto,
   TeamEntry,
 } from "@/lib/contracts/backend";
+import type { PartnerPortalData } from "@/lib/contracts/platform/partners";
 
 export type BackendErrorCode =
   | "unauthorized"
@@ -102,11 +103,36 @@ export function createBackend(client: SupabaseClient) {
     getCreatorExecution: (tenantId: string, taskId: string) =>
       getCreatorExecution(client, tenantId, taskId),
     getPartnerState: (tenantId: string) => readPartnerState(client, tenantId),
+    getMyPartnerPortal: (): Promise<PartnerPortalData | null> => readPartnerPortal(client),
     runPartnerCommand: (tenantId: string, event: PartnerEvent) =>
       runPartnerCommand(client, tenantId, event),
 
     // Companies
     createCompany: (name: string) => rpc<string>(client, "create_company", { p_name: name }),
+    createCompanyFromPartnerReferral: async (name: string, code: string) => {
+      const { data, error } = await client.rpc("create_company_from_partner_referral", {
+        p_name: name,
+        p_code: code,
+      });
+      if (error) {
+        if (["PGRST202", "42883"].includes(error.code ?? "")) return null;
+        throw errorOf(error);
+      }
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        typeof (data as { tenantId?: unknown }).tenantId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          (data as { tenantId: string }).tenantId,
+        ) ||
+        typeof (data as { referralAttributed?: unknown }).referralAttributed !== "boolean"
+      )
+        throw new BackendError("unavailable");
+      return {
+        tenantId: (data as { tenantId: string }).tenantId,
+        referralAttributed: (data as { referralAttributed: boolean }).referralAttributed,
+      };
+    },
     renameCompany: (tenantId: string, name: string) =>
       rpc<void>(client, "update_company", { p_tenant: tenantId, p_name: name }),
     deleteCompany: (tenantId: string, confirmName: string) =>

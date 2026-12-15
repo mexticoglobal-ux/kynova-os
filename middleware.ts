@@ -101,5 +101,7 @@ export const config = {
     "/platform/:path*",
     "/onboarding",
     "/onboarding/:path*",
+    "/partner-portal",
+    "/partner-portal/:path*",
   ],
 };
