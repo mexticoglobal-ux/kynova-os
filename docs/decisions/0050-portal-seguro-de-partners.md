@@ -1,6 +1,6 @@
 # ADR-0050 — Portal seguro de autoservicio para Partners
 
-- **Estado:** Implementado en código y aplicado en Supabase de desarrollo; Preview pendiente
+- **Estado:** Desplegado en Preview; recorrido real de un partner pendiente
 - **Fecha:** 2026-12-15
 - **Decisor:** Jeffrey Hernandez
 - **Contexto:** El panel `/platform/partners` es administrativo y entrega el snapshot completo del programa a miembros de la empresa. No sirve como portal para un partner externo. La función actual conserva los datos de partners, clientes, comisiones y pagos en un estado JSON versionado.
@@ -31,4 +31,6 @@
 - La atribución solo ocurre dentro del alta autenticada; el código se valida de nuevo y nunca se acepta un partner o tenant indicado por el cliente.
 - Respuesta API `no-store`; estados de error genéricos.
 - Verificado en el proyecto de desarrollo: ambas migraciones registradas; los RPC son `SECURITY DEFINER`, tienen `search_path` vacío, no son ejecutables por `anon` ni `service_role`, y sí por `authenticated`.
-- 41 pruebas locales enfocadas pasan, incluidas 8 nuevas para autenticación del portal, cookie del enlace y atribución al crear empresa; también pasan `npm run typecheck` y ESLint enfocado. Usan fixtures y no acceden a la base real. No se hizo recorrido con cuenta real de partner. Preview, `security-review` y el recorrido login → invitación → alta siguen pendientes.
+- 54 pruebas enfocadas pasan localmente, incluidas 8 nuevas para el portal, enlace, atribución y compatibilidad de creación de empresa; también pasan typecheck, ESLint y formato. CI pasó build del Worker, typecheck, lint y suite completa; desplegó el commit `80e703a` a Preview.
+- Smoke HTTP de Preview: `/partner-portal` redirige a login sin sesión, el API devuelve 401 sin sesión, y `/r/KYN-AB12` redirige con cookie `HttpOnly`, `Secure`, `SameSite=Lax` y duración de 30 días. No se usó un código real ni se creó empresa.
+- Las migraciones se aplicaron al Supabase de desarrollo y se verificaron permisos/RPC; no se hizo el recorrido de una cuenta real de partner, por lo que falta comprobar la lectura de su dashboard y atribución del alta con sesión real. Billing → comisiones y retiros siguen pendientes.
