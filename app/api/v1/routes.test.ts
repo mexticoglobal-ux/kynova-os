@@ -259,7 +259,11 @@ describe("conversion, approvals and companies", () => {
     mocks.rpc.mockResolvedValueOnce({ data: T, error: null });
     const created = await postCompany(post("/api/v1/companies", { name: "Nova" }), none);
     expect(created.status).toBe(201);
-    expect(await created.json()).toEqual({ tenantId: T });
+    expect(await created.json()).toEqual({
+      tenantId: T,
+      referralAttempted: false,
+      referralAttributed: false,
+    });
     expect(
       (await deleteCompany(post(`/api/v1/companies/${T}`, {}, "DELETE"), params({ id: T }))).status,
     ).toBe(400);
