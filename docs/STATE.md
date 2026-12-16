@@ -270,3 +270,10 @@ Hallazgos aceptados de `/code-review` (`ed96ca0`), no son deuda:
 - **Corrección local:** el techo controlado es ahora 16.000, debajo del perfil de contexto interno de 32.000. Se añadieron regresiones para la consulta inicial en los ocho idiomas y para comprobar que un prompt que excede el techo no reserva presupuesto.
 - **Verificado localmente:** 179 suites y 3.130 pruebas pasan; lint, typecheck, `prompts:check` y build de producción pasan. El build requirió apuntar la caché de Wrangler a una carpeta temporal porque la ruta de caché predeterminada está protegida en este entorno.
 - **Siguiente verificación:** publicar este arreglo al Preview y confirmar una respuesta real con una sola llamada controlada. Las pruebas automatizadas no llaman a la IA ni consumen presupuesto.
+
+## Actualización 2026-12-15 — portal seguro de Partners
+
+- **Desplegado en Preview:** portal autenticado de solo lectura, enlace de referido y atribución atómica al crear empresa; ambos RPC están restringidos a `authenticated` y las migraciones están aplicadas solo al Supabase de desarrollo `kynova-spike-desechable`.
+- **Prueba remota transaccional:** partner con email confirmado, ocultamiento de correos, alta atribuida, auto-referencia marcada `rejected` y usuario externo aislado; rollback confirmado y cero fixtures persistentes.
+- **Regresión permanente añadida:** `supabase/tests/partner_portal.sql`, ejecutada por `rls-isolation.yml`; el bootstrap efímero ahora refleja `auth.users.email_confirmed_at`. La prueba revierte todos sus registros.
+- **Pendiente para cerrar el recorrido de usuario:** probar con una cuenta real de partner. El entorno de desarrollo todavía no tiene partners activos. Billing → comisiones y retiros también permanecen fuera de este portal.

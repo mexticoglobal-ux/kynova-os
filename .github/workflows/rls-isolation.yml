@@ -97,6 +97,9 @@ jobs:
       - name: Run membership collection tests (stored orders, verified settlements, reconciliation, isolation)
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/membership_payments.sql
 
+      - name: Run secure partner portal and referral attribution tests
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_portal.sql
+
       - name: Run WhatsApp reply tests (opt-out, approval, outbox retries, delivery states, isolation)
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/whatsapp_replies.sql
 
