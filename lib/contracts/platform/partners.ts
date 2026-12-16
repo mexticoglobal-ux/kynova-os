@@ -1323,6 +1323,24 @@ export type PartnerPortalData = {
     paidAt?: string;
   }[];
 };
+
+export type PartnerApplicationStatus = "pending" | "accepted" | "rejected";
+export type PartnerApplicationSelf = {
+  status: PartnerApplicationStatus;
+  createdAt: string;
+};
+/** Contact details visible only to the owner/admins of the program during manual review. */
+export type PartnerApplicationReview = {
+  id: string;
+  email: string;
+  name: string;
+  countryCode: string;
+  phone: string;
+  adultConfirmedAt: string;
+  referralExperience: string;
+  status: PartnerApplicationStatus;
+  createdAt: string;
+};
 /** The Partner's own dashboard: its state, rate, funnel, customers and their status, commissions, balance and payments. Reads only the records of ONE company and ONE partner. */
 export function partnerDashboard(
   state: PartnerState,

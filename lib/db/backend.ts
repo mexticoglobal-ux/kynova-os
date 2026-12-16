@@ -9,6 +9,13 @@ import {
   requestCreatorExecution,
 } from "@/lib/db/creator-executions";
 import { readPartnerPortal, readPartnerState, runPartnerCommand } from "@/lib/db/partners";
+import {
+  decidePartnerApplication,
+  getPartnerApplicationForUser,
+  listPartnerApplications,
+  resolvePartnerApplicationProgram,
+  submitPartnerApplication,
+} from "@/lib/db/partner-applications";
 import type { PartnerEvent } from "@/lib/contracts/platform/partners";
 import type { ExecutionPayload } from "@/lib/contracts/creator-execution";
 import type {
@@ -106,6 +113,17 @@ export function createBackend(client: SupabaseClient) {
     getMyPartnerPortal: (): Promise<PartnerPortalData | null> => readPartnerPortal(client),
     runPartnerCommand: (tenantId: string, event: PartnerEvent) =>
       runPartnerCommand(client, tenantId, event),
+    resolvePartnerApplicationProgram: () => resolvePartnerApplicationProgram(client),
+    getPartnerApplicationForUser: (tenantId: string) =>
+      getPartnerApplicationForUser(client, tenantId),
+    submitPartnerApplication: (input: Parameters<typeof submitPartnerApplication>[1]) =>
+      submitPartnerApplication(client, input),
+    listPartnerApplications: (tenantId: string) => listPartnerApplications(client, tenantId),
+    decidePartnerApplication: (
+      tenantId: string,
+      applicationId: string,
+      decision: "accepted" | "rejected",
+    ) => decidePartnerApplication(client, tenantId, applicationId, decision),
 
     // Companies
     createCompany: (name: string) => rpc<string>(client, "create_company", { p_name: name }),

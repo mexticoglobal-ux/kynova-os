@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Handshake } from "lucide-react";
+import { Handshake, Link as LinkIcon } from "lucide-react";
+import type { PartnerApplicationReview } from "@/lib/contracts/platform/partners";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -50,6 +51,9 @@ export function PartnersCenter({ tenantId, companyName }: Props) {
   const [category, setCategory] = useState<PartnerCategory>("referral");
   const [tierThresholds, setTierThresholds] = useState<TierThresholds>(DEFAULT_TIER_THRESHOLDS);
   const [strategicAgreementRef, setStrategicAgreementRef] = useState("");
+  const [applications, setApplications] = useState<PartnerApplicationReview[]>([]);
+  const [applicationsUnavailable, setApplicationsUnavailable] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,6 +70,20 @@ export function PartnersCenter({ tenantId, companyName }: Props) {
               : "No se pudo cargar Partners."),
         );
       setState(body.state);
+      try {
+        const applicationResponse = await fetch(
+          `/api/v1/partners/applications?tenantId=${encodeURIComponent(tenantId)}`,
+          { cache: "no-store" },
+        );
+        const applicationBody = (await applicationResponse.json()) as {
+          applications?: PartnerApplicationReview[];
+        };
+        setApplicationsUnavailable(!applicationResponse.ok);
+        setApplications(applicationResponse.ok ? (applicationBody.applications ?? []) : []);
+      } catch {
+        setApplicationsUnavailable(true);
+        setApplications([]);
+      }
       const loadedProgram = body.state.programs.find((item) => item.tenantId === tenantId);
       setTierThresholds(loadedProgram?.tierThresholds ?? DEFAULT_TIER_THRESHOLDS);
       setError(null);
@@ -99,6 +117,64 @@ export function PartnersCenter({ tenantId, companyName }: Props) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "No se pudo guardar el cambio.");
       return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyApplicationLink = async () => {
+    try {
+      const link = new URL("/partner-portal/apply", window.location.origin);
+      link.searchParams.set("tenantId", tenantId);
+      await navigator.clipboard.writeText(link.toString());
+      setInviteCopied(true);
+      window.setTimeout(() => setInviteCopied(false), 1800);
+    } catch {
+      setError("No se pudo copiar el enlace. Inténtalo desde el navegador en una conexión segura.");
+    }
+  };
+
+  const decideApplication = async (
+    application: PartnerApplicationReview,
+    decision: "accepted" | "rejected",
+  ) => {
+    if (decision === "accepted") {
+      const alreadyRegistered = state.partners.some(
+        (partner) =>
+          partner.tenantId === tenantId &&
+          partner.email.trim().toLowerCase() === application.email.trim().toLowerCase(),
+      );
+      if (!alreadyRegistered) {
+        const created = await command({
+          type: "partner.register",
+          name: application.name,
+          email: application.email,
+          kind: "person",
+          category: "referral",
+        });
+        if (!created) return;
+      }
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/v1/partners/applications", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ tenantId, applicationId: application.id, decision }),
+      });
+      if (!response.ok) throw new Error("No se pudo guardar la decisión.");
+      setApplications((current) =>
+        current.map((item) => (item.id === application.id ? { ...item, status: decision } : item)),
+      );
+      setNotice(
+        decision === "accepted"
+          ? "Solicitud aceptada y perfil partner creado en estado pendiente; falta aprobar su activación en la lista de Partners."
+          : "Solicitud rechazada.",
+      );
+      if (decision === "accepted") await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "No se pudo guardar la decisión.");
     } finally {
       setBusy(false);
     }
@@ -184,6 +260,16 @@ export function PartnersCenter({ tenantId, companyName }: Props) {
           >
             Guardar niveles
           </Button>
+          <div className="border-t border-line pt-4">
+            <p className="text-sm text-ink-muted">
+              Comparte un enlace para que la persona envíe sus datos. La solicitud queda pendiente y
+              no activa comisiones.
+            </p>
+            <Button className="mt-3" variant="secondary" onClick={() => void copyApplicationLink()}>
+              <LinkIcon aria-hidden className="h-4 w-4" />
+              {inviteCopied ? "Enlace copiado" : "Copiar enlace para solicitar ser partner"}
+            </Button>
+          </div>
         </Card>
       )}
 
@@ -229,6 +315,67 @@ export function PartnersCenter({ tenantId, companyName }: Props) {
               </Card>
             ))}
           </ul>
+
+          <Card className="space-y-4 p-5">
+            <div>
+              <h2 className="font-semibold">Solicitudes de partners</h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Las solicitudes no activan un partner automáticamente. Al aceptar se crea un perfil
+                pendiente de aprobación.
+              </p>
+            </div>
+            {applicationsUnavailable && (
+              <p role="status" className="text-sm text-warning">
+                La bandeja de solicitudes necesita que la migración de Preview esté aplicada.
+              </p>
+            )}
+            {applications.filter((item) => item.status === "pending").length === 0 ? (
+              <p className="text-sm text-ink-muted">No hay solicitudes pendientes.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {applications
+                  .filter((item) => item.status === "pending")
+                  .map((application) => (
+                    <li key={application.id} className="space-y-3 py-4">
+                      <div className="grid gap-1 text-sm sm:grid-cols-2">
+                        <p>
+                          <strong>{application.name}</strong> · {application.email}
+                        </p>
+                        <p className="text-ink-muted">
+                          {application.countryCode} · {application.phone}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Confirmó ser mayor de 18 años el{" "}
+                          {new Date(application.adultConfirmedAt).toLocaleDateString("es-CR")}.
+                        </p>
+                        {application.referralExperience && (
+                          <p className="text-ink-muted sm:col-span-2">
+                            Experiencia: {application.referralExperience}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void decideApplication(application, "accepted")}
+                        >
+                          Aceptar y crear perfil pendiente
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => void decideApplication(application, "rejected")}
+                        >
+                          Rechazar
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </Card>
 
           <Card className="space-y-4 p-5">
             <div>

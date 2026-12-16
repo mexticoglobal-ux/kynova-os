@@ -100,6 +100,9 @@ jobs:
       - name: Run secure partner portal and referral attribution tests
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_portal.sql
 
+      - name: Run partner application tests (verified identity, privacy and manual review)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/partner_applications.sql
+
       - name: Run WhatsApp reply tests (opt-out, approval, outbox retries, delivery states, isolation)
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/whatsapp_replies.sql
 

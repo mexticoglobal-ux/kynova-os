@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Copy, Handshake, Users, Wallet } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -135,6 +136,9 @@ export function PartnerPortal() {
             El acceso se concede al correo verificado que KYNOVA registró para el partner. No
             necesitas pertenecer a una empresa ni verás datos de otras compañías.
           </p>
+          <Link href="/partner-portal/apply" className={buttonClass("primary")}>
+            Solicitar ser partner
+          </Link>
         </Card>
       ) : (
         <>
