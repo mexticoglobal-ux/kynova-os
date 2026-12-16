@@ -198,6 +198,20 @@ describe("the catalog", () => {
 });
 
 describe("the partner: registration, code, link and state", () => {
+  it("allows the same administrator to register multiple distinct applicants", () => {
+    let { state } = world();
+    for (const email of ["first@partner.test", "second@partner.test"]) {
+      state = send(state, {
+        ...base(KYN, "jeffrey"),
+        at: at(),
+        type: "partner.register",
+        name: "Partner Test",
+        email,
+        kind: "person",
+      });
+    }
+    expect(state.partners.filter((partner) => partner.tenantId === KYN)).toHaveLength(3);
+  });
   it("registers a partner as pending with a unique code and link, and an administrator approves it", () => {
     let { state } = world();
     const ana = state.partners[0]!;

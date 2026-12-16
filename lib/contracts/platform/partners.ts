@@ -561,7 +561,7 @@ export function reducePartners(state: PartnerState, event: PartnerEvent): Partne
       if (
         state.partners.some(
           (item) =>
-            item.tenantId === tenantId && (item.email === email || item.actorId === event.actor),
+            item.tenantId === tenantId && item.email === email,
         )
       )
         return refuse("duplicate");
