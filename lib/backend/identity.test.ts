@@ -195,7 +195,7 @@ describe("the chain: sign-in, session, protected routes, company, role, Backend 
     const middleware = readFileSync(join(process.cwd(), "middleware.ts"), "utf8");
     for (const prefix of APP_PATHS) expect(middleware, prefix).toContain(`"/${prefix}"`);
     expect(middleware).toContain("getClaims");
-    expect(middleware).toContain("redirect(`/login?next=");
+    expect(middleware).toContain("redirect(loginPath(pathname, request.nextUrl.search))");
   });
 
   it("carries the company of the session through every call: a call for another company, or without a session, is refused before the module is touched", async () => {
