@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { keepPendingSignIn } from "@/lib/db/supabase-auth-cookies";
 import { getSupabaseSpikeConfig } from "@/lib/db/supabase-spike-config";
-import { APP_PATHS } from "@/lib/auth/paths";
+import { APP_PATHS, loginPath } from "@/lib/auth/paths";
 
 const NO_STORE = "private, no-store, max-age=0";
 
@@ -62,7 +62,7 @@ export async function middleware(request: NextRequest) {
   };
 
   if (!signedIn && isAppPath(pathname))
-    return redirect(`/login?next=${encodeURIComponent(pathname)}`);
+    return redirect(loginPath(pathname, request.nextUrl.search));
   if (signedIn && pathname === "/login") return redirect("/dashboard");
   return response;
 }
