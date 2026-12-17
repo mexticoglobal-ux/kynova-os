@@ -36,7 +36,13 @@ const statusText: Record<PartnerApplicationStatus, string> = {
   rejected: "El equipo revisó tu solicitud. Si necesitas más información, contacta a KYNOVA.",
 };
 
-export function PartnerApplicationForm({ initialTenantId }: { initialTenantId: string | null }) {
+export function PartnerApplicationForm({
+  initialTenantId,
+  accountEmail,
+}: {
+  initialTenantId: string | null;
+  accountEmail: string | null;
+}) {
   const [tenantId, setTenantId] = useState(initialTenantId ?? "");
   const [loading, setLoading] = useState(!initialTenantId);
   const [application, setApplication] = useState<PartnerApplicationSelf | null>(null);
@@ -144,6 +150,13 @@ export function PartnerApplicationForm({ initialTenantId }: { initialTenantId: s
           Completa tus datos para que el equipo revise tu solicitud. Enviar el formulario no activa
           un perfil, enlaces de referido ni comisiones.
         </p>
+        <div className="rounded-xl border border-line p-3 text-sm">
+          <p className="text-ink-muted">Correo de la cuenta para esta solicitud</p>
+          <p className="break-all font-semibold text-ink">{accountEmail ?? "No disponible"}</p>
+          <p className="mt-1 text-ink-muted">
+            Si este correo no es el tuyo, cierra sesión e inicia con tu propio correo antes de enviar.
+          </p>
+        </div>
       </Card>
 
       {error && (

@@ -38,5 +38,5 @@ export default async function PartnerApplicationPage({
         </Card>
       </main>
     );
-  return <PartnerApplicationForm initialTenantId={tenantId} />;
+  return <PartnerApplicationForm initialTenantId={tenantId} accountEmail={session.session.email} />;
 }
