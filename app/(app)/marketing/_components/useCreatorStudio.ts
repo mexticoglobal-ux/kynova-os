@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CREATOR_LIMITS, type ChannelBrief, type CreatorStudioState, type Idea, type IdeaPriority, type ProductionStage, type Video } from "@/lib/contracts/creator";
+import {
+  CREATOR_LIMITS,
+  type ChannelBrief,
+  type CreatorStudioState,
+  type Idea,
+  type IdeaPriority,
+  type ProductionStage,
+  type Video,
+} from "@/lib/contracts/creator";
 import {
   addIdea,
   emptyState,
@@ -52,7 +60,9 @@ function writeState(state: CreatorStudioState) {
 }
 
 function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 const nowIso = () => new Date().toISOString();
@@ -82,13 +92,17 @@ export function useCreatorStudio() {
   }, [state, ready]);
 
   const actions = {
-    updateBrief: (patch: Partial<ChannelBrief>) => setState((current) => updateBrief(current, patch)),
+    updateBrief: (patch: Partial<ChannelBrief>) =>
+      setState((current) => updateBrief(current, patch)),
     addIdea: (input: { title: string; note?: string; priority?: IdeaPriority }) => {
       const id = newId();
       const now = nowIso();
       setState((current) => addIdea(current, input, id, now));
     },
-    updateIdea: (id: string, patch: Partial<Pick<Idea, "title" | "note" | "priority" | "status">>) => setState((current) => updateIdea(current, id, patch)),
+    updateIdea: (
+      id: string,
+      patch: Partial<Pick<Idea, "title" | "note" | "priority" | "status">>,
+    ) => setState((current) => updateIdea(current, id, patch)),
     removeIdea: (id: string) => setState((current) => removeIdea(current, id)),
     /** Returns the id of the script that exists, or will exist, for the idea. */
     createScript: (ideaId: string): string => {
@@ -97,7 +111,12 @@ export function useCreatorStudio() {
       setState((current) => promoteIdea(current, ideaId, id, now));
       return id;
     },
-    updateVideo: (id: string, patch: Partial<Pick<Video, "title" | "hook" | "body" | "cta">> & { plannedDate?: string | null }) => {
+    updateVideo: (
+      id: string,
+      patch: Partial<Pick<Video, "title" | "hook" | "body" | "cta">> & {
+        plannedDate?: string | null;
+      },
+    ) => {
       const now = nowIso();
       setState((current) => updateVideo(current, id, patch, now));
     },

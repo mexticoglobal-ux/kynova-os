@@ -16,7 +16,8 @@ const ANSWERS = [
   copy.options.goal.automate,
 ];
 
-const progress = (current: number) => copy.progress.replace("{current}", String(current)).replace("{total}", "6");
+const progress = (current: number) =>
+  copy.progress.replace("{current}", String(current)).replace("{total}", "6");
 
 function startAssessment() {
   render(
@@ -65,7 +66,10 @@ describe("Business Assessment v0", () => {
 
     fireEvent.click(screen.getByRole("button", { name: copy.back }));
     expect(screen.getByText(progress(1))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: ANSWERS[0] })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: ANSWERS[0] })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     answer(ANSWERS[0] ?? "");
     answer(ANSWERS[1] ?? "");
@@ -73,23 +77,34 @@ describe("Business Assessment v0", () => {
 
     fireEvent.click(screen.getByRole("button", { name: copy.restart }));
     expect(screen.getByText(progress(1))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: ANSWERS[0] })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: ANSWERS[0] })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 
   it("summarizes only the given answers and links 2–3 recommended modules, then lets the user go back", () => {
     startAssessment();
     ANSWERS.forEach(answer);
 
-    const summary = screen.getByRole("heading", { name: copy.resultTitle }).parentElement as HTMLElement;
+    const summary = screen.getByRole("heading", { name: copy.resultTitle })
+      .parentElement as HTMLElement;
     for (const label of ANSWERS) expect(within(summary).getByText(label)).toBeInTheDocument();
 
-    const recommended = screen.getByRole("heading", { name: copy.recommendedTitle }).parentElement as HTMLElement;
+    const recommended = screen.getByRole("heading", { name: copy.recommendedTitle })
+      .parentElement as HTMLElement;
     const links = within(recommended).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/automation", "/clients", "/properties"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/automation",
+      "/clients",
+      "/properties",
+    ]);
     expect(links[0]).toHaveTextContent(es.nav.automation);
 
     // Each reason names the answers that really contributed, and only those.
-    expect(links[0]).toHaveTextContent(`${copy.labels.problem}: ${copy.options.problem.manualWork}`);
+    expect(links[0]).toHaveTextContent(
+      `${copy.labels.problem}: ${copy.options.problem.manualWork}`,
+    );
     expect(links[0]).not.toHaveTextContent(copy.labels.sector);
     expect(links[2]).toHaveTextContent(`${copy.labels.sector}: ${copy.options.sector.realEstate}`);
     expect(links[2]).not.toHaveTextContent(copy.labels.problem);
@@ -99,7 +114,10 @@ describe("Business Assessment v0", () => {
 
     fireEvent.click(screen.getByRole("button", { name: copy.back }));
     expect(screen.getByText(progress(6))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: ANSWERS[5] })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: ANSWERS[5] })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("starts every new view at the top of the NEX scroll area without losing answers", () => {
@@ -117,14 +135,20 @@ describe("Business Assessment v0", () => {
     expect(screen.getByText(progress(2))).toBeInTheDocument();
 
     scrollDownThen(() => fireEvent.click(screen.getByRole("button", { name: copy.back })));
-    expect(screen.getByRole("button", { name: ANSWERS[0] })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: ANSWERS[0] })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     ANSWERS.slice(0, 5).forEach(answer);
     scrollDownThen(() => answer(ANSWERS[5] ?? ""));
     expect(screen.getByRole("heading", { name: copy.resultTitle })).toBeInTheDocument();
 
     scrollDownThen(() => fireEvent.click(screen.getByRole("button", { name: copy.back })));
-    expect(screen.getByRole("button", { name: ANSWERS[5] })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: ANSWERS[5] })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("never writes the answers to localStorage", () => {

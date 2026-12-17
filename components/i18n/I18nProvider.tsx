@@ -1,7 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY, LOCALE_TAGS, isLocale, type Locale } from "@/lib/i18n/config";
+import {
+  DEFAULT_LOCALE,
+  LOCALE_STORAGE_KEY,
+  LOCALE_TAGS,
+  isLocale,
+  type Locale,
+} from "@/lib/i18n/config";
 import { defaultMessages, loadMessages, type Messages } from "@/lib/i18n/messages";
 
 type I18nContextValue = {

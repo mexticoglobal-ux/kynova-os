@@ -9,6 +9,7 @@
 El spike admitirá ambos métodos de entrada que Supabase puede enviar desde `signInWithOtp`: el formulario existente para códigos de 6–10 dígitos y un callback SSR para enlaces mágicos mediante PKCE. La solicitud incluirá una URL de retorno fija de la aplicación; el callback intercambiará el código PKCE con `exchangeCodeForSession`, escribirá la sesión en cookies seguras y redirigirá a `/spike`. No se permitirá un destino de retorno proporcionado por el usuario.
 
 **Origen de confianza (dos capas independientes).** `request.url` se deriva de cabeceras, así que no se usa tal cual para construir `emailRedirectTo`:
+
 1. **En la aplicación:** `spikeCallbackUrl` (`lib/db/supabase-spike-config.ts`) solo devuelve el callback si el origen de la petición está en `SPIKE_ALLOWED_ORIGINS`: `http://localhost:3000` (`next dev`), `http://localhost:8787` (`npm run preview`) y el Worker de Preview `https://kynova-os-preview.novamarketingstudiocr.workers.dev`. Cualquier otro origen recibe `403 origin_not_allowed` y no se envía ningún correo. La lista no incluye producción.
 2. **En Supabase:** la lista de Redirect URLs, que debe contener el callback de esos mismos orígenes.
 

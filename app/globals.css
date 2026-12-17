@@ -2,32 +2,485 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  KYNOVA Design System V3.
+  One visual system, two themes: Obsidian Gold (a warm charcoal canvas with gold accents) and Ivory Champagne (warm paper with deep gold accents).
+  Colors are RGB triplets so Tailwind can add opacity (`bg-primary/15`). Both themes declare exactly the same token names
+  (checked by app/design-tokens.test.ts), so a theme change never touches a component. No theme uses pure black or pure white
+  as the page background. Nothing else in the product declares a color: app/design-system-audit.test.ts enforces it.
+  The look of every shared piece (glass cards, buttons, fields, tabs, tables, figures, navigation, skeletons) lives in this file only.
+*/
+:root,
+[data-theme="nova-dark"] {
+  color-scheme: dark;
+  --canvas: 14 13 10;
+  --surface: 23 21 16;
+  --raised: 35 31 23;
+  --raised-strong: 50 43 29;
+  --shade: 9 9 8;
+  --scrim: 3 3 2;
+  --glass: 24 22 16;
+  --line: 75 61 32;
+  --line-soft: 49 42 27;
+  --line-strong: 101 81 39;
+  --ink: 242 237 223;
+  --ink-soft: 211 201 177;
+  --ink-muted: 165 151 121;
+  --primary: 230 184 79;
+  --primary-deep: 185 132 36;
+  --primary-soft: 242 210 135;
+  --on-primary: 29 23 13;
+  --accent: 238 196 98;
+  --accent-soft: 250 224 161;
+  --on-accent: 29 23 13;
+  --success: 52 211 153;
+  --warning: 251 191 36;
+  --danger: 248 113 113;
+  --danger-soft: 252 165 165;
+  --aurora-a: 230 184 79;
+  --aurora-b: 124 87 29;
+  --aurora-strength: 0.22;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 18px 50px -22px rgb(7 5 0 / 0.8);
+  --shadow-raised: 0 14px 40px -14px rgb(7 5 0 / 0.85);
+  --shadow-glow: 0 10px 30px -10px rgb(185 132 36 / 0.52);
+}
+
+[data-theme="nova-light"] {
+  color-scheme: light;
+  --canvas: 248 245 237;
+  --surface: 255 253 247;
+  --raised: 239 232 216;
+  --raised-strong: 228 216 191;
+  --shade: 243 239 229;
+  --scrim: 22 18 12;
+  --glass: 255 253 247;
+  --line: 217 201 166;
+  --line-soft: 232 224 204;
+  --line-strong: 167 140 87;
+  --ink: 30 27 21;
+  --ink-soft: 69 60 43;
+  --ink-muted: 103 91 67;
+  --primary: 146 101 21;
+  --primary-deep: 110 73 13;
+  --primary-soft: 100 68 19;
+  --on-primary: 255 251 241;
+  --accent: 128 91 20;
+  --accent-soft: 107 73 13;
+  --on-accent: 255 251 241;
+  --success: 4 120 87;
+  --warning: 146 82 5;
+  --danger: 185 28 28;
+  --danger-soft: 153 27 27;
+  --aurora-a: 208 161 59;
+  --aurora-b: 147 105 30;
+  --aurora-strength: 0.12;
+  --shadow-card: 0 1px 2px rgb(30 27 21 / 0.05), 0 18px 40px -22px rgb(78 59 20 / 0.22);
+  --shadow-raised: 0 12px 30px -12px rgb(78 59 20 / 0.24);
+  --shadow-glow: 0 10px 26px -10px rgb(146 101 21 / 0.42);
+}
+
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
-  background: theme("colors.bg");
-  color: #fafafa;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
   font-family: theme("fontFamily.sans");
+  font-feature-settings:
+    "cv11" 1,
+    "ss01" 1;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* the installed app (PWA) never hides content behind a notch or the home indicator */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
-.glass {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  border-radius: theme("borderRadius.card");
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.04) inset,
-    0 10px 40px -12px rgba(0, 0, 0, 0.6);
-}
-
-.glow {
+/* The two lights behind the whole product. A fixed layer: it costs one paint, never scrolls and never blocks a click. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
-    radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.35), transparent),
-    radial-gradient(40% 40% at 80% 20%, rgba(124, 58, 237, 0.3), transparent);
+    radial-gradient(
+      56% 42% at 12% -6%,
+      rgb(var(--aurora-a) / var(--aurora-strength)),
+      transparent 72%
+    ),
+    radial-gradient(
+      42% 36% at 100% 0%,
+      rgb(var(--aurora-b) / calc(var(--aurora-strength) * 0.55)),
+      transparent 70%
+    );
+}
+
+/* One focus ring for the whole product: visible on both themes, only for keyboard users. */
+:focus-visible {
+  outline: 2px solid rgb(var(--primary-soft));
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(var(--primary) / 0.35);
+}
+
+/* Premium type: a display face for headings and figures, the text face for everything else. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: theme("fontFamily.display");
+    letter-spacing: -0.02em;
+  }
+}
+
+/*
+  Shared building blocks. Components use these through components/ui (Button, Card, Badge, Tabs, Table, Stat, Dialog, fields);
+  nothing else should restyle them, so the whole product changes in one place.
+*/
+@layer components {
+  /* Glass: a translucent tinted surface over the page lights, with a soft edge. */
+  .card {
+    background: linear-gradient(160deg, rgb(var(--glass) / 0.8), rgb(var(--glass) / 0.55));
+    border: 1px solid rgb(var(--line) / 0.85);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    border-radius: theme("borderRadius.card");
+    box-shadow: var(--shadow-card);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  /* The hero light of a page header and of large panels. */
+  .glow {
+    background:
+      radial-gradient(60% 55% at 50% 0%, rgb(var(--aurora-a) / 0.34), transparent),
+      radial-gradient(40% 40% at 88% 12%, rgb(var(--aurora-b) / 0.2), transparent);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease,
+      box-shadow 0.18s ease,
+      filter 0.18s ease,
+      transform 0.18s ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary-deep)));
+    color: rgb(var(--on-primary));
+    border: 1px solid rgb(var(--accent) / 0.3);
+    box-shadow: var(--shadow-glow);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+  .btn-secondary {
+    background: rgb(var(--raised) / 0.7);
+    color: rgb(var(--ink-soft));
+    border: 1px solid rgb(var(--line));
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: rgb(var(--raised-strong) / 0.8);
+    border-color: rgb(var(--accent) / 0.45);
+    color: rgb(var(--ink));
+  }
+  .btn-accent {
+    background: linear-gradient(135deg, rgb(var(--accent)), rgb(var(--accent-soft)));
+    color: rgb(var(--on-accent));
+  }
+  .btn-accent:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 8px 24px -10px rgb(var(--accent) / 0.7);
+  }
+  .btn-ghost {
+    color: rgb(var(--ink-muted));
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgb(var(--raised) / 0.8);
+    color: rgb(var(--ink));
+  }
+  .btn-sm {
+    padding: 0.375rem 0.875rem;
+    font-size: 0.8125rem;
+  }
+  .btn-md {
+    padding: 0.5625rem 1.125rem;
+    font-size: 0.875rem;
+  }
+  .btn-lg {
+    padding: 0.8125rem 1.75rem;
+    font-size: 1rem;
+  }
+
+  /* Fields. `.field` is the full-size input of forms; `.field-sm` is the compact one of toolbars and tables. */
+  .field,
+  .field-sm {
+    border-radius: 0.875rem;
+    border: 1px solid rgb(var(--line-strong) / 0.8);
+    background: rgb(var(--shade) / 0.85);
+    box-shadow: inset 0 1px 2px rgb(0 4 22 / 0.18);
+    color: rgb(var(--ink));
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      background-color 0.18s ease;
+  }
+  .field {
+    width: 100%;
+    padding: 0.6875rem 0.9375rem;
+    font-size: 0.875rem;
+  }
+  .field-sm {
+    padding: 0.4375rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .field::placeholder,
+  .field-sm::placeholder {
+    color: rgb(var(--ink-muted));
+  }
+  .field:hover,
+  .field-sm:hover {
+    border-color: rgb(var(--accent) / 0.5);
+  }
+  .field:focus-visible,
+  .field-sm:focus-visible {
+    outline: none;
+    border-color: rgb(var(--accent));
+    background: rgb(var(--shade));
+    box-shadow: 0 0 0 3px rgb(var(--accent) / 0.25);
+  }
+  .field:disabled,
+  .field-sm:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Tabs: one segmented control, scrollable on a phone, the same markup everywhere (components/ui/Tabs). */
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--line-soft));
+    background: rgb(var(--shade) / 0.8);
+    scrollbar-width: none;
+    width: fit-content;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    border-radius: 9999px;
+    padding: 0.4375rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: rgb(var(--ink-muted));
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  .tab:hover {
+    color: rgb(var(--ink));
+    background: rgb(var(--raised) / 0.8);
+  }
+  .tab[aria-selected="true"] {
+    background: linear-gradient(135deg, rgb(var(--primary)), rgb(var(--primary-deep)));
+    color: rgb(var(--on-primary));
+    box-shadow: var(--shadow-glow);
+  }
+
+  /* Tables: every data table of the product reads the same, and scrolls sideways on a phone instead of breaking the page. */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 0.875rem;
+    border: 1px solid rgb(var(--line-soft));
+    background: rgb(var(--shade) / 0.35);
+    -webkit-overflow-scrolling: touch;
+  }
+  main table {
+    border-collapse: collapse;
+  }
+  main thead th {
+    background: rgb(var(--shade) / 0.7);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--ink-muted));
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+  main tbody tr {
+    border-top: 1px solid rgb(var(--line-soft));
+    transition: background-color 0.15s ease;
+  }
+  main tbody tr:nth-child(even) {
+    background: rgb(var(--raised) / 0.16);
+  }
+  main tbody tr:hover {
+    background: rgb(var(--primary) / 0.1);
+  }
+
+  /* Figures: a quiet label, a large number, an optional note. The hierarchy of every dashboard, with a light line on top. */
+  .stat {
+    position: relative;
+    overflow: hidden;
+    padding: 1.25rem 1.375rem;
+  }
+  .stat::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgb(var(--primary)), rgb(var(--accent)) 55%, transparent);
+    opacity: 0.85;
+  }
+  .stat-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(var(--ink-muted));
+  }
+  .stat-value {
+    margin-top: 0.4375rem;
+    font-family: theme("fontFamily.display");
+    font-size: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-hint {
+    margin-top: 0.4375rem;
+    font-size: 0.75rem;
+    color: rgb(var(--ink-muted));
+  }
+
+  /* Navigation: the sidebar and the menu of a phone share one item, marked with the current theme's primary color. */
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: 0.875rem;
+    padding: 0.5625rem 0.75rem;
+    color: rgb(var(--ink-muted));
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease;
+  }
+  .nav-item:hover {
+    background: rgb(var(--raised) / 0.7);
+    color: rgb(var(--ink));
+  }
+  .nav-item[aria-current="page"] {
+    background: linear-gradient(90deg, rgb(var(--primary) / 0.26), rgb(var(--primary) / 0.05));
+    color: rgb(var(--ink));
+  }
+  .nav-item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgb(var(--accent)), rgb(var(--primary)));
+  }
+
+  /* The top bar: glass over the page lights, with a hairline under it on a phone. */
+  .app-header {
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    background: rgb(
+      var(--canvas)
+    ); /* solid: the page scrolls under the bar and its text must never show through */
+  }
+
+  /* Empty states: a halo that breathes slowly behind the icon. */
+  .empty-halo {
+    background: radial-gradient(60% 60% at 50% 0%, rgb(var(--aurora-a) / 0.18), transparent 75%);
+  }
+
+  /* Dialogs: a card over a scrim. */
+  .dialog-scrim {
+    background: rgb(var(--scrim) / 0.72);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  /* The skip link is the first thing a keyboard user reaches. */
+  .skip-link {
+    position: fixed;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    border-radius: 0.875rem;
+    background: rgb(var(--primary));
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(var(--on-primary));
+    transition: top 0.15s ease;
+  }
+  .skip-link:focus-visible {
+    top: 1rem;
+  }
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+    border-color: rgb(var(--accent) / 0.4);
+    box-shadow:
+      var(--shadow-raised),
+      0 0 0 1px rgb(var(--accent) / 0.1);
+  }
+}
+
+/* Where blur is not available, or a person asks for less transparency, a card is solid: the text never depends on what is behind it. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card,
+  .app-header {
+    background: rgb(var(--surface));
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card,
+  .app-header {
+    background: rgb(var(--surface));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

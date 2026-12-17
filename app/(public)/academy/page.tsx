@@ -1,13 +1,13 @@
-import { ComingSoon } from "@/components/public/ComingSoon";
+import { PublicShowcasePage } from "@/components/public/PublicShowcasePage";
 import { es } from "@/lib/i18n/messages/es";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata({
-  title: es.comingSoon.pages.academy.title,
-  description: es.comingSoon.pages.academy.body,
+  title: es.publicPages.academy.title,
+  description: es.publicPages.academy.subtitle,
   path: "/academy",
 });
 
 export default function AcademyPage() {
-  return <ComingSoon page="academy" />;
+  return <PublicShowcasePage page="academy" />;
 }

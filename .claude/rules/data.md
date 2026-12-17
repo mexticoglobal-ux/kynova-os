@@ -7,12 +7,15 @@ paths:
 # Regla Datos
 
 ## Propósito
+
 Garantizar un modelo de datos íntegro, aislado por tenant, evolutivo y seguro en Supabase.
 
 ## Cuándo se activa
+
 Al crear o modificar migraciones, políticas RLS, seeds, configuración de Supabase o la capa de acceso `lib/db/`.
 
 ## Reglas obligatorias
+
 1. Toda tabla de negocio tiene `tenant_id` no nulo y políticas RLS explícitas por operación.
 2. RLS y políticas se crean en la misma migración que crea la tabla.
 3. Las migraciones aplicadas son inmutables; todo cambio va en una migración nueva.
@@ -28,6 +31,7 @@ Al crear o modificar migraciones, políticas RLS, seeds, configuración de Supab
 13. Los seeds contienen solo datos ficticios.
 
 ## Checklist
+
 - [ ] Toda tabla nueva tiene `tenant_id`, RLS y políticas por operación.
 - [ ] Migración nueva, atómica y con plan de reversión.
 - [ ] Sin cambios destructivos en una sola fase.
@@ -37,10 +41,12 @@ Al crear o modificar migraciones, políticas RLS, seeds, configuración de Supab
 - [ ] Tests de aislamiento entre tenants añadidos o actualizados.
 
 ## Definición de terminado
+
 La migración se aplica limpia sobre una base local nueva, tipos regenerados, tests de aislamiento entre
 tenants y verificación de `AGENTS.md` §7.9 en verde, checklist completo y `/security-review` ejecutado.
 
 ## Referencias
+
 - Tenancy, acceso por `lib/db/`, secretos y aprobación en producción: `AGENTS.md` §7.1, §7.3, §7.6 y §7.11.
 - Clasificación L + ADR para cambios de datos: `AGENTS.md` §5.
 - Modelado, ciclo de vida y consultas: `framework/standards/data.md`.

@@ -10,20 +10,20 @@ Si la tarea es L o tiene banderas de datos, auth o infraestructura, trabaja en m
 
 Entrega el brief con estos campos, ajustando la profundidad al tamaño:
 
-| Campo | S | M | L |
-|-------|---|---|---|
-| Clasificación: tipo · tamaño · banderas | ✓ | ✓ | ✓ |
-| Objetivo en una frase | | ✓ | ✓ |
-| Alcance incluido y excluido | | ✓ | ✓ |
-| Áreas y módulos afectados | | ✓ | ✓ |
-| Workflow, Skills y agentes, con motivo | ✓ | ✓ | ✓ |
-| Reutilización: qué existe y se aprovecha | | ✓ | ✓ |
-| Chequeo de `AGENTS.md` §7 y ADRs vigentes | | ✓ | ✓ |
-| Alternativas descartadas | | | ✓ |
-| Fases con criterio de verificación | | | ✓ |
-| ADR requerido | | si aplica | ✓ |
-| Criterios de terminado | | ✓ | ✓ |
-| Aprobación requerida | | si hay banderas | ✓ |
+| Campo                                     | S   | M               | L   |
+| ----------------------------------------- | --- | --------------- | --- |
+| Clasificación: tipo · tamaño · banderas   | ✓   | ✓               | ✓   |
+| Objetivo en una frase                     |     | ✓               | ✓   |
+| Alcance incluido y excluido               |     | ✓               | ✓   |
+| Áreas y módulos afectados                 |     | ✓               | ✓   |
+| Workflow, Skills y agentes, con motivo    | ✓   | ✓               | ✓   |
+| Reutilización: qué existe y se aprovecha  |     | ✓               | ✓   |
+| Chequeo de `AGENTS.md` §7 y ADRs vigentes |     | ✓               | ✓   |
+| Alternativas descartadas                  |     |                 | ✓   |
+| Fases con criterio de verificación        |     |                 | ✓   |
+| ADR requerido                             |     | si aplica       | ✓   |
+| Criterios de terminado                    |     | ✓               | ✓   |
+| Aprobación requerida                      |     | si hay banderas | ✓   |
 
 Si algo bloquea la decisión, haz solo las preguntas que cambian el resultado, cada una con una opción recomendada.
 Termina indicando el siguiente paso: ejecutar, aprobar o responder preguntas.

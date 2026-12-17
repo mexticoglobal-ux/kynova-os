@@ -30,7 +30,8 @@ const profile = {
 };
 
 const fetchMock = vi.fn();
-const reply = (status: number, body: unknown) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
+const reply = (status: number, body: unknown) =>
+  Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
 
 function renderProfile() {
   return render(
@@ -41,13 +42,22 @@ function renderProfile() {
 }
 
 const field = (label: string) => screen.getByLabelText(label);
-const lastCall = () => fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [string, RequestInit];
+const lastCall = () =>
+  fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [string, RequestInit];
 
 async function fillEmptyProfile() {
   await screen.findByLabelText(copy.fields.tradeName);
   fireEvent.change(field(copy.fields.country), { target: { value: "cr" } });
-  const answers = { sector: "retail", teamSize: "solo", channel: "social", crm: "none", problem: "cash", goal: "controlFinances" };
-  for (const question of ASSESSMENT_QUESTIONS) fireEvent.change(field(labels[question]), { target: { value: answers[question] } });
+  const answers = {
+    sector: "retail",
+    teamSize: "solo",
+    channel: "social",
+    crm: "none",
+    problem: "cash",
+    goal: "controlFinances",
+  };
+  for (const question of ASSESSMENT_QUESTIONS)
+    fireEvent.change(field(labels[question]), { target: { value: answers[question] } });
 }
 
 beforeEach(() => {
@@ -117,8 +127,18 @@ describe("CompanyProfile: loading", () => {
     ["unavailable", 503, { error: "unavailable" }, copy.errors.unavailable],
     ["a 401 without a code", 401, null, copy.errors.unauthorized],
     ["an unreadable error", 500, null, copy.errors.unavailable],
-    ["a payload that does not match the contract", 200, { tenant: { id: "x" }, profile: null }, copy.errors.unavailable],
-    ["a profile with an out-of-domain value", 200, { tenant: owner, profile: { ...profile, sector: "other-sector" } }, copy.errors.unavailable],
+    [
+      "a payload that does not match the contract",
+      200,
+      { tenant: { id: "x" }, profile: null },
+      copy.errors.unavailable,
+    ],
+    [
+      "a profile with an out-of-domain value",
+      200,
+      { tenant: owner, profile: { ...profile, sector: "other-sector" } },
+      copy.errors.unavailable,
+    ],
   ])("reports %s with an alert and no form", async (_name, status, body, message) => {
     fetchMock.mockReturnValue(reply(status, body));
     renderProfile();
@@ -131,7 +151,10 @@ describe("CompanyProfile: loading", () => {
   it("offers the sign-in link only when there is no session", async () => {
     fetchMock.mockReturnValue(reply(401, { error: "unauthorized" }));
     renderProfile();
-    expect(await screen.findByRole("link", { name: copy.signIn })).toHaveAttribute("href", "/spike/login");
+    expect(await screen.findByRole("link", { name: copy.signIn })).toHaveAttribute(
+      "href",
+      "/spike/login",
+    );
 
     fetchMock.mockReset();
     fetchMock.mockReturnValue(reply(404, { error: "no_tenant" }));
@@ -162,7 +185,20 @@ describe("CompanyProfile: editing and saving", () => {
 
     // The country is typed in lower case and normalized; the language falls back to the interface language.
     expect(field(copy.fields.country)).toHaveValue("CR");
-    fetchMock.mockReturnValueOnce(reply(200, { tenant: owner, profile: { ...profile, sector: "retail", teamSize: "solo", channel: "social", crm: "none", problem: "cash", goal: "controlFinances" } }));
+    fetchMock.mockReturnValueOnce(
+      reply(200, {
+        tenant: owner,
+        profile: {
+          ...profile,
+          sector: "retail",
+          teamSize: "solo",
+          channel: "social",
+          crm: "none",
+          problem: "cash",
+          goal: "controlFinances",
+        },
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: copy.save }));
 
     expect(await screen.findByText(copy.saved)).toBeInTheDocument();
@@ -190,13 +226,23 @@ describe("CompanyProfile: editing and saving", () => {
     renderProfile();
     await screen.findByLabelText(copy.fields.tradeName);
 
-    fireEvent.change(field(copy.fields.tradeName), { target: { value: "  Empresa A renombrada  " } });
+    fireEvent.change(field(copy.fields.tradeName), {
+      target: { value: "  Empresa A renombrada  " },
+    });
     fireEvent.change(field(copy.fields.language), { target: { value: "en" } });
-    fetchMock.mockReturnValueOnce(reply(200, { tenant: owner, profile: { ...profile, tradeName: "Empresa A renombrada", locale: "en" } }));
+    fetchMock.mockReturnValueOnce(
+      reply(200, {
+        tenant: owner,
+        profile: { ...profile, tradeName: "Empresa A renombrada", locale: "en" },
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: copy.save }));
 
     await screen.findByText(copy.saved);
-    expect(JSON.parse(String(lastCall()[1].body))).toMatchObject({ tradeName: "Empresa A renombrada", locale: "en" });
+    expect(JSON.parse(String(lastCall()[1].body))).toMatchObject({
+      tradeName: "Empresa A renombrada",
+      locale: "en",
+    });
     expect(field(copy.fields.tradeName)).toHaveValue("Empresa A renombrada");
   });
 

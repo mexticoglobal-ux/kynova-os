@@ -36,50 +36,51 @@ const SECTOR_MODULE: Partial<Record<AssessmentOption<"sector">, RecommendableMod
 };
 
 // Deterministic rules: each answer adds points to modules. No data beyond the user's own answers is used.
-export const ASSESSMENT_RULES: { [Q in AssessmentQuestion]: Record<AssessmentOption<Q>, Points> } = {
-  sector: {
-    realEstate: { properties: 3, sales: 1 },
-    marketingAgency: { marketing: 2, clients: 1 },
-    professionalServices: { clients: 1, finance: 1 },
-    // Digital product: usage and growth metrics, and online acquisition.
-    software: { analytics: 2, marketing: 1 },
-    retail: { sales: 2 },
-    other: {},
-  },
-  teamSize: {
-    solo: { automation: 1 },
-    small: {},
-    medium: { automation: 1, analytics: 1 },
-    large: { analytics: 2, automation: 1 },
-  },
-  channel: {
-    web: { marketing: 1, analytics: 1 },
-    social: { marketing: 2 },
-    referrals: { clients: 2 },
-    ads: { marketing: 2, analytics: 1 },
-    inPerson: { sales: 2 },
-  },
-  crm: {
-    none: { clients: 2, sales: 1 },
-    spreadsheets: { clients: 2, automation: 1 },
-    basicTool: { sales: 1 },
-    fullCrm: { automation: 1, analytics: 1 },
-  },
-  problem: {
-    leads: { marketing: 3, sales: 1 },
-    followUp: { sales: 3, clients: 2 },
-    cash: { finance: 3 },
-    manualWork: { automation: 3 },
-    visibility: { analytics: 3 },
-  },
-  goal: {
-    moreSales: { sales: 2, marketing: 1 },
-    organizeClients: { clients: 2 },
-    automate: { automation: 2 },
-    controlFinances: { finance: 2 },
-    understandData: { analytics: 2 },
-  },
-};
+export const ASSESSMENT_RULES: { [Q in AssessmentQuestion]: Record<AssessmentOption<Q>, Points> } =
+  {
+    sector: {
+      realEstate: { properties: 3, sales: 1 },
+      marketingAgency: { marketing: 2, clients: 1 },
+      professionalServices: { clients: 1, finance: 1 },
+      // Digital product: usage and growth metrics, and online acquisition.
+      software: { analytics: 2, marketing: 1 },
+      retail: { sales: 2 },
+      other: {},
+    },
+    teamSize: {
+      solo: { automation: 1 },
+      small: {},
+      medium: { automation: 1, analytics: 1 },
+      large: { analytics: 2, automation: 1 },
+    },
+    channel: {
+      web: { marketing: 1, analytics: 1 },
+      social: { marketing: 2 },
+      referrals: { clients: 2 },
+      ads: { marketing: 2, analytics: 1 },
+      inPerson: { sales: 2 },
+    },
+    crm: {
+      none: { clients: 2, sales: 1 },
+      spreadsheets: { clients: 2, automation: 1 },
+      basicTool: { sales: 1 },
+      fullCrm: { automation: 1, analytics: 1 },
+    },
+    problem: {
+      leads: { marketing: 3, sales: 1 },
+      followUp: { sales: 3, clients: 2 },
+      cash: { finance: 3 },
+      manualWork: { automation: 3 },
+      visibility: { analytics: 3 },
+    },
+    goal: {
+      moreSales: { sales: 2, marketing: 1 },
+      organizeClients: { clients: 2 },
+      automate: { automation: 2 },
+      controlFinances: { finance: 2 },
+      understandData: { analytics: 2 },
+    },
+  };
 
 function pointsFor<Q extends AssessmentQuestion>(question: Q, answers: AssessmentAnswers): Points {
   return ASSESSMENT_RULES[question][answers[question]];
@@ -95,7 +96,8 @@ function hash(text: string): number {
   return value >>> 0;
 }
 
-const strongestPoints = (item: AssessmentRecommendation) => Math.max(...item.basedOn.map((evidence) => evidence.points));
+const strongestPoints = (item: AssessmentRecommendation) =>
+  Math.max(...item.basedOn.map((evidence) => evidence.points));
 
 /**
  * Every module with evidence, best first. Ties are broken by (1) how many answers support the module,
@@ -106,7 +108,9 @@ export function rankModules(answers: AssessmentAnswers): AssessmentRecommendatio
   const byModule = new Map<RecommendableModule, AssessmentRecommendation>();
 
   for (const question of ASSESSMENT_QUESTIONS) {
-    for (const [module, points] of Object.entries(pointsFor(question, answers)) as Array<[RecommendableModule, number]>) {
+    for (const [module, points] of Object.entries(pointsFor(question, answers)) as Array<
+      [RecommendableModule, number]
+    >) {
       const entry = byModule.get(module) ?? { module, score: 0, basedOn: [] };
       entry.score += points;
       entry.basedOn.push({ question, option: answers[question], points });
@@ -127,7 +131,8 @@ export function rankModules(answers: AssessmentAnswers): AssessmentRecommendatio
 export function recommendModules(answers: AssessmentAnswers): AssessmentRecommendation[] {
   const ranked = rankModules(answers);
   const selected = ranked.filter(
-    (item, index) => index < MIN_RECOMMENDATIONS || (index < MAX_RECOMMENDATIONS && item.score >= MIN_THIRD_SCORE),
+    (item, index) =>
+      index < MIN_RECOMMENDATIONS || (index < MAX_RECOMMENDATIONS && item.score >= MIN_THIRD_SCORE),
   );
 
   const pinned = SECTOR_MODULE[answers.sector];

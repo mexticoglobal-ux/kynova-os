@@ -17,7 +17,14 @@ beforeEach(() => {
   });
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ tenant: { id: TENANT_ID, name: "Empresa de prueba A", role: "owner" }, profile: null }) }),
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        tenant: { id: TENANT_ID, name: "Empresa de prueba A", role: "owner" },
+        profile: null,
+      }),
+    }),
   );
 });
 
@@ -32,12 +39,22 @@ describe("Settings page", () => {
     );
 
     const pageTitle = screen.getByRole("heading", { level: 1, name: es.modules.settings.title });
-    const profileTitle = await screen.findByRole("heading", { level: 2, name: es.companyProfile.title });
-    const demoTable = screen.getByRole("heading", { level: 2, name: es.modules.settings.tableTitle });
+    const profileTitle = await screen.findByRole("heading", {
+      level: 2,
+      name: es.companyProfile.title,
+    });
+    const demoTable = screen.getByRole("heading", {
+      level: 2,
+      name: es.modules.settings.tableTitle,
+    });
 
     // Document order: header, then the real profile, then the demo content.
-    expect(pageTitle.compareDocumentPosition(profileTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(profileTitle.compareDocumentPosition(demoTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      pageTitle.compareDocumentPosition(profileTitle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      profileTitle.compareDocumentPosition(demoTable) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getAllByText(es.common.demoData).length).toBeGreaterThan(0);
   });
 });

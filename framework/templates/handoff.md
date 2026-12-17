@@ -4,6 +4,7 @@
 > Se escribe al interrumpir una tarea M o L y se elimina al cerrarla con `kyn-ship`.
 
 **{{Nombre de la tarea}}**
+
 - **Fecha:** {{AAAA-MM-DD}}
 - **Clasificación:** {{tipo · tamaño · banderas}}
 - **Workflow:** {{W2 · W3 · W4}}

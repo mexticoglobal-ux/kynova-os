@@ -13,12 +13,15 @@ paths:
 # Regla Arquitectura
 
 ## Propósito
+
 Preservar una arquitectura modular, coherente y evolutiva durante toda la vida de KYNOVA OS.
 
 ## Cuándo se activa
+
 Al tocar la capa compartida (`lib/`), configuración, tipos globales, dependencias, configuración de plataforma o ADRs.
 
 ## Reglas obligatorias
+
 1. Dirección de dependencias: `app/` → módulos → `lib/contracts/`; la infraestructura (`lib/db/`, `lib/ai/`) solo se consume desde servidor.
 2. `lib/contracts/` no depende de ninguna otra capa del proyecto.
 3. Un módulo no importa internals de otro; la comunicación entre módulos es solo por contratos.
@@ -35,6 +38,7 @@ Al tocar la capa compartida (`lib/`), configuración, tipos globales, dependenci
 14. Las abstracciones se introducen solo cuando existen al menos dos usos reales.
 
 ## Checklist
+
 - [ ] Dirección de dependencias respetada.
 - [ ] Sin imports entre internals de módulos.
 - [ ] Sin duplicación de utilidades, tipos, esquemas ni constantes.
@@ -45,5 +49,6 @@ Al tocar la capa compartida (`lib/`), configuración, tipos globales, dependenci
 - [ ] Deuda técnica registrada.
 
 ## Definición de terminado
+
 Typecheck, lint, tests y build en verde; checklist completo; ninguna regla no negociable de `AGENTS.md` §7
 vulnerada; los ADRs y `docs/STATE.md` reflejan el estado real del código.

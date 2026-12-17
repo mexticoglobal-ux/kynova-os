@@ -10,15 +10,43 @@ describe("spike response cache policy", () => {
   });
 
   it("accepts only same-origin mutations", () => {
-    expect(hasSameOrigin(new Request("https://kynova.test/api/spike", { method: "POST", headers: { Origin: "https://kynova.test" } }))).toBe(true);
-    expect(hasSameOrigin(new Request("https://kynova.test/api/spike", { method: "POST", headers: { Origin: "https://attacker.test" } }))).toBe(false);
-    expect(hasSameOrigin(new Request("https://kynova.test/api/spike", { method: "POST" }))).toBe(false);
+    expect(
+      hasSameOrigin(
+        new Request("https://kynova.test/api/spike", {
+          method: "POST",
+          headers: { Origin: "https://kynova.test" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      hasSameOrigin(
+        new Request("https://kynova.test/api/spike", {
+          method: "POST",
+          headers: { Origin: "https://attacker.test" },
+        }),
+      ),
+    ).toBe(false);
+    expect(hasSameOrigin(new Request("https://kynova.test/api/spike", { method: "POST" }))).toBe(
+      false,
+    );
   });
 
   it("limits form bodies before parsing them", () => {
-    expect(isWithinBodyLimit(new Request("https://kynova.test/api/spike", { headers: { "content-length": "4096" } }))).toBe(true);
-    expect(isWithinBodyLimit(new Request("https://kynova.test/api/spike", { headers: { "content-length": "4097" } }))).toBe(false);
-    expect(isWithinBodyLimit(new Request("https://kynova.test/api/spike", { headers: { "content-length": "invalid" } }))).toBe(false);
+    expect(
+      isWithinBodyLimit(
+        new Request("https://kynova.test/api/spike", { headers: { "content-length": "4096" } }),
+      ),
+    ).toBe(true);
+    expect(
+      isWithinBodyLimit(
+        new Request("https://kynova.test/api/spike", { headers: { "content-length": "4097" } }),
+      ),
+    ).toBe(false);
+    expect(
+      isWithinBodyLimit(
+        new Request("https://kynova.test/api/spike", { headers: { "content-length": "invalid" } }),
+      ),
+    ).toBe(false);
     expect(isWithinBodyLimit(new Request("https://kynova.test/api/spike"))).toBe(false);
   });
 });

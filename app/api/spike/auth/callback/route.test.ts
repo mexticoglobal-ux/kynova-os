@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SPIKE_EMAIL_COOKIE, SPIKE_EMAIL_COOKIE_PATH } from "@/lib/db/supabase-spike";
+import {
+  AUTH_NEXT_COOKIE,
+  SPIKE_EMAIL_COOKIE,
+  SPIKE_EMAIL_COOKIE_PATH,
+} from "@/lib/db/supabase-spike";
 
 const supabase = vi.hoisted(() => ({
   exchangeCodeForSession: vi.fn(),
@@ -24,8 +28,16 @@ vi.mock("@supabase/ssr", () => ({
         const result = await supabase.exchangeCodeForSession(code);
         if (!result?.error) {
           options.cookies.setAll([
-            { name: "sb-test-auth-token", value: "session-value", options: { ...options.cookieOptions, maxAge: 34560000 } },
-            { name: "sb-test-auth-token-code-verifier", value: "", options: { ...options.cookieOptions, maxAge: 0 } },
+            {
+              name: "sb-test-auth-token",
+              value: "session-value",
+              options: { ...options.cookieOptions, maxAge: 34560000 },
+            },
+            {
+              name: "sb-test-auth-token-code-verifier",
+              value: "",
+              options: { ...options.cookieOptions, maxAge: 0 },
+            },
           ]);
         }
         return result;
@@ -54,7 +66,11 @@ const get = (query = "") => callback(new NextRequest(`${ORIGIN}/api/spike/auth/c
 function postRequest(body: string, origin = ORIGIN) {
   return new NextRequest(`${origin}/api/spike/auth/request`, {
     method: "POST",
-    headers: { origin, "content-type": "application/x-www-form-urlencoded", "content-length": String(body.length) },
+    headers: {
+      origin,
+      "content-type": "application/x-www-form-urlencoded",
+      "content-length": String(body.length),
+    },
     body,
   });
 }
@@ -74,6 +90,31 @@ describe("magic-link callback", () => {
     expect(session?.maxAge).toBeGreaterThan(0);
     // The PKCE verifier is single use: the library removes it after a successful exchange.
     expect(response.cookies.get("sb-test-auth-token-code-verifier")?.maxAge).toBe(0);
+  });
+
+  it("returns the main app magic link to its saved in-app destination", async () => {
+    supabase.exchangeCodeForSession.mockResolvedValue({ error: null });
+    const request = new NextRequest(`${ORIGIN}/api/spike/auth/callback?code=one-time-code`, {
+      headers: { cookie: `${AUTH_NEXT_COOKIE}=%2Fnex` },
+    });
+    const response = await callback(request);
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/nex`);
+    expect(response.cookies.get(AUTH_NEXT_COOKIE)).toMatchObject({
+      value: "",
+      maxAge: 0,
+      path: "/",
+    });
+  });
+
+  it("does not follow an untrusted saved destination after a magic-link callback", async () => {
+    supabase.exchangeCodeForSession.mockResolvedValue({ error: null });
+    const request = new NextRequest(`${ORIGIN}/api/spike/auth/callback?code=one-time-code`, {
+      headers: { cookie: `${AUTH_NEXT_COOKIE}=%2F%2Fevil.test` },
+    });
+    const response = await callback(request);
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/dashboard`);
   });
 
   it("clears the temporary email cookie with the name and path it was created with", async () => {
@@ -126,30 +167,47 @@ describe("magic-link request", () => {
   it("asks Supabase for a link back to the fixed callback of the trusted origin, without creating users", async () => {
     supabase.signInWithOtp.mockResolvedValue({ error: null });
     // A caller-supplied destination is ignored: only the email field is read.
-    const response = await requestOtp(postRequest("email=owner%40example.com&redirectTo=https%3A%2F%2Fevil.test%2Fsteal&next=%2F%2Fevil.test"));
+    const response = await requestOtp(
+      postRequest(
+        "email=owner%40example.com&redirectTo=https%3A%2F%2Fevil.test%2Fsteal&next=%2F%2Fevil.test",
+      ),
+    );
 
     expect(supabase.signInWithOtp).toHaveBeenCalledWith({
       email: "owner@example.com",
       options: { shouldCreateUser: false, emailRedirectTo: `${ORIGIN}/api/spike/auth/callback` },
     });
     expect(response.headers.get("location")).toBe(`${ORIGIN}/spike/login?status=sent`);
-    expect(response.cookies.get(SPIKE_EMAIL_COOKIE)).toMatchObject({ value: "owner@example.com", httpOnly: true, path: SPIKE_EMAIL_COOKIE_PATH });
+    expect(response.cookies.get(SPIKE_EMAIL_COOKIE)).toMatchObject({
+      value: "owner@example.com",
+      httpOnly: true,
+      path: SPIKE_EMAIL_COOKIE_PATH,
+    });
   });
 
   it("accepts the other allowed local and Preview origins", async () => {
-    for (const origin of ["http://localhost:8787", "https://kynova-os-preview.novamarketingstudiocr.workers.dev"]) {
+    for (const origin of [
+      "http://localhost:8787",
+      "https://kynova-os-preview.novamarketingstudiocr.workers.dev",
+    ]) {
       supabase.signInWithOtp.mockReset();
       supabase.signInWithOtp.mockResolvedValue({ error: null });
       await requestOtp(postRequest("email=owner%40example.com", origin));
       expect(supabase.signInWithOtp).toHaveBeenCalledTimes(1);
       expect(supabase.signInWithOtp).toHaveBeenCalledWith(
-        expect.objectContaining({ options: expect.objectContaining({ emailRedirectTo: `${origin}/api/spike/auth/callback` }) }),
+        expect.objectContaining({
+          options: expect.objectContaining({
+            emailRedirectTo: `${origin}/api/spike/auth/callback`,
+          }),
+        }),
       );
     }
   });
 
   it("refuses a browser on 127.0.0.1: Next resolves request.url to localhost, so use http://localhost:8787", async () => {
-    const response = await requestOtp(postRequest("email=owner%40example.com", "http://127.0.0.1:8787"));
+    const response = await requestOtp(
+      postRequest("email=owner%40example.com", "http://127.0.0.1:8787"),
+    );
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "invalid_origin" });
     expect(supabase.signInWithOtp).not.toHaveBeenCalled();

@@ -28,6 +28,7 @@ export const pt: Messages = {
     finance: "Finanças",
     analytics: "Analytics",
     settings: "Configurações",
+    platform: "Plataforma",
   },
   publicNav: {
     product: "Produto",
@@ -57,9 +58,9 @@ export const pt: Messages = {
   },
   landing: {
     badge: "Novo: NEX, sua equipe executiva com IA",
-    title: "O sistema operacional com IA para o seu negócio",
+    title: "Seu agente de IA 24/7 para o seu negócio",
     subtitle:
-      "Vendas, marketing, clientes, finanças e automação em uma só plataforma, com uma IA que analisa seu negócio e diz o que fazer todos os dias.",
+      "O NEX conversa com você e ajuda a coordenar vendas, marketing, clientes, finanças e automações para você saber o que fazer avançar a cada dia.",
     trust: "Sem cartão · Configuração em minutos · Cancele quando quiser",
     mockup: {
       title: "Visão geral",
@@ -69,40 +70,71 @@ export const pt: Messages = {
       nexTip: "NEX: 3 leads estão há 48 h sem contato. Preparo os follow-ups?",
     },
     video: {
-      title: "Conheça o KYNOVA OS em 2 minutos",
+      title: "Conheça o KYNOVA",
       play: "Reproduzir vídeo",
       soon: "O vídeo estará disponível em breve.",
     },
     benefits: {
       title: "Todo o seu negócio, uma só inteligência",
-      subtitle: "Pare de alternar entre ferramentas. O KYNOVA OS conecta cada área e o NEX entende todas.",
+      subtitle:
+        "Pare de alternar entre ferramentas. O KYNOVA conecta cada área e o NEX entende todas.",
       items: [
-        { title: "IA que trabalha por você", body: "O NEX identifica oportunidades, riscos e tarefas pendentes antes que você precise procurá-los." },
-        { title: "Tudo em um", body: "CRM, marketing, finanças, automação e analytics conectados desde o primeiro dia." },
-        { title: "Decisões com dados", body: "Indicadores em tempo real e um índice de saúde do negócio fácil de entender." },
-        { title: "Rápido e seguro", body: "Infraestrutura global na borda, dados isolados por empresa e acesso por funções." },
+        {
+          title: "IA que trabalha por você",
+          body: "O NEX identifica oportunidades, riscos e tarefas pendentes antes que você precise procurá-los.",
+        },
+        {
+          title: "Tudo em um",
+          body: "CRM, marketing, finanças, automação e analytics conectados desde o primeiro dia.",
+        },
+        {
+          title: "Decisões com dados",
+          body: "Indicadores em tempo real e um índice de saúde do negócio fácil de entender.",
+        },
+        {
+          title: "Rápido e seguro",
+          body: "Infraestrutura global na borda, dados isolados por empresa e acesso por funções.",
+        },
       ],
     },
     useCases: {
       title: "Feito para negócios que querem crescer",
       subtitle: "Modelos e fluxos prontos para o seu setor.",
       items: [
-        { title: "Imobiliárias", body: "Carteira de imóveis, visitas, interessados e fechamentos em um só lugar." },
-        { title: "Agências de marketing", body: "Campanhas, clientes e resultados mensuráveis com relatórios automáticos." },
-        { title: "Serviços profissionais", body: "Pipeline comercial, faturamento e acompanhamento de clientes sem planilhas." },
+        {
+          title: "Imobiliárias",
+          body: "Carteira de imóveis, visitas, interessados e fechamentos em um só lugar.",
+        },
+        {
+          title: "Agências de marketing",
+          body: "Campanhas, clientes e resultados mensuráveis com relatórios automáticos.",
+        },
+        {
+          title: "Serviços profissionais",
+          body: "Pipeline comercial, faturamento e acompanhamento de clientes sem planilhas.",
+        },
       ],
     },
     testimonials: {
       title: "O que buscamos alcançar com cada cliente",
-      note: "Depoimentos ilustrativos: o KYNOVA OS está em fase de lançamento.",
+      note: "Depoimentos ilustrativos: o KYNOVA está em fase de lançamento.",
       items: [
-        { quote: "Agora começo o dia sabendo exatamente quais clientes ligar e por quê.", role: "Diretora comercial · Imobiliária" },
-        { quote: "Passamos de cinco ferramentas para uma. A equipe economiza horas toda semana.", role: "Fundador · Agência de marketing" },
-        { quote: "A previsão de caixa do NEX nos ajudou a planejar o trimestre com tranquilidade.", role: "Gerente · Serviços profissionais" },
+        {
+          quote: "Agora começo o dia sabendo exatamente quais clientes ligar e por quê.",
+          role: "Diretora comercial · Imobiliária",
+        },
+        {
+          quote: "Passamos de cinco ferramentas para uma. A equipe economiza horas toda semana.",
+          role: "Fundador · Agência de marketing",
+        },
+        {
+          quote: "A previsão de caixa do NEX nos ajudou a planejar o trimestre com tranquilidade.",
+          role: "Gerente · Serviços profissionais",
+        },
       ],
     },
     comparison: {
-      title: "KYNOVA OS em comparação com as alternativas",
+      title: "KYNOVA em comparação com as alternativas",
       subtitle: "Uma plataforma pensada para PMEs que querem IA e tudo em um sem complexidade.",
       feature: "Recurso",
       rows: [
@@ -118,10 +150,13 @@ export const pt: Messages = {
     },
     finalCta: {
       title: "Comece a gerir seu negócio com IA",
-      subtitle: "Configure o KYNOVA OS em minutos e deixe o NEX mostrar onde crescer.",
+      subtitle: "Configure o KYNOVA em minutos e deixe o NEX mostrar onde crescer.",
     },
   },
-  footer: { tagline: "O sistema operacional com IA para negócios.", rights: "Todos os direitos reservados." },
+  footer: {
+    tagline: "Seu agente de IA 24/7 para negócios.",
+    rights: "Todos os direitos reservados.",
+  },
   pricing: {
     title: "Preços",
     subtitle: "Planos premium para cada etapa de crescimento. Tudo incluído, sem surpresas.",
@@ -129,16 +164,29 @@ export const pt: Messages = {
     yearly: "Anual",
     save: "Economize 20%",
     perMonth: "por mês",
+    startingAt: "A partir de",
     billedYearly: "cobrado anualmente",
     custom: "Sob medida",
     popular: "Mais popular",
     start: "Começar",
     contact: "Falar com vendas",
     plans: {
-      starter: { name: "Starter", description: "Para profissionais e equipes pequenas que estão começando." },
-      professional: { name: "Professional", description: "Para negócios em crescimento que querem automatizar." },
-      business: { name: "Business", description: "Para empresas com várias equipes e mais volume." },
-      enterprise: { name: "Enterprise", description: "Para organizações com necessidades sob medida." },
+      starter: {
+        name: "Starter",
+        description: "Para profissionais e equipes pequenas que estão começando.",
+      },
+      professional: {
+        name: "Professional",
+        description: "Para negócios em crescimento que querem automatizar.",
+      },
+      business: {
+        name: "Business",
+        description: "Para empresas com várias equipes e mais volume.",
+      },
+      enterprise: {
+        name: "Enterprise",
+        description: "Para organizações com necessidades sob medida.",
+      },
     },
     compareTitle: "Compare os planos",
     feature: "Recurso",
@@ -180,13 +228,27 @@ export const pt: Messages = {
       customerExperience: "Experiência do cliente",
       growth: "Crescimento",
     },
-    kpis: { revenueToday: "Receita de hoje", newLeads: "Novos leads", conversion: "Taxa de conversão", activeClients: "Clientes ativos" },
+    kpis: {
+      revenueToday: "Receita de hoje",
+      newLeads: "Novos leads",
+      conversion: "Taxa de conversão",
+      activeClients: "Clientes ativos",
+    },
     vsYesterday: "vs. ontem",
     revenueTrend: "Receita dos últimos 12 meses",
     channels: "Leads por canal",
-    channelNames: { web: "Web", social: "Redes sociais", referral: "Indicações", ads: "Publicidade" },
+    channelNames: {
+      web: "Web",
+      social: "Redes sociais",
+      referral: "Indicações",
+      ads: "Publicidade",
+    },
     recommended: "Ações recomendadas",
-    actions: ["Fazer follow-up com 3 leads sem contato", "Revisar o orçamento de anúncios do trimestre", "Aprovar 2 faturas pendentes"],
+    actions: [
+      "Fazer follow-up com 3 leads sem contato",
+      "Revisar o orçamento de anúncios do trimestre",
+      "Aprovar 2 faturas pendentes",
+    ],
     months: ["nov", "dez", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out"],
   },
   nex: {
@@ -201,7 +263,7 @@ export const pt: Messages = {
     untitled: "Nova conversa",
     deleteChat: "Excluir conversa",
     you: "Você",
-    disclaimer: "Respostas simuladas: o NEX ainda não está conectado aos seus dados.",
+    disclaimer: "O NEX responde com inteligência artificial. Verifique informações importantes.",
     simulatedReply: "Resposta simulada com dados de exemplo",
     error: "O NEX não conseguiu responder. Verifique sua conexão e tente novamente.",
     assessment: {
@@ -216,7 +278,8 @@ export const pt: Messages = {
       recommendedTitle: "Módulos recomendados",
       basedOn: "Com base nas suas respostas:",
       open: "Abrir",
-      demoNote: "Os módulos vinculados podem mostrar dados de demonstração, não os seus dados reais.",
+      demoNote:
+        "Os módulos vinculados podem mostrar dados de demonstração, não os seus dados reais.",
       questions: {
         sector: "Em qual setor atua o seu negócio?",
         teamSize: "Quantas pessoas fazem parte da sua equipe?",
@@ -242,7 +305,12 @@ export const pt: Messages = {
           software: "Software / tecnologia",
           other: "Outro",
         },
-        teamSize: { solo: "Só eu", small: "De 2 a 10 pessoas", medium: "De 11 a 50 pessoas", large: "Mais de 50 pessoas" },
+        teamSize: {
+          solo: "Só eu",
+          small: "De 2 a 10 pessoas",
+          medium: "De 11 a 50 pessoas",
+          large: "Mais de 50 pessoas",
+        },
         channel: {
           web: "Site",
           social: "Redes sociais",
@@ -275,8 +343,17 @@ export const pt: Messages = {
     suggestions: "Sugestões",
     quickActions: "Ações rápidas",
     examples: "Exemplos",
-    suggestionItems: ["Resuma minha semana", "Quais leads precisam de follow-up?", "Preveja o fluxo de caixa do próximo mês"],
-    quickActionItems: ["Escreva um e-mail de follow-up", "Crie uma campanha para este mês", "Mostre as faturas vencidas", "Quais imóveis não têm visitas?"],
+    suggestionItems: [
+      "Resuma minha semana",
+      "Quais leads precisam de follow-up?",
+      "Preveja o fluxo de caixa do próximo mês",
+    ],
+    quickActionItems: [
+      "Escreva um e-mail de follow-up",
+      "Crie uma campanha para este mês",
+      "Mostre as faturas vencidas",
+      "Quais imóveis não têm visitas?",
+    ],
     exampleItems: [
       "Qual canal de marketing tem o melhor retorno?",
       "Quais clientes correm risco de cancelar?",
@@ -296,9 +373,9 @@ export const pt: Messages = {
       properties:
         "3 imóveis estão há mais de 30 dias sem visitas. Recomendo atualizar as fotos e ajustar a descrição. Quer que eu escreva novas descrições?",
       email:
-        "Aqui está um rascunho: \"Olá, queria retomar nossa conversa sobre o seu projeto. Uma ligação rápida esta semana funciona para você?\" Personalizo para cada lead?",
+        'Aqui está um rascunho: "Olá, queria retomar nossa conversa sobre o seu projeto. Uma ligação rápida esta semana funciona para você?" Personalizo para cada lead?',
       campaign:
-        "Proposta de campanha: \"Oferta da estação\", 3 semanas, Google Ads e e-mail, orçamento de 1.200 USD e meta de 60 leads. Crio como rascunho?",
+        'Proposta de campanha: "Oferta da estação", 3 semanas, Google Ads e e-mail, orçamento de 1.200 USD e meta de 60 leads. Crio como rascunho?',
       fallback:
         "Entendido. Quando o NEX estiver conectado aos seus dados, darei uma resposta precisa. Enquanto isso, experimente uma das sugestões.",
     },
@@ -323,11 +400,14 @@ export const pt: Messages = {
     checkEmail: "Se a conta existir, confira a caixa autorizada. Use o link ou digite o código.",
     signedOut: "Sessão encerrada.",
     authRequired: "Entre com uma conta de teste para continuar.",
-    setup: "O projeto de teste não está configurado. Adicione as variáveis necessárias em .dev.vars.",
+    setup:
+      "O projeto de teste não está configurado. Adicione as variáveis necessárias em .dev.vars.",
     error: "Não foi possível concluir o teste. Confira a configuração e tente novamente.",
     user: "Conta de teste",
     rows: "Linhas visíveis por RLS",
     noRows: "Esta conta não tem associação nem linhas visíveis.",
+    notProvisioned:
+      "Sua sessão é válida, mas a tabela de teste (spike_items) não existe neste ambiente. O teste de linhas visíveis por RLS não foi executado.",
     sampleData: "Dado fictício",
     tenantId: "ID do tenant",
     signOut: "Sair",
@@ -338,7 +418,8 @@ export const pt: Messages = {
     title: "Perfil da empresa",
     description: "Dados básicos da sua empresa, visíveis apenas para a equipe.",
     realDataTag: "Dados salvos, não de demonstração",
-    pilotNotice: "Ambiente de teste: use apenas dados fictícios. Não insira ainda dados reais de clientes.",
+    pilotNotice:
+      "Ambiente de teste: use apenas dados fictícios. Não insira ainda dados reais de clientes.",
     company: "Empresa",
     role: "Seu papel",
     roles: {
@@ -375,7 +456,9 @@ export const pt: Messages = {
     title: "Estúdio de criadores · YouTube sem mostrar o rosto",
     subtitle: "Defina o canal, reúna ideias, escreva roteiros e acompanhe a produção.",
     tag: "Teste com conteúdo de exemplo",
-    notice: "Apenas para testar o fluxo: tudo é salvo neste navegador, nada se conecta ao YouTube nem às redes sociais e nada é publicado. Não insira dados reais de clientes.",
+    notice:
+      "Apenas para testar o fluxo: tudo é salvo neste navegador, nada se conecta ao YouTube nem às redes sociais e nada é publicado. Não insira dados reais de clientes.",
+    guidedLink: "Testar o plano de canal guiado (demonstração)",
     loadSample: "Carregar conteúdo de exemplo",
     reset: "Redefinir",
     resetConfirm: "Confirmar: apagar tudo",
@@ -465,11 +548,19 @@ export const pt: Messages = {
     sales: {
       title: "Vendas",
       subtitle: "Transforme leads em clientes com um pipeline organizado e mensurável.",
-      kpis: ["Valor do pipeline", "Oportunidades abertas", "Taxa de fechamento", "Ciclo médio de venda (dias)"],
+      kpis: [
+        "Valor do pipeline",
+        "Oportunidades abertas",
+        "Taxa de fechamento",
+        "Ciclo médio de venda (dias)",
+      ],
       cards: [
         { title: "Pipeline saudável", body: "62% do valor está em etapas avançadas." },
         { title: "Leads esquecidos", body: "3 leads estão há mais de 48 h sem contato." },
-        { title: "Previsão do mês", body: "Espera-se fechar 48.000 USD se as taxas atuais se mantiverem." },
+        {
+          title: "Previsão do mês",
+          body: "Espera-se fechar 48.000 USD se as taxas atuais se mantiverem.",
+        },
       ],
       tableTitle: "Oportunidades recentes",
       columns: ["Oportunidade", "Responsável", "Valor", "Etapa"],
@@ -487,7 +578,13 @@ export const pt: Messages = {
       ],
       tableTitle: "Campanhas",
       columns: ["Campanha", "Canal", "Leads", "Status"],
-      rows: ["Oferta da estação", "Lançamento Pro", "Webinar mensal", "Remarketing", "Newsletter de outubro"],
+      rows: [
+        "Oferta da estação",
+        "Lançamento Pro",
+        "Webinar mensal",
+        "Remarketing",
+        "Newsletter de outubro",
+      ],
       actions: ["Nova campanha", "Criar público", "Exportar"],
     },
     clients: {
@@ -507,15 +604,29 @@ export const pt: Messages = {
     properties: {
       title: "Imóveis",
       subtitle: "Sua carteira imobiliária conectada ao seu processo comercial.",
-      kpis: ["Imóveis na carteira", "Valor da carteira", "Visitas do mês", "Dias médios até o fechamento"],
+      kpis: [
+        "Imóveis na carteira",
+        "Valor da carteira",
+        "Visitas do mês",
+        "Dias médios até o fechamento",
+      ],
       cards: [
         { title: "Sem atividade", body: "3 imóveis estão há mais de 30 dias sem visitas." },
         { title: "Alta demanda", body: "Apartamentos de 2 quartos recebem o dobro de consultas." },
-        { title: "Cruzamento de demanda", body: "O NEX encontrou 6 clientes compatíveis com novos imóveis." },
+        {
+          title: "Cruzamento de demanda",
+          body: "O NEX encontrou 6 clientes compatíveis com novos imóveis.",
+        },
       ],
       tableTitle: "Carteira",
       columns: ["Imóvel", "Corretor", "Preço", "Status"],
-      rows: ["Torre Escazú 12B", "Casa Santa Ana", "Loft Barrio Escalante", "Villa Guanacaste", "Oficina Sabana"],
+      rows: [
+        "Torre Escazú 12B",
+        "Casa Santa Ana",
+        "Loft Barrio Escalante",
+        "Villa Guanacaste",
+        "Oficina Sabana",
+      ],
       actions: ["Novo imóvel", "Agendar visita", "Exportar"],
     },
     automation: {
@@ -523,13 +634,28 @@ export const pt: Messages = {
       subtitle: "Fluxos que funcionam sozinhos, de forma confiável e auditável.",
       kpis: ["Fluxos ativos", "Execuções do mês", "Taxa de sucesso", "Horas economizadas"],
       cards: [
-        { title: "Mais usado", body: "As boas-vindas a novos leads foram executadas 412 vezes este mês." },
-        { title: "Requer atenção", body: "Um fluxo falhou 3 vezes por uma integração desconectada." },
-        { title: "Sugestão do NEX", body: "Automatizar os lembretes de pagamento economizaria 6 h por mês." },
+        {
+          title: "Mais usado",
+          body: "As boas-vindas a novos leads foram executadas 412 vezes este mês.",
+        },
+        {
+          title: "Requer atenção",
+          body: "Um fluxo falhou 3 vezes por uma integração desconectada.",
+        },
+        {
+          title: "Sugestão do NEX",
+          body: "Automatizar os lembretes de pagamento economizaria 6 h por mês.",
+        },
       ],
       tableTitle: "Fluxos",
       columns: ["Fluxo", "Responsável", "Execuções", "Status"],
-      rows: ["Boas-vindas a novos leads", "Lembrete de pagamento", "Atribuição de leads", "Pesquisa de satisfação", "Relatório semanal"],
+      rows: [
+        "Boas-vindas a novos leads",
+        "Lembrete de pagamento",
+        "Atribuição de leads",
+        "Pesquisa de satisfação",
+        "Relatório semanal",
+      ],
       actions: ["Novo fluxo", "Ver modelos", "Exportar"],
     },
     finance: {
@@ -553,11 +679,20 @@ export const pt: Messages = {
       cards: [
         { title: "Tendência", body: "As visitas cresceram 14% por três meses seguidos." },
         { title: "Anomalia", body: "A conversão em dispositivos móveis caiu 6% na última semana." },
-        { title: "Relatório sugerido", body: "O NEX recomenda um relatório mensal de rentabilidade por canal." },
+        {
+          title: "Relatório sugerido",
+          body: "O NEX recomenda um relatório mensal de rentabilidade por canal.",
+        },
       ],
       tableTitle: "Relatórios",
       columns: ["Relatório", "Responsável", "Consultas", "Status"],
-      rows: ["Resumo executivo", "Funil de vendas", "Rentabilidade por canal", "Coortes de clientes", "Previsão trimestral"],
+      rows: [
+        "Resumo executivo",
+        "Funil de vendas",
+        "Rentabilidade por canal",
+        "Coortes de clientes",
+        "Previsão trimestral",
+      ],
       actions: ["Novo relatório", "Agendar envio", "Exportar"],
     },
     settings: {
@@ -578,11 +713,26 @@ export const pt: Messages = {
   comingSoon: {
     body: "Estamos construindo esta seção. Ela estará disponível em breve.",
     pages: {
-      docs: { title: "Documentação", body: "Guias, referências e tutoriais para aproveitar ao máximo o KYNOVA OS." },
-      academy: { title: "Academy", body: "Cursos e certificações para dominar a plataforma e o NEX." },
-      marketplace: { title: "Marketplace", body: "Integrações, modelos e extensões para ampliar o KYNOVA OS." },
-      contact: { title: "Contato", body: "Em breve você poderá falar com nossa equipe comercial por aqui." },
+      docs: {
+        title: "Documentação",
+        body: "Guias, referências e tutoriais para aproveitar ao máximo o KYNOVA.",
+      },
+      academy: {
+        title: "Academy",
+        body: "Cursos e certificações para dominar a plataforma e o NEX.",
+      },
+      marketplace: {
+        title: "Marketplace",
+        body: "Integrações, modelos e extensões para ampliar o KYNOVA.",
+      },
+      contact: {
+        title: "Contato",
+        body: "Em breve você poderá falar com nossa equipe comercial por aqui.",
+      },
     },
   },
-  notFound: { title: "Página não encontrada", body: "A página que você procura não existe ou foi movida." },
+  notFound: {
+    title: "Página não encontrada",
+    body: "A página que você procura não existe ou foi movida.",
+  },
 };

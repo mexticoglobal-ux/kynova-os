@@ -1,7 +1,12 @@
 // Creator studio v0 (Marketing): a faceless YouTube channel workspace that lives only in the browser.
 // Nothing here talks to YouTube or any server; the contract just fixes the shape of the local state.
 
-export const FACELESS_FORMATS = ["narratedStock", "screenRecording", "slidesAnimation", "ttsCompilation"] as const;
+export const FACELESS_FORMATS = [
+  "narratedStock",
+  "screenRecording",
+  "slidesAnimation",
+  "ttsCompilation",
+] as const;
 export type FacelessFormat = (typeof FACELESS_FORMATS)[number];
 
 export const IDEA_PRIORITIES = ["high", "medium", "low"] as const;
@@ -11,7 +16,14 @@ export const IDEA_STATUSES = ["backlog", "selected", "discarded"] as const;
 export type IdeaStatus = (typeof IDEA_STATUSES)[number];
 
 // Production pipeline of a faceless video, in order.
-export const PRODUCTION_STAGES = ["scripting", "voiceover", "visuals", "editing", "review", "ready"] as const;
+export const PRODUCTION_STAGES = [
+  "scripting",
+  "voiceover",
+  "visuals",
+  "editing",
+  "review",
+  "ready",
+] as const;
 export type ProductionStage = (typeof PRODUCTION_STAGES)[number];
 
 export const CREATOR_LIMITS = {

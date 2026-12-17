@@ -21,7 +21,9 @@ const INTENT_PRIORITY: ReadonlyArray<keyof NexCopy["keywords"]> = [
 // Simulated assistant until NEX is connected to Workers AI through lib/ai (ADR-0002, rule ai.md).
 export function detectIntent(prompt: string, keywords: NexCopy["keywords"]): NexIntent {
   const text = prompt.toLocaleLowerCase();
-  const match = INTENT_PRIORITY.find((intent) => keywords[intent].some((word) => text.includes(word.toLocaleLowerCase())));
+  const match = INTENT_PRIORITY.find((intent) =>
+    keywords[intent].some((word) => text.includes(word.toLocaleLowerCase())),
+  );
   return match ?? "fallback";
 }
 

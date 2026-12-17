@@ -21,9 +21,14 @@ const eslintConfig = [
   {
     ignores: [
       ".next/**",
+      ".next-before-*/**",
       ".open-next/**",
+      ".open-next-before-*/**",
       ".vercel/**",
       ".wrangler/**",
+      ".npm-cache/**",
+      "lock-update/**",
+      "lock-update-min/**",
       "node_modules/**",
       "coverage/**",
       "playwright-report/**",

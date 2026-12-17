@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SPIKE_EMAIL_COOKIE, SPIKE_EMAIL_COOKIE_PATH, spikeEmailCookieOptions } from "@/lib/db/supabase-spike";
+import {
+  SPIKE_EMAIL_COOKIE,
+  SPIKE_EMAIL_COOKIE_PATH,
+  spikeEmailCookieOptions,
+} from "@/lib/db/supabase-spike";
 import { POST as requestOtp } from "./request/route";
 import { POST as signOut } from "./sign-out/route";
 import { POST as verifyOtp } from "./verify/route";
@@ -46,16 +50,22 @@ describe("OTP routes with an unreadable form body", () => {
     ["verify", verifyOtp, "/api/spike/auth/verify"],
   ] as const;
 
-  it.each(routes)("%s answers a uniform 400 without internal details", async (_name, handler, path) => {
-    const response = await handler(post(path, { contentType: "text/plain", body: "not a form" }));
-    expect(response.status).toBe(400);
-    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
-    expect(await response.json()).toEqual({ error: "invalid_request" });
-  });
+  it.each(routes)(
+    "%s answers a uniform 400 without internal details",
+    async (_name, handler, path) => {
+      const response = await handler(post(path, { contentType: "text/plain", body: "not a form" }));
+      expect(response.status).toBe(400);
+      expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+      expect(await response.json()).toEqual({ error: "invalid_request" });
+    },
+  );
 
-  it.each(routes)("%s answers the same 400 when the Content-Type is missing", async (_name, handler, path) => {
-    const response = await handler(post(path, { body: "email=a%40b.co" }));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "invalid_request" });
-  });
+  it.each(routes)(
+    "%s answers the same 400 when the Content-Type is missing",
+    async (_name, handler, path) => {
+      const response = await handler(post(path, { body: "email=a%40b.co" }));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "invalid_request" });
+    },
+  );
 });
